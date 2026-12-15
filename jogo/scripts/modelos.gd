@@ -114,7 +114,7 @@ static func _vapor() -> GPUParticles3D:
 ## Robô colhedor montado em volta do tronco; a calha da frente solta as frutas.
 static func colheitadeira() -> Node3D:
 	var n := Node3D.new()
-	parte(n, Malhas.toro(0.42, 0.95), Malhas.M("menta"), Vector3(0, 0.14, 0), Vector3.ZERO, Vector3(1, 1.6, 1))
+	parte(n, Malhas.toro(0.5, 0.95), Malhas.M("menta"), Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(1, 1.1, 1))
 	parte(n, Malhas.cil(0.12, 0.15, 1.9, 16), Malhas.M("metal"), Vector3(0.7, 0.95, 0.55))
 	parte(n, Malhas.cubo_r(Vector3(0.42, 0.3, 0.42), 0.3), Malhas.M("menta"), Vector3(0.7, 1.9, 0.55))
 	var braco := Node3D.new()
@@ -173,11 +173,16 @@ static func acucaradora() -> Node3D:
 # ------------------------------------------------------------------ árvores (pontos de colheita)
 
 static func no(tipo: String, semente: int) -> Node3D:
+	var n: Node3D
 	if tipo == "acucar":
 		return _canavial(semente)
 	if tipo == "framboesa" or tipo == "amora":
-		return _arbusto(tipo, semente)
-	return _arvore(tipo, semente)
+		n = _arbusto(tipo, semente)
+	else:
+		n = _arvore(tipo, semente)
+	parte(n, Malhas.cil(0.92, 0.92, 0.1, 32), Malhas.M("canteiro"), Vector3(0, 0.1, 0))
+	parte(n, Malhas.toro(0.9, 1.02), Malhas.M("creme"), Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(1, 0.8, 1))
+	return n
 
 
 static func _placa(n: Node3D, tipo: String, y: float) -> void:
@@ -203,7 +208,7 @@ static func _frutas_na_copa(fr: Node3D, tipo: String, centro: Vector3, raio: Vec
 		mi.mesh = info["malha"]
 		mi.material_override = info["mat"]
 		var b: Basis = info["base"]
-		mi.transform = Transform3D(Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, 0)) * b * 1.15, p)
+		mi.transform = Transform3D(Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, 0)) * b * 0.95, p)
 		fr.add_child(mi)
 
 
@@ -220,7 +225,7 @@ static func _arvore(tipo: String, semente: int) -> Node3D:
 	var fr := Node3D.new()
 	fr.name = "Frutas"
 	n.add_child(fr)
-	_frutas_na_copa(fr, tipo, centro, Vector3(1.5, 1.24, 1.5), 16, rng)
+	_frutas_na_copa(fr, tipo, centro, Vector3(1.5, 1.24, 1.5), 14, rng)
 	_placa(n, tipo, 4.4)
 	return n
 

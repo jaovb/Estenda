@@ -54,6 +54,8 @@ func _ready() -> void:
 	print("TESTE: mundo montado em %d ms" % (Time.get_ticks_msec() - t0))
 	await get_tree().create_timer(2.5).timeout
 
+	jogo.cam_menu.position = Vector3(26, 15, 22)
+	jogo.cam_menu.look_at(Vector3(0, 3, -8))
 	jogo.hud.mostrar_menu(false)
 	await _foto("00_menu")
 	jogo.hud.esconder_menu()
@@ -139,6 +141,10 @@ func _ready() -> void:
 		jogo._voos(0.05)
 	_mirar(Vector3(0, 0, -2.5), Vector3(0, 4.0, -20))
 	await _foto("03_pote")
+	jogo.cam_menu.current = true
+	jogo.cam_menu.position = Vector3(0, 15, -6)
+	jogo.cam_menu.look_at(Vector3(0, 3, -20))
+	await _foto("03b_pote_cima")
 
 	var vit := Node3D.new()
 	jogo.add_child(vit)
@@ -159,9 +165,9 @@ func _ready() -> void:
 	await _foto("04_doces")
 	vit.queue_free()
 
-	_mirar(Vector3(8, 0, 12), Vector3(22, 2.0, 2))
+	_mirar(Vector3(14, 0, 2), Vector3(19, 2.5, 12))
 	await _foto("05_pomar")
-	_mirar(Vector3(-10, 0, -4), Vector3(-30, 3.0, -18))
+	_mirar(Vector3(-22, 0, -2), Vector3(-32, 1.0, -12))
 	await _foto("06_frutinhas")
 
 	jogo.cam_menu.current = true

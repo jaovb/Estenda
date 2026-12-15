@@ -178,18 +178,20 @@ func _hud() -> void:
 	_ignorar(box_moch)
 	vd.add_child(box_moch)
 
-	toasts = VBoxContainer.new()
-	_ignorar(toasts)
-	toasts.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(toasts)
-
 	var esp := Control.new()
 	_ignorar(esp)
 	esp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(esp)
 
+	toasts = VBoxContainer.new()
+	_ignorar(toasts)
+	toasts.alignment = BoxContainer.ALIGNMENT_END
+	toasts.add_theme_constant_override("separation", 6)
+	col.add_child(toasts)
+
 	var lp := _celula(col, BoxContainer.ALIGNMENT_CENTER)
 	painel_prompt = painel(Color(0.15, 0.12, 0.24, 0.8), 22, 12)
+	painel_prompt.visible = false
 	lp.add_child(painel_prompt)
 	lb_prompt = lb("", 20)
 	painel_prompt.add_child(lb_prompt)
@@ -236,10 +238,10 @@ func _hud() -> void:
 
 func toast(txt: String, cor := C_TXT) -> void:
 	var lc := _celula(toasts, BoxContainer.ALIGNMENT_CENTER)
-	var p := painel(Color(0.15, 0.12, 0.24, 0.88), 14, 10)
+	var p := painel(Color(0.15, 0.12, 0.24, 0.88), 14, 9)
 	lc.add_child(p)
-	p.add_child(lb(txt, 18, cor))
-	while toasts.get_child_count() > 4:
+	p.add_child(lb(txt, 17, cor))
+	while toasts.get_child_count() > 3:
 		var velho := toasts.get_child(0)
 		toasts.remove_child(velho)
 		velho.queue_free()

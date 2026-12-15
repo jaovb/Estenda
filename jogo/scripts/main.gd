@@ -142,9 +142,9 @@ func _mundo() -> void:
 	env.glow_hdr_threshold = 1.3
 	env.fog_enabled = true
 	env.fog_light_color = Color(1.0, 0.89, 0.86)
-	env.fog_density = 0.0032
+	env.fog_density = 0.0016
 	env.fog_sky_affect = 0.2
-	env.fog_aerial_perspective = 0.4
+	env.fog_aerial_perspective = 0.2
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12
 	env.adjustment_contrast = 1.04
@@ -639,12 +639,12 @@ func montar_pote() -> void:
 	pote_fim_cam.clear()
 	var r := RandomNumberGenerator.new()
 	r.seed = 77 + int(S["selos"])
-	var dy := 0.5 / esc
-	var sp := 0.62 / esc
+	var dy := 0.56 / esc
+	var sp := 0.72 / esc
 	var y := 1.2 + 0.3 / esc
 	var k := 0
 	while y < 5.45:
-		var rd := _raio_int(y) - 0.36 / esc
+		var rd := _raio_int(y) - 0.42 / esc
 		var pts := []
 		var nmax := int(ceil(rd / sp)) + 1
 		for j in range(-nmax, nmax + 1):
@@ -693,7 +693,7 @@ func _mostrar_doce(i: int, t: String) -> void:
 	var n: int = pote_mm_n[t]
 	var info: Dictionary = Malhas.item(t)
 	var tr: Transform3D = pote_pos[i]
-	mi.multimesh.set_instance_transform(n, Transform3D(tr.basis.scaled(Vector3.ONE * float(info["esc"]) / escala_pote()), tr.origin))
+	mi.multimesh.set_instance_transform(n, Transform3D(tr.basis.scaled(Vector3.ONE * 1.25 * float(info["esc"]) / escala_pote()), tr.origin))
 	pote_mm_n[t] = n + 1
 	mi.multimesh.visible_instance_count = n + 1
 
@@ -1165,7 +1165,7 @@ func _mostrar_holo(h: Node3D, c: Vector2i, d: int, ok: bool) -> void:
 	h.position = cel_pos(c) + Vector3(0, 0.02, 0)
 	h.rotation.y = -d * PI / 2.0
 	var m := Malhas.M("holo_ok" if ok else "holo_nao")
-	if h.get_meta("cor", null) != m:
+	if not h.has_meta("cor") or h.get_meta("cor") != m:
 		h.set_meta("cor", m)
 		_pintar_holo(h, m)
 
@@ -1451,12 +1451,6 @@ func _marcador() -> void:
 
 
 func _status() -> void:
-	if S["pote_n"] != null and pote_pos.size() > 0:
-		if pote_cheio():
-			info_pote.text = "Cheio! Tampe no terminal"
-		else:
-			var ci := _camada_info()
-			info_pote.text = "Camada %d de %d  ·  %d/%d  ·  paga %s×" % [ci[0] + 1, pote_fim_cam.size(), ci[1], ci[2], D.f(mult_camada(ci[0]))]
 	for e in ents.values():
 		var l: Label3D = e["rot"]
 		if l == null:

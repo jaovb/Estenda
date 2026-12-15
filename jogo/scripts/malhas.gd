@@ -90,6 +90,10 @@ static func M(nome: String) -> Material:
 		"piso":
 			m = mat(Color(1, 1, 1), 0.55)
 			m.albedo_texture = tex_piso()
+		"canteiro":
+			m = mat(Color(0.42, 0.66, 0.3), 0.9)
+			m.normal_enabled = true
+			m.normal_texture = ruido_normal("n_folha", 0.09, 7.0)
 		"borda":
 			m = mat(Color(0.93, 0.79, 0.74), 0.6)
 		"marmore":
@@ -103,10 +107,8 @@ static func M(nome: String) -> Material:
 			m.metallic_specular = 1.0
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.rim_enabled = true
-			m.rim = 0.7
-			m.rim_tint = 0.15
-			m.refraction_enabled = true
-			m.refraction_scale = 0.015
+			m.rim = 0.45
+			m.rim_tint = 0.1
 		"esteira":
 			m = mat(Color(1, 1, 1), 0.7)
 			m.albedo_texture = tex_esteira()
@@ -176,7 +178,7 @@ static func M(nome: String) -> Material:
 		"acucar_pilha":
 			m = mat(Color(1, 1, 1), 0.8)
 			m.normal_enabled = true
-			m.normal_texture = ruido_normal("n_acucar", 0.12, 5.0)
+			m.normal_texture = ruido_normal("n_acucar_fino", 0.32, 4.0)
 		_:
 			m = mat(Color(1, 0, 1))
 	cache[ch] = m
@@ -205,11 +207,12 @@ static func mat_bala(cor: Color, acuc: bool, tex: Texture2D) -> StandardMaterial
 	m.backlight_enabled = true
 	m.backlight = cor.darkened(0.35)
 	if acuc:
-		m.roughness = 0.72
+		m.roughness = 0.78
 		m.normal_enabled = true
-		m.normal_texture = ruido_normal("n_acucar", 0.12, 5.0)
+		m.normal_texture = ruido_normal("n_acucar_fino", 0.32, 4.0)
+		m.normal_scale = 0.8
 		m.detail_enabled = true
-		m.detail_albedo = tex_ruido("t_cristais", [Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.85)], [0.0, 0.55, 0.9], 0.09, FastNoiseLite.TYPE_CELLULAR, 1, false, false, 1.0, 256)
+		m.detail_albedo = tex_ruido("t_cristais", [Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.38), Color(1, 1, 1, 0.95)], [0.0, 0.6, 0.92], 0.42, FastNoiseLite.TYPE_CELLULAR, 1, false, false, 1.0, 512)
 	else:
 		m.roughness = 0.12
 		m.clearcoat_enabled = true
@@ -264,20 +267,23 @@ static func _img_tex(img: Image) -> ImageTexture:
 static func tex_piso() -> Texture2D:
 	if cache.has("t_piso"):
 		return cache["t_piso"]
-	var tam := 128
+	var tam := 256
+	var meio := 128
 	var img := Image.create(tam, tam, false, Image.FORMAT_RGBA8)
-	var base := Color(0.99, 0.94, 0.89)
-	var rej := Color(0.9, 0.79, 0.74)
+	var rej := Color(0.88, 0.75, 0.73)
 	for y in tam:
 		for x in tam:
-			var b := mini(mini(x, y), mini(tam - 1 - x, tam - 1 - y))
+			var lx := x % meio
+			var ly := y % meio
+			var base := Color(1.0, 0.95, 0.9) if ((x / meio + y / meio) % 2 == 0) else Color(0.99, 0.87, 0.88)
+			var b := mini(mini(lx, ly), mini(meio - 1 - lx, meio - 1 - ly))
 			var c := base
 			if b < 2:
 				c = rej
 			elif b < 5:
 				c = base.lerp(rej, 0.35)
 			else:
-				c = base.lerp(Color(1, 0.97, 0.94), 0.5 + 0.5 * sin(x * 0.07 + y * 0.045))
+				c = base.lerp(Color(1, 0.98, 0.96), 0.25 + 0.25 * sin(x * 0.07 + y * 0.045))
 			img.set_pixel(x, y, c)
 	var t := _img_tex(img)
 	cache["t_piso"] = t
@@ -743,8 +749,10 @@ static func item(t: String) -> Dictionary:
 				info["alt"] = 0.17
 				m.roughness = 0.75
 				m.normal_enabled = true
-				m.normal_texture = ruido_normal("n_acucar", 0.12, 5.0)
+				m.normal_texture = ruido_normal("n_acucar_fino", 0.32, 4.0)
 		info["mat"] = m
+		esc = 0.82
+		info["alt"] = float(info["alt"]) * esc
 	info["esc"] = esc
 	info["base"] = base.scaled(Vector3.ONE * esc)
 	cache[ch] = info
