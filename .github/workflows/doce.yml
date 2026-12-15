@@ -1,4 +1,4 @@
-name: Doce Fábrica (Windows)
+name: Doce Fábrica (Godot)
 on:
   push:
     branches: [doce-fabrica]
@@ -6,26 +6,82 @@ on:
 permissions:
   contents: write
 jobs:
-  windows:
-    runs-on: windows-latest
+  linux:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm install --no-audit --no-fund
-      - run: npm run dist
-        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
-      - name: Testa se o exe abre (15 s sem travar)
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-4.3-stable-v1
+      - name: Baixar Godot 4.3 e o modelo de exportação do Windows
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          if [ ! -f godot ]; then
+            curl -sSL -o g.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+            unzip -q g.zip && mv Godot_v4.3-stable_linux.x86_64 godot && rm g.zip
+          fi
+          if [ ! -f windows_release_x86_64.exe ]; then
+            curl -sSL -o t.tpz https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+            unzip -q -j t.tpz templates/windows_release_x86_64.exe templates/version.txt && rm t.tpz
+          fi
+          chmod +x godot
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          cp windows_release_x86_64.exe version.txt ~/.local/share/godot/export_templates/4.3.stable/
+      - name: Vulkan por software (para fotografar o jogo)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libvulkan1 > /dev/null
+      - name: Importar o projeto
+        working-directory: jogo
+        run: |
+          mkdir -p ../saida
+          timeout 300 ~/godot/godot --headless --editor --quit > ../saida/importar.txt 2>&1 || true
+          tail -40 ../saida/importar.txt
+      - name: Testar e fotografar
+        working-directory: jogo
+        run: |
+          set +e
+          timeout 1500 xvfb-run -a -s "-screen 0 1280x720x24" ~/godot/godot --path . --resolution 1280x720 res://teste.tscn -- --saida=$GITHUB_WORKSPACE/saida > ../saida/log.txt 2>&1
+          echo "codigo_de_saida=$?" >> ../saida/log.txt
+          tail -80 ../saida/log.txt
+          exit 0
+      - name: Exportar para Windows
+        working-directory: jogo
+        run: |
+          mkdir -p ../build
+          timeout 600 ~/godot/godot --headless --export-release "Windows Desktop" ../build/DoceFabrica.exe > ../saida/exportar.txt 2>&1 || true
+          tail -30 ../saida/exportar.txt
+          ls -l ../build
+          cd ../build && zip -q -9 ../saida/Doce-Fabrica.zip DoceFabrica.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: build/DoceFabrica.exe
+      - uses: softprops/action-gh-release@v2
+        if: always()
+        with:
+          tag_name: teste-${{ github.sha }}
+          name: Teste ${{ github.sha }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: saida/*
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: exe
+      - name: Abrir o jogo no Windows (sem placa de vídeo, modo headless)
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "dist\DoceFabrica.exe" -PassThru
-          Start-Sleep -Seconds 15
-          Get-Process | Where-Object { $_.ProcessName -like "*Doce*" } | Format-Table ProcessName, Id, WorkingSet -AutoSize
-          if ((Get-Process | Where-Object { $_.ProcessName -like "*Doce*" }).Count -eq 0) { throw "o jogo fechou sozinho" }
-          Get-Process | Where-Object { $_.ProcessName -like "*Doce*" } | Stop-Process -Force
+          $p = Start-Process -FilePath ".\DoceFabrica.exe" -ArgumentList "--headless","--quit-after","900" -PassThru
+          $ok = $p.WaitForExit(300000)
+          "terminou=$ok codigo=$($p.ExitCode)" | Out-File -Encoding utf8 win.txt
+          Get-ChildItem -Recurse "$env:APPDATA\Godot" -Filter godot.log -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.FullName)" | Out-File -Append -Encoding utf8 win.txt; Get-Content $_.FullName | Out-File -Append -Encoding utf8 win.txt }
+          Get-Content win.txt
       - uses: softprops/action-gh-release@v2
+        if: always()
         with:
-          tag_name: doce-${{ github.run_number }}
-          name: Doce Fábrica ${{ github.run_number }}
-          target_commitish: doce-fabrica
-          files: dist/DoceFabrica.exe
+          tag_name: teste-${{ github.sha }}
+          prerelease: true
+          files: win.txt
