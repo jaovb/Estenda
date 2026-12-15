@@ -205,18 +205,18 @@ static func mat_bala(cor: Color, acuc: bool, tex: Texture2D) -> StandardMaterial
 		m.albedo_texture = tex
 		m.albedo_color = Color(1, 1, 1)
 	else:
-		m.albedo_color = cor
+		m.albedo_color = cor.lightened(0.12) if acuc else cor
 	m.subsurf_scatter_enabled = true
 	m.subsurf_scatter_strength = 0.35
 	m.backlight_enabled = true
 	m.backlight = cor.darkened(0.35)
 	if acuc:
-		m.roughness = 0.78
+		m.roughness = 0.6
 		m.normal_enabled = true
 		m.normal_texture = ruido_normal("n_acucar_fino", 0.32, 4.0)
-		m.normal_scale = 0.8
+		m.normal_scale = 0.7
 		m.detail_enabled = true
-		m.detail_albedo = tex_ruido("t_cristais", [Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0.92)], [0.0, 0.62, 0.9], 0.42, FastNoiseLite.TYPE_CELLULAR, 1, false, false, 1.0, 512)
+		m.detail_albedo = tex_ruido("t_cristais", [Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.1), Color(1, 1, 1, 0.95)], [0.0, 0.68, 0.9], 0.42, FastNoiseLite.TYPE_CELLULAR, 1, false, false, 1.0, 512)
 	else:
 		m.roughness = 0.12
 		m.clearcoat_enabled = true

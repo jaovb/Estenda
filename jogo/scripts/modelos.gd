@@ -480,7 +480,7 @@ static func natureza(pai: Node3D) -> void:
 		var s := rng.randf_range(0.7, 1.5)
 		tufos.append([p, rng.randf() * TAU, s, Color(0.4, 0.64, 0.3).lerp(Color(0.6, 0.82, 0.4), rng.randf())])
 		if rng.randf() < 0.13:
-			var cf: Color = [Color(1, 0.75, 0.82), Color(1, 0.95, 0.6), Color(0.85, 0.78, 1), Color(1, 1, 1)][rng.randi() % 4]
+			var cf: Color = [Color(1, 0.45, 0.62), Color(1, 0.85, 0.25), Color(0.7, 0.55, 1), Color(1, 1, 1)][rng.randi() % 4]
 			flores.append([p + Vector3(0.1, 0.32 * s, 0.05), 0.0, 1.0, cf])
 	_mm(pai, Malhas.tufo(), Malhas.M("tufo"), tufos, false)
 	_mm(pai, Malhas.esf(0.07, 8), Malhas.M("flor"), flores, false)
