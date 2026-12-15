@@ -1,0 +1,31 @@
+name: Doce Fábrica (Windows)
+on:
+  push:
+    branches: [doce-fabrica]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run dist
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - name: Testa se o exe abre (15 s sem travar)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\DoceFabrica.exe" -PassThru
+          Start-Sleep -Seconds 15
+          Get-Process | Where-Object { $_.ProcessName -like "*Doce*" } | Format-Table ProcessName, Id, WorkingSet -AutoSize
+          if ((Get-Process | Where-Object { $_.ProcessName -like "*Doce*" }).Count -eq 0) { throw "o jogo fechou sozinho" }
+          Get-Process | Where-Object { $_.ProcessName -like "*Doce*" } | Stop-Process -Force
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: doce-${{ github.run_number }}
+          name: Doce Fábrica ${{ github.run_number }}
+          target_commitish: doce-fabrica
+          files: dist/DoceFabrica.exe

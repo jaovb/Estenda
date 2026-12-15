@@ -1,0 +1,17 @@
+{
+  "name": "doce-fabrica",
+  "productName": "Doce Fábrica",
+  "version": "1.0.0",
+  "description": "Jogo 3D incremental de fábrica de doces",
+  "main": "main.js",
+  "author": "João Bittencourt",
+  "scripts": { "dist": "electron-builder --win portable --x64 --publish never" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "br.jaovb.docefabrica",
+    "files": ["main.js", "jogo/**", "build/icon.png"],
+    "win": { "target": "portable", "icon": "build/icon.png" },
+    "portable": { "artifactName": "DoceFabrica.exe" },
+    "directories": { "output": "dist" }
+  }
+}
