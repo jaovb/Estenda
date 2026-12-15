@@ -51,10 +51,11 @@ static func panela() -> Node3D:
 	for x in [-0.45, 0.0, 0.45]:
 		parte(n, Malhas.cil(0.08, 0.08, 0.08, 16), Malhas.M("rosa"), Vector3(x, 0.38, -0.88), Vector3(PI / 2, 0, 0))
 	parte(n, Malhas.cil(0.56, 0.56, 0.05, 32), Malhas.M("fogo"), Vector3(0, 0.75, 0))
-	parte(n, Malhas.cil(0.8, 0.6, 0.86, 40), Malhas.M("cobre"), Vector3(0, 1.2, 0))
-	parte(n, Malhas.toro(0.72, 0.86), Malhas.M("cobre"), Vector3(0, 1.63, 0))
+	parte(n, Malhas.cil(0.8, 0.6, 0.86, 40), Malhas.M("esmalte"), Vector3(0, 1.2, 0))
+	parte(n, Malhas.toro(0.72, 0.86), Malhas.M("creme"), Vector3(0, 1.63, 0))
+	parte(n, Malhas.toro(0.7, 0.78), Malhas.M("creme"), Vector3(0, 1.0, 0), Vector3.ZERO, Vector3(0.93, 1, 0.93))
 	for x in [-0.86, 0.86]:
-		parte(n, Malhas.toro(0.07, 0.15), Malhas.M("cobre"), Vector3(x, 1.42, 0), Vector3(0, 0, PI / 2))
+		parte(n, Malhas.toro(0.07, 0.15), Malhas.M("creme"), Vector3(x, 1.42, 0), Vector3(0, 0, PI / 2))
 	var calda := parte(n, Malhas.cil(0.72, 0.72, 0.04, 40), Malhas.M("calda").duplicate() as Material, Vector3(0, 1.52, 0))
 	calda.name = "Calda"
 	var colher := Node3D.new()
@@ -216,17 +217,17 @@ static func _arvore(tipo: String, semente: int) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = semente
 	var n := Node3D.new()
-	var h := 1.9
+	var h := 2.35
 	parte(n, Malhas.cil(0.13, 0.22, h, 12), Malhas.M("casca"), Vector3(0, h / 2.0, 0))
 	parte(n, Malhas.cil(0.05, 0.09, 1.0, 8), Malhas.M("casca"), Vector3(0.3, h - 0.05, 0.05), Vector3(0, 0, -0.75))
 	parte(n, Malhas.cil(0.05, 0.09, 1.0, 8), Malhas.M("casca"), Vector3(-0.25, h - 0.05, -0.1), Vector3(0.2, 0, 0.75))
 	var centro := Vector3(0, h + 0.85, 0)
-	parte(n, Malhas.copa(1.45, semente, 0.82, 0.18), Malhas.M("folha"), centro)
+	parte(n, Malhas.copa(1.45, semente, 0.82, 0.16, 28, 40), Malhas.M("folha"), centro)
 	var fr := Node3D.new()
 	fr.name = "Frutas"
 	n.add_child(fr)
 	_frutas_na_copa(fr, tipo, centro, Vector3(1.5, 1.24, 1.5), 14, rng)
-	_placa(n, tipo, 4.4)
+	_placa(n, tipo, 4.9)
 	return n
 
 
@@ -235,7 +236,7 @@ static func _arbusto(tipo: String, semente: int) -> Node3D:
 	rng.seed = semente
 	var n := Node3D.new()
 	var centro := Vector3(0, 0.85, 0)
-	parte(n, Malhas.copa(1.15, semente + 7, 0.72, 0.2), Malhas.M("folha"), centro)
+	parte(n, Malhas.copa(1.15, semente + 7, 0.72, 0.18, 24, 36), Malhas.M("folha"), centro)
 	parte(n, Malhas.copa(0.7, semente + 9, 0.8, 0.25), Malhas.M("folha"), Vector3(0.55, 0.45, 0.4))
 	parte(n, Malhas.copa(0.7, semente + 11, 0.8, 0.25), Malhas.M("folha"), Vector3(-0.55, 0.45, -0.3))
 	var fr := Node3D.new()

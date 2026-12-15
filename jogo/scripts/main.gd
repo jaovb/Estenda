@@ -133,6 +133,7 @@ func _mundo() -> void:
 	env.ambient_light_energy = 1.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 6.0
+	env.tonemap_exposure = 0.95
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 1.5
@@ -154,7 +155,7 @@ func _mundo() -> void:
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-44, -35, 0)
 	sol.light_color = Color(1.0, 0.95, 0.88)
-	sol.light_energy = 1.25
+	sol.light_energy = 1.12
 	sol.shadow_enabled = true
 	sol.directional_shadow_max_distance = 110.0
 	sol.shadow_blur = 1.4
@@ -1331,7 +1332,7 @@ func _pos_alvo_tut():
 					var q := cel_pos(c)
 					if melhor == null or q.distance_to(p) < melhor.distance_to(p):
 						melhor = q
-			return melhor + Vector3(0, 4.6, 0)
+			return melhor + Vector3(0, 5.1, 0)
 		"panela":
 			var melhor = null
 			for e in ents.values():

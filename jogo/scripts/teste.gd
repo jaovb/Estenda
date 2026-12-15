@@ -61,8 +61,12 @@ func _ready() -> void:
 	jogo.hud.esconder_menu()
 
 	_mirar(Vector3(0, 0, 18), Vector3(0, 2.5, -6))
+	jogo.jogando = true
 	jogo._tutorial()
 	await _foto("01_inicio")
+	_mirar(Vector3(5, 0, 10), Vector3(8, 1.6, 4))
+	await _quadros(3)
+	await _foto("01b_limoeiro")
 
 	# ---- ciclo manual: limões -> panela -> balas -> pote
 	var c0 := Vector2i(0, 0)
@@ -167,7 +171,7 @@ func _ready() -> void:
 
 	_mirar(Vector3(14, 0, 2), Vector3(19, 2.5, 12))
 	await _foto("05_pomar")
-	_mirar(Vector3(-22, 0, -2), Vector3(-32, 1.0, -12))
+	_mirar(Vector3(-24, 0, -4), Vector3(-32, 1.0, -14))
 	await _foto("06_frutinhas")
 
 	jogo.cam_menu.current = true

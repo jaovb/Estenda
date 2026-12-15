@@ -48,6 +48,10 @@ static func M(nome: String) -> Material:
 			m = mat(Color(0.86, 0.88, 0.93), 0.28, 0.7)
 		"escuro":
 			m = mat(Color(0.24, 0.21, 0.32), 0.55)
+		"esmalte":
+			m = mat(Color(1.0, 0.56, 0.64), 0.22)
+			m.clearcoat_enabled = true
+			m.clearcoat = 0.7
 		"cobre":
 			m = mat(Color(0.87, 0.53, 0.35), 0.25, 0.9)
 		"madeira":
@@ -212,7 +216,7 @@ static func mat_bala(cor: Color, acuc: bool, tex: Texture2D) -> StandardMaterial
 		m.normal_texture = ruido_normal("n_acucar_fino", 0.32, 4.0)
 		m.normal_scale = 0.8
 		m.detail_enabled = true
-		m.detail_albedo = tex_ruido("t_cristais", [Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.38), Color(1, 1, 1, 0.95)], [0.0, 0.6, 0.92], 0.42, FastNoiseLite.TYPE_CELLULAR, 1, false, false, 1.0, 512)
+		m.detail_albedo = tex_ruido("t_cristais", [Color(1, 1, 1, 0.05), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0.92)], [0.0, 0.62, 0.9], 0.42, FastNoiseLite.TYPE_CELLULAR, 1, false, false, 1.0, 512)
 	else:
 		m.roughness = 0.12
 		m.clearcoat_enabled = true
@@ -270,12 +274,12 @@ static func tex_piso() -> Texture2D:
 	var tam := 256
 	var meio := 128
 	var img := Image.create(tam, tam, false, Image.FORMAT_RGBA8)
-	var rej := Color(0.88, 0.75, 0.73)
+	var rej := Color(0.84, 0.69, 0.69)
 	for y in tam:
 		for x in tam:
 			var lx := x % meio
 			var ly := y % meio
-			var base := Color(1.0, 0.95, 0.9) if ((x / meio + y / meio) % 2 == 0) else Color(0.99, 0.87, 0.88)
+			var base := Color(0.97, 0.91, 0.86) if ((x / meio + y / meio) % 2 == 0) else Color(0.96, 0.8, 0.83)
 			var b := mini(mini(lx, ly), mini(meio - 1 - lx, meio - 1 - ly))
 			var c := base
 			if b < 2:
@@ -283,7 +287,7 @@ static func tex_piso() -> Texture2D:
 			elif b < 5:
 				c = base.lerp(rej, 0.35)
 			else:
-				c = base.lerp(Color(1, 0.98, 0.96), 0.25 + 0.25 * sin(x * 0.07 + y * 0.045))
+				c = base.lerp(Color(1, 0.97, 0.95), 0.12 + 0.12 * sin(x * 0.07 + y * 0.045))
 			img.set_pixel(x, y, c)
 	var t := _img_tex(img)
 	cache["t_piso"] = t
