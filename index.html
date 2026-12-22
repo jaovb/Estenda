@@ -24,6 +24,28 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0d; color: var(--texto); font-family: var(--fonte); -webkit-user-select: none; user-select: none; touch-action: manipulation; overscroll-behavior: none; }
   #c3d, #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; display: block; }
   :fullscreen, :-webkit-full-screen { background: #0b0c0d; }
+  /* HUD personalizável */
+  .joyZona { position: absolute; width: 150px; height: 150px; border-radius: 50%; border: 2px dashed rgba(236,230,218,0.5); background: rgba(236,230,218,0.06); display: flex; visibility: hidden; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: rgba(236,230,218,0.8); pointer-events: none; }
+  #joyMov { left: calc(18% - 75px); top: calc(68% - 75px); } #joyMir { left: calc(72% - 75px); top: calc(52% - 75px); }
+  body.editandoHud .joyZona { visibility: visible; }
+  .hudEscondido { visibility: hidden !important; pointer-events: none !important; }
+  body.editandoHud .hudEscondido { visibility: visible !important; opacity: 0.25 !important; }
+  body.editandoHud #parceiro.oculto { display: flex !important; } body.editandoHud #municao:empty::after { content: '12 / 30'; }
+  body.editandoHud #ui > *:not(#hudEdicao) { outline: 1px dashed rgba(236,230,218,0.35); outline-offset: 2px; }
+  body.editandoHud .hudSel { outline: 2px solid #d9962b !important; }
+  #hudEdicao { position: fixed; inset: 0; z-index: 60; touch-action: none; }
+  #hudEdicao .grade { position: absolute; inset: 0; background-image: linear-gradient(rgba(236,230,218,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(236,230,218,0.05) 1px, transparent 1px); background-size: 24px 24px; pointer-events: none; }
+  #hudEdicao .selecao { position: absolute; border: 2px solid #d9962b; border-radius: 12px; pointer-events: none; display: none; }
+  #hudPainel { position: absolute; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); width: min(430px, 56vw); padding: 10px 14px; border-radius: 16px; background: rgba(16,18,20,0.94); border: 1px solid var(--linha); display: flex; flex-direction: column; gap: 6px; font-size: 13px; touch-action: manipulation; }
+  #hudPainel.embaixo { top: auto; bottom: calc(8px + var(--sb)); }
+  #hudPainel .tit { font-weight: 700; } #hudPainel .tit .nome { color: #d9962b; margin-left: 6px; }
+  #hudPainel label { display: flex; align-items: center; gap: 10px; } #hudPainel input[type=range] { flex: 1; height: 28px; } #hudPainel b { width: 42px; text-align: right; }
+  #hudPainel.semSel label { opacity: 0.35; pointer-events: none; }
+  #hudPainel .fila { display: flex; gap: 8px; } #hudPainel .fila .bt2 { flex: 1; height: 44px; min-height: 44px; font-size: 13px; padding: 0 8px; }
+  /* número da versão: bem pequeno, no cantinho inferior esquerdo, sem pegar toque */
+  #df-versao { position: fixed; left: calc(3px + var(--sl)); bottom: calc(1px + var(--sb)); font-size: 10px; line-height: 1; color: rgba(255,255,255,0.35); pointer-events: none; z-index: 80; font-family: var(--fonte); }
+  #avisoAtualiza { position: fixed; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 16px; background: rgba(20,22,24,0.95); border: 1px solid rgba(217,150,43,0.7); font-size: 13px; color: var(--texto); }
+  #avisoAtualiza .bt2 { height: 40px; min-height: 40px; padding: 0 14px; font-size: 13px; }
   #erroJogo { position: absolute; left: calc(12px + var(--sl)); bottom: calc(12px + var(--sb)); z-index: 50; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 14px; background: rgba(90,24,20,0.92); font-size: 13px; pointer-events: auto; }
   #erroJogo .bt2 { height: 40px; min-height: 40px; padding: 0 12px; font-size: 13px; }
   #hud { pointer-events: none; }
@@ -164,6 +186,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
+<script>window.DF_VERSAO = {"n": "2", "build": "20261222191511"};</script>
+<div id="df-versao">2</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -304,7 +328,7 @@
     grade: { res: 0.5 },     // resolução da grade de colisão e visão (m)
 
     // ---------- câmera ----------
-    camera: { metrosNaAltura: 17.5, inclinacao: 0.2, zoomPrecisao: 1.3 },  // 1,67× mais área que antes (pedido do usuário: "tela muito em cima")
+    camera: { metrosNaAltura: 14.2, inclinacao: 0.2, zoomPrecisao: 1.3 },  // ~1,35× a original (o usuário pediu para aproximar um pouco)
 
     // ---------- dia e noite (um dia inteiro = 15 min) ----------
     diaNoite: { dia: 600, noite: 300, transicao: 45, inicio: 60, sorteNoite: 1 },
@@ -7887,7 +7911,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     baixa(e) {
       if (!this.ativo) return;
       e.preventDefault();
-      const esq = e.clientX < innerWidth * 0.45;
+      // com HUD personalizado: o joystick é o da zona mais perto (distância relativa ao tamanho da zona)
+      const Z = this.zonas, esq = Z ? Math.hypot(e.clientX - Z.mov.x, e.clientY - Z.mov.y) / Z.mov.s < Math.hypot(e.clientX - Z.mir.x, e.clientY - Z.mir.y) / Z.mir.s : e.clientX < innerWidth * 0.45;
       if (e.pointerType === 'mouse') { // no computador: botão esquerdo atira na direção do mouse
         this.mouse = { x: e.clientX, y: e.clientY, atira: e.button === 0 };
         return;
@@ -7895,14 +7920,15 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const j = esq ? this.mov : this.mir;
       // dedo novo do mesmo lado assume o joystick (se um pointerup/cancel se perdeu, o joystick nunca fica preso)
       if (j.id !== null && j.id !== e.pointerId) { try { this.alvo.releasePointerCapture(j.id); } catch (er) { /* */ } }
-      j.id = e.pointerId; j.ox = e.clientX; j.oy = e.clientY; j.x = 0; j.y = 0;
+      j.id = e.pointerId; j.ox = e.clientX; j.oy = e.clientY; j.x = 0; j.y = 0; j.raio = this.raio * (Z ? (esq ? Z.mov.s : Z.mir.s) : 1);
       try { this.alvo.setPointerCapture(e.pointerId); } catch (er) { /* */ }
     }
     move(e) {
       if (e.pointerType === 'mouse') { if (!this.mouse) this.mouse = { x: e.clientX, y: e.clientY, atira: false }; this.mouse.x = e.clientX; this.mouse.y = e.clientY; return; }
       for (const j of [this.mov, this.mir]) if (j.id === e.pointerId) {
-        let dx = (e.clientX - j.ox) / this.raio, dy = (e.clientY - j.oy) / this.raio; const m = Math.hypot(dx, dy);
-        if (m > 1) { j.ox += (dx / m) * (m - 1) * this.raio; j.oy += (dy / m) * (m - 1) * this.raio; dx /= m; dy /= m; }
+        const R = j.raio || this.raio;
+        let dx = (e.clientX - j.ox) / R, dy = (e.clientY - j.oy) / R; const m = Math.hypot(dx, dy);
+        if (m > 1) { j.ox += (dx / m) * (m - 1) * R; j.oy += (dy / m) * (m - 1) * R; dx /= m; dy /= m; }
         j.x = dx; j.y = dy;
       }
     }
@@ -8166,7 +8192,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.chefe = el('div', { id: 'chefe', class: 'oculto' }, [el('div', { class: 'nome' }), el('div', { class: 'trilho' }, [el('div')])]);
       h.caido = el('div', { id: 'caido', class: 'oculto' }, [el('h2', { text: 'Caído' }), el('p'), el('button', { class: 'bt2', onclick: () => J.acao({ t: 'desistir' }) }, ['Desistir e voltar à base'])]);
       h.pilha = el('div', { id: 'pilhaTopo' }, [h.chefe, h.aviso, h.toasts]);
-      R.append(h.barras, h.objetivos, h.parceiro, h.pausa, h.acao, h.recarga, h.troca, h.arremesso, h.fileira, h.municao, h.pilha, h.caido);
+      // marcadores dos joysticks (só aparecem no modo de edição do HUD; a entrada usa a posição e o tamanho)
+      const joyM = el('div', { id: 'joyMov', class: 'joyZona' }, [el('span', { text: 'Mover' })]), joyA = el('div', { id: 'joyMir', class: 'joyZona' }, [el('span', { text: 'Mirar' })]);
+      R.append(joyM, joyA, h.barras, h.objetivos, h.parceiro, h.pausa, h.acao, h.recarga, h.troca, h.arremesso, h.fileira, h.municao, h.pilha, h.caido);
+      if (DF.HudLayout) requestAnimationFrame(() => DF.HudLayout.aplica());
       this._ic = {};
       this.dica('inicio');
     }
@@ -8466,6 +8495,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const B2 = (txt, fn, pri) => corpo.appendChild(el('button', { class: 'bt2' + (pri ? ' pri' : ''), onclick: fn }, [txt]));
       B2('Continuar', () => this.fecha(), true);
       corpo.appendChild(this.botaoTelaCheia());
+      B2('Personalizar HUD', () => DF.HudLayout.edita(this));
       B2('Destravar (controles ou conexão presos)', () => J.destravar());
       if (J.papel === 'host') {
         B2('Salvar agora', async () => { const r = await J.salvar(); this.toast(r ? 'Mundo salvo.' : 'Não deu para salvar aqui; exporte uma cópia.'); });
@@ -8564,8 +8594,9 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       g.clearRect(0, 0, w, h);
       const J = this.J, ent = J.entrada.visual();
       const joy = (j, cor) => {
-        g.beginPath(); g.arc(j.ox, j.oy, ent.raio, 0, TAU); g.fillStyle = 'rgba(236,230,218,0.07)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(236,230,218,0.25)'; g.stroke();
-        g.beginPath(); g.arc(j.ox + j.x * ent.raio, j.oy + j.y * ent.raio, 22, 0, TAU); g.fillStyle = cor; g.fill();
+        const raio = j.raio || ent.raio;
+        g.beginPath(); g.arc(j.ox, j.oy, raio, 0, TAU); g.fillStyle = 'rgba(236,230,218,0.07)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(236,230,218,0.25)'; g.stroke();
+        g.beginPath(); g.arc(j.ox + j.x * raio, j.oy + j.y * raio, 22 * raio / ent.raio, 0, TAU); g.fillStyle = cor; g.fill();
       };
       if (ent.mov) joy(ent.mov, 'rgba(236,230,218,0.75)');
       if (ent.mir) joy(ent.mir, Math.hypot(ent.mir.x, ent.mir.y) > J.entrada.zona ? 'rgba(217,150,43,0.85)' : 'rgba(236,230,218,0.5)');
@@ -8596,6 +8627,155 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     }
   }
   DF.UI = UI;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* js/hudlayout.js */
+// HUD personalizável (por aparelho, em localStorage 'df-hud'): posição, tamanho (60–160%), opacidade (30–100%)
+// e esconder os opcionais. Modo de edição: arrastar move, um toque seleciona e mostra os controles; grade de 8 px
+// e limites da safe-area. Posições guardadas como fração da tela (centro do elemento) para sobreviver a giros e telas.
+(function (raiz) {
+  'use strict';
+  const DF = raiz.DF;
+  const CHAVE = 'df-hud', GRADE = 8;
+  // id do elemento → rótulo e se pode esconder
+  const ITENS = [
+    ['joyMov', 'Joystick de mover', false], ['joyMir', 'Área de mira', false], ['b-acao', 'Ação', false], ['b-troca', 'Trocar arma', false],
+    ['b-recarga', 'Recarregar', false], ['b-arremesso', 'Arremessar', false], ['b-mochila', 'Mochila', false], ['b-mapa', 'Mapa', false],
+    ['b-ping', 'Ping', true], ['b-construir', 'Construir', false], ['b-pausa', 'Pausa', false], ['barras', 'Vida e fome', false],
+    ['parceiro', 'Parceiro', true], ['objetivos', 'Objetivos', true], ['municao', 'Munição', true],
+  ];
+  const ROT = Object.fromEntries(ITENS.map(([id, r, o]) => [id, { r, o }]));
+  const le = () => { try { return JSON.parse(DF.U.ls.get(CHAVE) || '{}') || {}; } catch (e) { return {}; } };
+  const grava = (cfg) => { try { DF.U.ls.set(CHAVE, JSON.stringify(cfg)); } catch (e) { /* sem armazenamento */ } };
+  // margens seguras em px (env(safe-area-inset-*) resolvido por um elemento de prova)
+  function seguro() {
+    const p = document.createElement('div'); p.style.cssText = 'position:fixed;left:var(--sl);top:var(--st);right:var(--sr);bottom:var(--sb);pointer-events:none;visibility:hidden';
+    document.body.appendChild(p); const r = p.getBoundingClientRect(); p.remove();
+    return { l: r.left + 6, t: r.top + 6, r: r.right - 6, b: r.bottom - 6 };
+  }
+  // aplica uma configuração aos elementos (sem nada: volta ao CSS padrão)
+  function aplica(cfg) {
+    cfg = cfg || le();
+    const W = innerWidth, H = innerHeight;
+    for (const [id] of ITENS) {
+      const e = document.getElementById(id); if (!e) continue;
+      const c = cfg[id];
+      e.classList.toggle('hudEscondido', !!(c && c.oculto));
+      if (!c) { e.style.position = ''; e.style.left = e.style.top = e.style.right = e.style.bottom = ''; e.style.transform = ''; e.style.opacity = ''; e.style.margin = ''; continue; }
+      if (c.x != null) { e.style.position = 'fixed'; e.style.left = (c.x * W) + 'px'; e.style.top = (c.y * H) + 'px'; e.style.right = 'auto'; e.style.bottom = 'auto'; e.style.margin = '0'; e.style.transform = `translate(-50%, -50%) scale(${c.s || 1})`; }
+      else e.style.transform = c.s && c.s !== 1 ? `scale(${c.s})` : '';
+      e.style.opacity = c.o != null ? c.o : '';
+    }
+    // joysticks: zonas e tamanho para a entrada
+    const J = DF.jogo; if (J && J.entrada) J.entrada.zonas = zonas(cfg);
+  }
+  function zonas(cfg) {
+    const z = {};
+    for (const id of ['joyMov', 'joyMir']) {
+      const e = document.getElementById(id); if (!e) return null;
+      const r = e.getBoundingClientRect(), c = cfg[id] || {};
+      z[id === 'joyMov' ? 'mov' : 'mir'] = { x: r.left + r.width / 2, y: r.top + r.height / 2, s: c.s || 1 };
+    }
+    return z;
+  }
+
+  // ------------------------------------------------------------------
+  // modo de edição
+  // ------------------------------------------------------------------
+  function edita(ui) {
+    const J = ui.J; ui.fecha();
+    const original = le(), cfg = JSON.parse(JSON.stringify(original));
+    const pausavaAntes = J.pausado; if (J.papel === 'host' && !(J.host && J.host.cli)) J.pausado = true; // sozinho: o mundo para ao fundo
+    J.entrada.ativo = false; J.entrada.solta();
+    document.body.classList.add('editandoHud');
+    const R = ui.raiz;
+    const camada = document.createElement('div'); camada.id = 'hudEdicao';
+    const grade = document.createElement('div'); grade.className = 'grade'; camada.appendChild(grade);
+    const caixa = document.createElement('div'); caixa.className = 'selecao'; camada.appendChild(caixa);
+    const painel = document.createElement('div'); painel.id = 'hudPainel';
+    painel.innerHTML = `<div class="tit">Personalizar HUD <span class="nome">toque num controle</span></div>
+      <label>Tamanho <input type="range" min="60" max="160" step="5" data-k="s"><b data-v="s"></b></label>
+      <label>Opacidade <input type="range" min="30" max="100" step="5" data-k="o"><b data-v="o"></b></label>
+      <label class="esc"><input type="checkbox" data-k="oculto"> Esconder</label>
+      <div class="fila"><button class="bt2" data-b="restaurar">Restaurar padrão</button><button class="bt2" data-b="cancelar">Cancelar</button><button class="bt2 pri" data-b="salvar">Salvar</button></div>`;
+    camada.appendChild(painel); R.appendChild(camada);
+    let sel = null;
+    const lista = () => ITENS.map(([id]) => document.getElementById(id)).filter(Boolean);
+    const marca = () => {
+      for (const e of lista()) e.classList.toggle('hudSel', e.id === sel);
+      const e = sel && document.getElementById(sel);
+      painel.classList.toggle('semSel', !e);
+      if (!e) { caixa.style.display = 'none'; painel.querySelector('.nome').textContent = 'toque num controle para mudar'; return; }
+      const r = e.getBoundingClientRect(); Object.assign(caixa.style, { display: 'block', left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
+      const c = cfg[sel] || {};
+      painel.querySelector('.nome').textContent = ROT[sel].r;
+      painel.querySelector('[data-k=s]').value = Math.round((c.s || 1) * 100); painel.querySelector('[data-v=s]').textContent = Math.round((c.s || 1) * 100) + '%';
+      painel.querySelector('[data-k=o]').value = Math.round((c.o != null ? c.o : 1) * 100); painel.querySelector('[data-v=o]').textContent = Math.round((c.o != null ? c.o : 1) * 100) + '%';
+      const esc = painel.querySelector('.esc'); esc.style.display = ROT[sel].o ? '' : 'none'; esc.querySelector('input').checked = !!c.oculto;
+      // painel do lado oposto ao elemento selecionado
+      painel.classList.toggle('embaixo', r.top + r.height / 2 < innerHeight / 2);
+    };
+    // fixa o elemento na posição atual (centro em fração da tela) antes de mexer
+    const fixa = (id) => {
+      const e = document.getElementById(id), c = cfg[id] = cfg[id] || {};
+      if (c.x == null) { const r = e.getBoundingClientRect(); c.x = (r.left + r.width / 2) / innerWidth; c.y = (r.top + r.height / 2) / innerHeight; }
+      return c;
+    };
+    const limita = (id) => { // dentro da safe-area, com o tamanho atual
+      const e = document.getElementById(id), c = cfg[id]; if (!e || !c || c.x == null) return;
+      const S = seguro(), r = e.getBoundingClientRect(), hw = r.width / 2, hh = r.height / 2;
+      let cx = c.x * innerWidth, cy = c.y * innerHeight;
+      cx = Math.round(cx / GRADE) * GRADE; cy = Math.round(cy / GRADE) * GRADE;
+      cx = Math.min(S.r - hw, Math.max(S.l + hw, cx)); cy = Math.min(S.b - hh, Math.max(S.t + hh, cy));
+      c.x = cx / innerWidth; c.y = cy / innerHeight;
+    };
+    const acha = (x, y) => { // elemento sob o dedo (o menor que contém o ponto)
+      let melhor = null, area = 1e9;
+      for (const e of lista()) { const r = e.getBoundingClientRect(); if (x >= r.left - 6 && x <= r.right + 6 && y >= r.top - 6 && y <= r.bottom + 6 && r.width * r.height < area) { area = r.width * r.height; melhor = e.id; } }
+      return melhor;
+    };
+    let arr = null;
+    camada.addEventListener('pointerdown', (ev) => {
+      if (painel.contains(ev.target)) return;
+      ev.preventDefault();
+      const id = acha(ev.clientX, ev.clientY); sel = id; marca(); if (!id) return;
+      const c = fixa(id); aplica(cfg);
+      arr = { id, px: ev.clientX, py: ev.clientY, x0: c.x, y0: c.y, pid: ev.pointerId };
+      try { camada.setPointerCapture(ev.pointerId); } catch (e) { /* */ }
+    });
+    camada.addEventListener('pointermove', (ev) => {
+      if (!arr || ev.pointerId !== arr.pid) return;
+      const c = cfg[arr.id]; c.x = arr.x0 + (ev.clientX - arr.px) / innerWidth; c.y = arr.y0 + (ev.clientY - arr.py) / innerHeight;
+      aplica(cfg); marca();
+    });
+    const solta = (ev) => { if (!arr || ev.pointerId !== arr.pid) return; limita(arr.id); aplica(cfg); marca(); arr = null; };
+    camada.addEventListener('pointerup', solta); camada.addEventListener('pointercancel', solta);
+    painel.addEventListener('input', (ev) => {
+      if (!sel) return; const k = ev.target.dataset.k; if (!k) return;
+      const c = fixa(sel);
+      if (k === 'oculto') c.oculto = ev.target.checked; else c[k] = +ev.target.value / 100;
+      aplica(cfg); limita(sel); aplica(cfg); marca();
+    });
+    const fim = (salvar) => {
+      if (salvar) grava(cfg);
+      aplica(salvar ? cfg : original);
+      for (const e of lista()) e.classList.remove('hudSel');
+      camada.remove(); document.body.classList.remove('editandoHud');
+      J.entrada.ativo = true; J.pausado = pausavaAntes;
+      ui.toast(salvar ? 'HUD salvo neste aparelho.' : 'Nada mudou.');
+    };
+    painel.addEventListener('click', (ev) => {
+      const b = ev.target.dataset && ev.target.dataset.b; if (!b) return;
+      if (b === 'salvar') fim(true);
+      else if (b === 'cancelar') fim(false);
+      else if (b === 'restaurar') { for (const k in cfg) delete cfg[k]; aplica(cfg); sel = null; marca(); }
+    });
+    aplica(cfg); marca();
+    return { cfg, camada };
+  }
+  addEventListener('resize', () => setTimeout(() => { if (document.getElementById('b-acao')) aplica(); }, 150));
+  DF.HudLayout = { ITENS, aplica, edita, le, CHAVE };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -8653,7 +8833,17 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       addEventListener('pagehide', () => { if (this.papel === 'host') this.salvar(); });
       this.debug();
       // ler navigator.serviceWorker lança SecurityError em iframe sandbox sem allow-same-origin (artefato): tudo protegido
-      try { if (!this.teste && location.protocol.startsWith('http') && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { /* sem cache */ }); } catch (e) { /* artefato em sandbox: segue sem service worker */ }
+      try {
+        if (!this.teste && location.protocol.startsWith('http') && navigator.serviceWorker) {
+          const sw = navigator.serviceWorker, tinha = !!sw.controller; // primeira visita não conta como atualização
+          sw.register('sw.js').then((reg) => {
+            const confere = () => reg.update().catch(() => {});
+            setInterval(confere, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) confere(); });
+            reg.addEventListener('updatefound', () => { const n = reg.installing; if (n && tinha) n.addEventListener('statechange', () => { if (n.state === 'activated') this.avisaAtualizacao(); }); });
+          }).catch(() => { /* sem cache */ });
+          sw.addEventListener('controllerchange', () => { if (tinha) this.avisaAtualizacao(); });
+        }
+      } catch (e) { /* artefato em sandbox: segue sem service worker */ }
       requestAnimationFrame((t) => this.quadro(t));
       // nos testes, a aba em segundo plano não recebe requestAnimationFrame: um relógio de reserva mantém o laço
       if (this.teste) setInterval(() => { if (performance.now() - (this._ultimoQuadro || 0) > 40) this.quadro(performance.now(), true); }, 16);
@@ -8991,6 +9181,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       try { const o = JSON.parse(t); DF.Mundo.carrega(o); await DF.Salvar.salva(o); this.criarSala(o); }
       catch (e) { this.ui.aviso('Esse texto não é um mundo válido: ' + e.message); }
     },
+    // versão nova do jogo baixada pelo service worker: aviso com botão que recarrega na hora
+    avisaAtualizacao() {
+      if (document.getElementById('avisoAtualiza')) return;
+      const d = document.createElement('div'); d.id = 'avisoAtualiza';
+      d.innerHTML = '<span>Atualização disponível</span><button class="bt2 pri">Atualizar agora</button>';
+      d.querySelector('button').onclick = () => { if (this.papel === 'host') try { this.salvar(); } catch (e) { /* */ } setTimeout(() => location.reload(), 150); };
+      document.body.appendChild(d);
+    },
     // "Destravar": solta os joysticks, fecha painéis e sobreposições e pede ao host o estado completo de novo
     destravar() {
       try { this.entrada.solta(); this.entrada.forcado = null; this.entrada.ativo = true; this.entrada.botoes = 0; } catch (e) { /* */ }
@@ -9038,6 +9236,5 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<div id="df-versao" style="position:fixed;left:max(3px,env(safe-area-inset-left));bottom:max(2px,env(safe-area-inset-bottom));font:600 10px/1 -apple-system,system-ui,sans-serif;color:#fff;opacity:.35;pointer-events:none;z-index:99999">1</div>
 </body>
 </html>

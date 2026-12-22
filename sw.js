@@ -1,6 +1,6 @@
 // Service worker: guarda o jogo para abrir sem internet. Arquivos do próprio site: rede primeiro
 // (com limite de 3 s) e cópia em cache; bibliotecas de CDN (PeerJS, jsQR): cache primeiro.
-const VERSAO = 'dois-farois-v3-2';
+const VERSAO = 'dois-farois-2-20261222191511';
 const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png'];
 // bibliotecas da CDN (PeerJS e jsQR) pré-carregadas no install, para o convite por QR funcionar sem internet
 const CDN = ['https://cdn.jsdelivr.net/npm/peerjs@1/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'];
