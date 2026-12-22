@@ -21,9 +21,11 @@
     --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0d; color: var(--texto); font-family: var(--fonte); -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0d; color: var(--texto); font-family: var(--fonte); -webkit-user-select: none; user-select: none; touch-action: manipulation; overscroll-behavior: none; }
   #c3d, #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; display: block; }
   :fullscreen, :-webkit-full-screen { background: #0b0c0d; }
+  #erroJogo { position: absolute; left: calc(12px + var(--sl)); bottom: calc(12px + var(--sb)); z-index: 50; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 14px; background: rgba(90,24,20,0.92); font-size: 13px; pointer-events: auto; }
+  #erroJogo .bt2 { height: 40px; min-height: 40px; padding: 0 12px; font-size: 13px; }
   #hud { pointer-events: none; }
   #vinheta { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.45) 100%); }
   #vinheta.gas { background: radial-gradient(ellipse at 50% 48%, rgba(70,90,20,0.12) 40%, rgba(30,40,5,0.55) 100%); }
@@ -79,6 +81,11 @@
   .abas { display: flex; gap: 6px; } .aba { height: 56px; min-width: 56px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--linha); background: transparent; font-size: 14px; font-weight: 600; } .aba.sel { background: rgba(236,230,218,0.14); }
   .fechar { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--linha); background: rgba(236,230,218,0.06); display: grid; place-items: center; flex: none; }
   .corpo { flex: 1; display: flex; gap: 16px; padding: 4px 18px 14px; min-height: 0; }
+  /* tudo que tem texto ou lista rola com o dedo; só o jogo (canvas) bloqueia gestos */
+  #c3d, #hud { touch-action: none; }
+  .painel { max-height: calc(100dvh - 20px - var(--st) - var(--sb)); }
+  .painel .corpo, .cartao, .rola { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .cartao { max-height: calc(100dvh - 16px - var(--st) - var(--sb)) !important; }
   .grade { display: grid; grid-template-columns: repeat(4, 56px); grid-auto-rows: 56px; gap: 7px; align-content: start; }
   .slot { position: relative; width: 56px; height: 56px; border-radius: 11px; background: rgba(236,230,218,0.06); border: 2px solid rgba(236,230,218,0.1); display: grid; place-items: center; padding: 0; }
   .slot.vazio { border-style: dashed; }
@@ -201,6 +208,18 @@
 
   U.limita = (v, a, b) => (v < a ? a : v > b ? b : v);
   U.lerp = (a, b, t) => a + (b - a) * t;
+  // ---- erros: registra e mostra um aviso pequeno com "Copiar erro", sem parar o jogo ----
+  U.erros = [];
+  U.erro = function (e, onde) {
+    const txt = `${onde || ''} ${e && e.message ? e.message : e}\n${(e && e.stack) || ''}`.trim();
+    U.erros.push(txt); if (U.erros.length > 20) U.erros.shift();
+    try { console.error('[Dois Faróis]', txt); } catch (x) { /* */ }
+    try { if (U.aoErro) U.aoErro(txt); } catch (x) { /* */ }
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('error', (ev) => U.erro(ev.error || ev.message, 'janela'));
+    window.addEventListener('unhandledrejection', (ev) => U.erro(ev.reason, 'promessa'));
+  }
   // ---- tela cheia (cada API em try/catch; no app do Claude no iPhone costuma não existir) ----
   U.telaCheia = {
     ativa() { try { return !!(document.fullscreenElement || document.webkitFullscreenElement); } catch (e) { return false; } },
@@ -3916,6 +3935,19 @@
     g.fillStyle = '#b8b8b0'; g.fillRect(0, 0, w, h);
     manchas(g, 0, 0, w, h, r, 160, ['#7a7a70', '#d8d8d0', '#9a9a90', '#5e5e56'], 0.75, 6); ruidoFino(g, 0, 0, w, h, r, 0.14);
   });
+  // rocha de verdade: granito com grão, veios, rachaduras finas e líquen claro (512 px, repetível o bastante)
+  T.rochaNova = () => tex('rochaNova', 512, 512, (g, w, h, r) => {
+    g.fillStyle = '#c6c4be'; g.fillRect(0, 0, w, h);
+    manchas(g, 0, 0, w, h, r, 120, ['#a8a6a0', '#d8d6ce', '#9a9890', '#b4b0a6', '#8e8c86'], 0.45, 26);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = r() < 0.5 ? 'rgba(40,40,38,0.35)' : 'rgba(250,250,245,0.4)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+    g.lineCap = 'round';
+    for (let i = 0; i < 14; i++) { // rachaduras: linha escura com borda clara
+      let x = r() * w, y = r() * h; const pts = [[x, y]]; for (let k = 0; k < 7; k++) { x += (r() - 0.5) * 60; y += (r() - 0.3) * 40; pts.push([x, y]); }
+      for (const [cor, lw, dx] of [['rgba(255,255,250,0.35)', 2.2, 1], ['rgba(30,28,26,0.75)', 1.2, 0]]) { g.strokeStyle = cor; g.lineWidth = lw; g.beginPath(); pts.forEach(([a, b], k) => g[k ? 'lineTo' : 'moveTo'](a + dx, b + dx)); g.stroke(); }
+    }
+    manchas(g, 0, 0, w, h, r, 24, ['#a4aa86', '#b8b896', '#8a9470'], 0.35, 14); // líquen
+    ruidoFino(g, 0, 0, w, h, r, 0.08);
+  });
   T.rocha = () => tex('rocha', 128, 128, (g, w, h, r) => {
     g.fillStyle = '#c4c4c0'; g.fillRect(0, 0, w, h);
     manchas(g, 0, 0, w, h, r, 60, ['#9a9a96', '#dadad4', '#888880', '#7a8070'], 0.5, 9);
@@ -5894,6 +5926,77 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     for (let k = 0; k < p.count; k++) { const f = 0.75 + r() * 0.45; p.setXYZ(k, p.getX(k) * f, p.getY(k) * f * achatada, p.getZ(k) * f); }
     const n = (g.index ? g.toNonIndexed() : g); n.computeVertexNormals(); return n;
   }
+  // ---- pedras novas: icosaedro deformado por ruído 3D, base achatada, cor por vértice (musgo/terra embaixo) ----
+  function ruido3(sem) { const r = U.rng(sem), ondas = Array.from({ length: 6 }, () => [r() * 6.28, r() * 6.28, r() * 6.28, 1.2 + r() * 2.6, 0.5 + r() * 0.5]);
+    return (x, y, z) => { let v = 0; for (const [a, b, c, f, k] of ondas) v += Math.sin(x * f + a) * Math.sin(y * f * 1.3 + b) * Math.sin(z * f + c) * k; return v / 3; }; }
+  function suaviza(g) { // normais suaves num BufferGeometry sem índice (soma por posição)
+    g.computeVertexNormals(); const P = g.attributes.position, N = g.attributes.normal, mapa = new Map();
+    for (let i = 0; i < P.count; i++) { const k = `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`; const a = mapa.get(k) || [0, 0, 0]; a[0] += N.getX(i); a[1] += N.getY(i); a[2] += N.getZ(i); mapa.set(k, a); }
+    for (let i = 0; i < P.count; i++) { const a = mapa.get(`${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`), l = Math.hypot(a[0], a[1], a[2]) || 1; N.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); }
+    return g;
+  }
+  function rochaGeo(sem, raio, achata) {
+    let g = new THREE.IcosahedronGeometry(raio, 2); if (g.index) g = g.toNonIndexed();
+    const P = g.attributes.position, nz = ruido3(sem), nz2 = ruido3(sem + 7), cor = [], c = new THREE.Color(), r = U.rng(sem + 3);
+    const sx = 0.85 + r() * 0.4, sz = 0.8 + r() * 0.4;
+    for (let i = 0; i < P.count; i++) {
+      let x = P.getX(i) / raio, y = P.getY(i) / raio, z = P.getZ(i) / raio;
+      const f = 1 + nz(x, y, z) * 0.32 + nz2(x * 3, y * 3, z * 3) * 0.07;
+      x *= f * sx; z *= f * sz; y = y * f * achata;
+      if (y < -0.05) y = -0.05 + (y + 0.05) * 0.15; // embaixo achatado (assenta no chão)
+      P.setXYZ(i, x * raio, (y + 0.05) * raio, z * raio);
+      const alt = U.limita((y + 0.05) / (achata * 0.9), 0, 1), v = 0.82 + nz2(x * 2, y * 2, z * 2) * 0.25;
+      c.set('#8a8780').multiplyScalar(v);
+      c.lerp(new THREE.Color(alt < 0.18 ? '#4e4a34' : '#5c6a3e'), alt < 0.18 ? 0.55 * (1 - alt / 0.18) : Math.max(0, 0.35 - alt) * 1.2 * (nz(x * 4, 0, z * 4) > 0.1 ? 1 : 0)); // terra na base, musgo nas dobras
+      cor.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+    return suaviza(g);
+  }
+  function pedrasGeo(sem) { // aglomerado de 1 a 3 pedras
+    const r = U.rng(sem), n = 1 + Math.floor(r() * 3), partes = [];
+    for (let i = 0; i < n; i++) {
+      const rr = i ? 0.2 + r() * 0.18 : 0.42 + r() * 0.12, g = rochaGeo(sem * 13 + i, rr, i ? 0.6 + r() * 0.3 : 0.62 + r() * 0.2);
+      const a = r() * 6.28, d = i ? 0.42 + r() * 0.15 : 0;
+      g.applyMatrix4(new THREE.Matrix4().makeRotationY(r() * 6.28)); g.translate(Math.cos(a) * d, 0, Math.sin(a) * d);
+      partes.push({ geo: g });
+    }
+    const out = new THREE.BufferGeometry(), at = ['position', 'normal', 'uv', 'color'];
+    for (const nome of at) { const arr = []; for (const p of partes) arr.push(...p.geo.attributes[nome].array); out.setAttribute(nome, new THREE.Float32BufferAttribute(arr, nome === 'uv' ? 2 : 3)); }
+    partes.forEach((p) => p.geo.dispose()); out.computeBoundingSphere(); return out;
+  }
+  // ---- fibra (sisal/capim alto): folhas longas em leque, claras na ponta; balançam no shader ----
+  function fibraGeo(sem) {
+    const r = U.rng(sem), pos = [], cor = [], c = new THREE.Color(), base = new THREE.Color('#46661e'), ponta = new THREE.Color('#c8d468');
+    const n = 30;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.28 + r() * 0.3, inc = 0.25 + r() * 0.75, alt = 0.8 + r() * 0.6, larg = 0.06 + r() * 0.035, seg = 4;
+      const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx;
+      let prev = null;
+      for (let k = 0; k <= seg; k++) {
+        const t = k / seg, h = alt * t, sai = Math.sin(inc) * alt * t * t * 0.9, w = larg * (1 - t * 0.92);
+        const cx = dx * (sai + 0.03), cz = dz * (sai + 0.03), y = h * Math.cos(inc * t * 0.8);
+        const L = [cx - px * w, y, cz - pz * w], R = [cx + px * w, y, cz + pz * w];
+        c.copy(base).lerp(ponta, Math.pow(t, 0.8));
+        if (prev) { const [pL, pR, pc] = prev; for (const v of [pL, pR, L, pR, R, L]) pos.push(...v); for (const cc of [pc, pc, c, pc, c, c]) cor.push(cc.r, cc.g, cc.b); }
+        prev = [L, R, c.clone()];
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+    g.computeVertexNormals(); return g;
+  }
+  function materialBalanca(cfg) { // balanço suave do vento: desloca pela altura do vértice e pela posição da instância
+    const m = new THREE.MeshStandardMaterial(cfg), U2 = { tempo: { value: 0 } };
+    m.onBeforeCompile = (sh) => { sh.uniforms.tempo = U2.tempo; sh.vertexShader = 'uniform float tempo;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  #ifdef USE_INSTANCING
+    vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+  #else
+    vec3 ip = vec3(0.0);
+  #endif
+  float bal = sin(tempo * 1.7 + ip.x * 0.7 + ip.z * 0.5) * 0.6 + sin(tempo * 2.9 + ip.x * 1.3) * 0.25;
+  transformed.x += bal * transformed.y * transformed.y * 0.09; transformed.z += bal * transformed.y * transformed.y * 0.05;`); };
+    m.customProgramCacheKey = () => 'balanca'; m.userData.tempo = U2.tempo; return m;
+  }
   function tufoGeo(alto, n = 6, sem = 3) {
     const partes = [], r = U.rng(sem);
     for (let i = 0; i < n; i++) {
@@ -6156,8 +6259,24 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         grupos.arvore.forEach((e, i) => { this.nos.idx.set(e.id, i); copa.setColorAt(i, new THREE.Color(coresCopa[e.c % coresCopa.length])); });
         this.transp = [0, 1].map(() => { const m = new THREE.Mesh(copa.geometry, new THREE.MeshStandardMaterial({ map: M.folhas.map, color: '#6a6a40', transparent: true, opacity: 0.32, roughness: 1, depthWrite: false })); m.visible = false; m.matrixAutoUpdate = false; this.estatico.add(m); return m; });
       }
-      if (grupos.pedra) { mk('pedra', pedraGeo(5), M.pedra, grupos.pedra.length); grupos.pedra.forEach((e, i) => this.nos.idx.set(e.id, i)); }
-      if (grupos.capim) { mk('capim', tufoGeo(0.5, 12, 9), new THREE.MeshStandardMaterial({ color: '#7e7c46', roughness: 1, side: THREE.DoubleSide }), grupos.capim.length, false); grupos.capim.forEach((e, i) => this.nos.idx.set(e.id, i)); }
+      this.nos.var = new Map();
+      if (grupos.pedra) { // 4 variações (aglomerados de 1–3 pedras) + sombra de contato
+        const mp = this._matPedra || (this._matPedra = new THREE.MeshStandardMaterial({ map: DF.Tex.rochaNova(), vertexColors: true, roughness: 0.92, metalness: 0 }));
+        if (!mp.userData.fixo) { mp.userData.fixo = true; mp.map.userData = { fixo: true }; }
+        const por = [[], [], [], []]; grupos.pedra.forEach((e) => por[(e.c || 0) % 4].push(e));
+        por.forEach((l, v) => { if (!l.length) return; mk('pedra' + v, pedrasGeo(31 + v * 17), mp, l.length); l.forEach((e, i) => { this.nos.idx.set(e.id, i); this.nos.var.set(e.id, 'pedra' + v); }); });
+        const sm = new THREE.MeshBasicMaterial({ map: this.fx.texRadial('#000000'), transparent: true, opacity: 0.55, depthWrite: false });
+        const somb = mk('pedraSombra', new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2).translate(0, 0.02, 0), sm, grupos.pedra.length, false); somb.receiveShadow = false;
+        grupos.pedra.forEach((e, i) => { this.nos.idxSombra = this.nos.idxSombra || new Map(); this.nos.idxSombra.set(e.id, i); });
+      }
+      if (grupos.capim) { // fibra: touceira alta, clara e balançando
+        const mf = this._matFibra || (this._matFibra = materialBalanca({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
+        mf.userData.fixo = true;
+        mk('capim', fibraGeo(9), mf, grupos.capim.length, true); grupos.capim.forEach((e, i) => this.nos.idx.set(e.id, i));
+        // brilho de coletável perto do jogador (um só, no capim mais próximo)
+        if (!this.brilhoFibra) { this.brilhoFibra = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0e090', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); this.brilhoFibra.material.userData.fixo = true; }
+        this.cena.add(this.brilhoFibra);
+      }
       if (grupos.junco) { mk('junco', tufoGeo(1.2, 16, 13), new THREE.MeshStandardMaterial({ color: '#6e7040', roughness: 1, side: THREE.DoubleSide }), grupos.junco.length, false); grupos.junco.forEach((e, i) => this.nos.idx.set(e.id, i)); }
       if (grupos.arbusto) { mk('arbusto', copaGeo(23), new THREE.MeshStandardMaterial({ map: M.folhas.map, color: '#3e4a2c', roughness: 1 }), grupos.arbusto.length); grupos.arbusto.forEach((e, i) => this.nos.idx.set(e.id, i)); }
       if (grupos.feno) { const g = new THREE.CylinderGeometry(0.65, 0.65, 1.1, 14); g.rotateZ(Math.PI / 2); mk('feno', g, M.feno, grupos.feno.length); grupos.feno.forEach((e, i) => this.nos.idx.set(e.id, i)); }
@@ -6170,6 +6289,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     atualizaNo(e, forca) {
       if (!this.nos) return;
       const i = this.nos.idx.get(e.id); if (i == null) return;
+      if (e.t === 'pedra' && !this.nos.var.has(e.id)) return;
       if (!forca && this.nosEstado.get(e.id) === e.s) return;
       this.nosEstado.set(e.id, e.s);
       const m = this.nos.malhas, cheio = e.s === 1, vr = (e.c || 0) / 10;
@@ -6178,8 +6298,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         const alt = 3.2 + vr * 1.6, esc = 1.5 + vr * 0.9;
         set('tronco', comp(e.x, 0, e.y, vr * 6, 1 + vr * 0.3, cheio ? alt : 0.45, 1 + vr * 0.3));
         set('copa', comp(e.x, cheio ? alt + 0.2 : -50, e.y, vr * 9, esc, esc, esc));
-      } else if (e.t === 'pedra') set('pedra', comp(e.x, 0.12, e.y, vr * 6, cheio ? 1 + vr * 0.5 : 0.45, cheio ? 1 + vr * 0.3 : 0.3, cheio ? 1 + vr * 0.4 : 0.45));
-      else if (e.t === 'capim') set('capim', comp(e.x, 0, e.y, vr * 6, cheio ? 1.2 : 0.4, cheio ? 1 : 0.25, cheio ? 1.2 : 0.4));
+      } else if (e.t === 'pedra') {
+        const k = cheio ? 1 + vr * 0.35 : 0.45;
+        set(this.nos.var.get(e.id), comp(e.x, 0, e.y, vr * 6.28, k, cheio ? k * (0.9 + vr * 0.25) : 0.3, k));
+        const is = this.nos.idxSombra && this.nos.idxSombra.get(e.id), ms = m.pedraSombra; if (ms && is != null) { ms.setMatrixAt(is, comp(e.x, 0, e.y, 0, k, 1, k)); ms.instanceMatrix.needsUpdate = true; }
+      } else if (e.t === 'capim') set('capim', comp(e.x, 0, e.y, vr * 6, cheio ? 1 + vr * 0.3 : 0.35, cheio ? 1 + vr * 0.25 : 0.2, cheio ? 1 + vr * 0.3 : 0.35));
       else if (e.t === 'junco') set('junco', comp(e.x, 0, e.y, vr * 6, cheio ? 1.1 : 0.4, cheio ? 1 : 0.25, cheio ? 1.1 : 0.4));
       else if (e.t === 'arbusto') set('arbusto', comp(e.x, 0.35, e.y, vr * 6, cheio ? 0.75 : 0.35, cheio ? 0.75 : 0.3, cheio ? 0.75 : 0.35));
       else if (e.t === 'feno') set('feno', comp(e.x, cheio ? 0.65 : -5, e.y, vr * 6));
@@ -6317,7 +6440,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         }
         case 'B': {
           o.position.set(e.x, 0, e.y); o.rotation.y = -e.a;
-          if (d.tampa) { const alvo = e.s ? 0 : -1.9; d.tampa.rotation.x += (alvo - d.tampa.rotation.x) * Math.min(1, dt * 10); }
+          const ud = o.userData;
+          if (d.tampa) { const ax = ud.eixo || 'x', alvo = e.s ? 0 : ax === 'y' ? -1.75 : -1.9; d.tampa.rotation[ax] += (alvo - d.tampa.rotation[ax]) * Math.min(1, dt * 8); }
+          if (d.aberto !== !e.s) { d.aberto = !e.s; o.traverse((m) => { if (m.userData.matN) m.material = d.aberto ? m.userData.matN.userData.aberto : m.userData.matN; }); } // aberto: escurece
+          if (ud.anel) { // destaque quando dá para abrir e o jogador está perto
+            const perto = e.s && this.eu && U.dist2(e.x, e.y, this.eu.x, this.eu.y) < 3.2 * 3.2;
+            const alvoO = perto ? 0.35 + 0.25 * Math.sin(this.t * 4) : 0; ud.anel.material.opacity += (alvoO - ud.anel.material.opacity) * Math.min(1, dt * 8);
+          }
           o.visible = e.t === 'chefe' || e.t === 'horda' || this.visao.ve(e.x, e.y) || this.naTela(e.x, e.y, -4);
           break;
         }
@@ -6369,19 +6498,105 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.fx.texFeixe(), color: '#e8c88a', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); s.center.set(0.5, 0); s.scale.set(0.5, 3, 1); gr.add(s);
         return gr;
       }
-      const cfg = { caixote: ['#8a6a48', 0.9, 0.6, 0.6, 'madeira'], armario: ['#5a6268', 0.9, 1.8, 0.5, 'chapa'], militar: ['#4e553a', 1.1, 0.55, 0.6, 'chapa'], cofre: ['#3a3e42', 0.8, 0.9, 0.7, 'metal'], horda: ['#c8a040', 1.1, 0.7, 0.7, 'metal'],
-        ferramentas: ['#7a2e24', 0.9, 0.5, 0.45, 'metal'], geladeira: ['#a8a69a', 0.8, 1.7, 0.7, 'chapa'], medico: ['#b8bcb4', 0.8, 1.6, 0.45, 'chapa'], quimico: ['#8a7a2a', 0.7, 1.0, 0.7, 'metal'], chefe: ['#6a3a8a', 1.3, 0.85, 0.85, 'metal'] }[t] || ['#8a6a48', 0.9, 0.6, 0.6, 'madeira'];
-      const [cor, w, h, dd, mat] = cfg, M = this.mats, brilha = t === 'horda' || t === 'chefe';
-      const m = new THREE.MeshStandardMaterial({ map: M[mat].map, color: cor, roughness: brilha ? 0.35 : 0.85, metalness: brilha ? 0.7 : mat === 'madeira' ? 0 : 0.3 });
-      if (t === 'quimico') { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.95, 14), m); c.position.y = 0.475; c.castShadow = true; gr.add(c); const piv = new THREE.Group(); piv.position.set(0, 0.95, -0.34); gr.add(piv); const tampa = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.06, 14), new THREE.MeshStandardMaterial({ color: '#3a3a30' })); tampa.position.set(0, 0.03, 0.34); piv.add(tampa); gr.userData.tampa = piv; return gr; }
-      const corpo = new THREE.Mesh(caixaUV(w, h * 0.75, dd, 1.2), m); corpo.position.y = h * 0.375; corpo.castShadow = true; gr.add(corpo);
-      const piv = new THREE.Group(); piv.position.set(0, h * 0.75, -dd / 2); gr.add(piv);
-      const tampa = new THREE.Mesh(caixaUV(w * 1.02, h * 0.25, dd * 1.02, 1.2), m); tampa.position.set(0, h * 0.125, dd / 2); tampa.castShadow = true; piv.add(tampa);
-      if (t === 'caixote') for (const s of [-1, 1]) { const ripa = new THREE.Mesh(new THREE.BoxGeometry(0.08, h * 0.76, dd + 0.02), new THREE.MeshStandardMaterial({ color: '#5a4430' })); ripa.position.set(s * w * 0.42, h * 0.375, 0); gr.add(ripa); }
-      if (t === 'medico') { const cruz = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.01), new THREE.MeshBasicMaterial({ color: '#7a2a24' })); cruz.position.set(0, h * 0.5, dd / 2 + 0.01); gr.add(cruz); const c2 = cruz.clone(); c2.rotation.z = Math.PI / 2; gr.add(c2); }
-      if (t === 'ferramentas') { const alca = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.015, 4, 10, Math.PI), new THREE.MeshStandardMaterial({ color: '#2a2a2a' })); alca.position.set(0, h * 0.12, dd / 2); tampa.add(alca); }
-      if (brilha) { const l = new THREE.PointLight(t === 'chefe' ? '#c890ff' : '#ffc860', 1.2, 4); l.position.y = 1.2; gr.add(l); }
-      gr.userData.tampa = piv;
+      return this.bauNovo(t, gr);
+    }
+    // baús 3D com silhueta própria por tipo; tampa (ou porta) com dobradiça; materiais "aberto" escurecidos
+    matBau(cor, o = {}) {
+      const k = cor + JSON.stringify(o); this._mb = this._mb || new Map();
+      if (!this._mb.has(k)) {
+        const m = new THREE.MeshStandardMaterial(Object.assign({ color: cor, roughness: 0.8, metalness: 0 }, o)); m.userData.fixo = true;
+        const a = m.clone(); a.color.multiplyScalar(0.42); if (a.emissive) a.emissive.multiplyScalar(0.2); a.userData.fixo = true;
+        m.userData.aberto = a; this._mb.set(k, m);
+      }
+      return this._mb.get(k);
+    }
+    bauNovo(t, gr) {
+      const M = this.mats, mb = (c, o) => this.matBau(c, o);
+      const cx = (pai, w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; m.receiveShadow = true; pai.add(m); return m; };
+      const cil = (pai, rt, rb, h, seg, mat, x, y, z, rx = 0, ry = 0, rz = 0, ab, ar) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg, 1, false, ab || 0, ar || Math.PI * 2), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; pai.add(m); return m; };
+      const madeira = mb('#9a7650', { map: M.madeira.map }), madeiraE = mb('#5e4630', { map: M.madeira.map }), prego = mb('#3a3632', { metalness: 0.6, roughness: 0.4 });
+      const aco = mb('#9aa0a4', { metalness: 0.75, roughness: 0.35 }), escuro = mb('#2a2c2e', { metalness: 0.4, roughness: 0.6 });
+      let piv = new THREE.Group(), eixo = 'x', larg = 0.9, prof = 0.6;
+      const tampaX = (w, h, d, y) => { piv.position.set(0, y, -d / 2); gr.add(piv); return piv; }; // dobradiça atrás, em cima
+      const portaY = (w, d, y) => { piv.position.set(-w / 2, y, d / 2); gr.add(piv); eixo = 'y'; return piv; }; // dobradiça na lateral da frente
+      if (t === 'caixote') { // caixote de tábuas com quadro escuro e pregos
+        const w = 0.9, h = 0.5, d = 0.6; larg = w; prof = d;
+        for (let i = 0; i < 3; i++) { cx(gr, w - 0.02, h / 3 - 0.02, d - 0.04, madeira, 0, h / 6 + i * h / 3, 0); }
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) cx(gr, 0.07, h, 0.07, madeiraE, sx * (w / 2 - 0.035), h / 2, sz * (d / 2 - 0.035));
+        for (const sz of [-1, 1]) cx(gr, w, 0.06, 0.06, madeiraE, 0, h - 0.03, sz * (d / 2 - 0.03));
+        cx(gr, w * 0.95, 0.07, 0.03, madeiraE, 0, h * 0.5, d / 2, 0, 0, 0.5); // travessa em diagonal
+        const tp = tampaX(w, 0.08, d, h);
+        for (let i = 0; i < 4; i++) cx(tp, w / 4 - 0.015, 0.06, d, madeira, -w / 2 + w / 8 + i * w / 4, 0.03, d / 2);
+        for (const sx of [-1, 1]) cx(tp, 0.07, 0.07, d, madeiraE, sx * (w / 2 - 0.035), 0.04, d / 2);
+        for (const sx of [-1, 1]) for (const sz of [0.12, 0.88]) cil(tp, 0.012, 0.012, 0.012, 6, prego, sx * (w / 2 - 0.035), 0.08, d * sz);
+      } else if (t === 'armario' || t === 'geladeira' || t === 'medico') { // armário de metal (ou geladeira/armário médico): porta com dobradiça lateral
+        const branco = t !== 'armario', w = t === 'geladeira' ? 0.75 : 0.8, h = t === 'geladeira' ? 1.6 : 1.7, d = t === 'geladeira' ? 0.68 : 0.45; larg = w; prof = d;
+        const corpoM = mb(t === 'armario' ? '#66707a' : t === 'geladeira' ? '#cfcdc4' : '#d4d8d2', { map: M.chapa.map, metalness: branco ? 0.1 : 0.45, roughness: 0.55 });
+        cx(gr, w, h, d - 0.04, corpoM, 0, h / 2, -0.02);
+        cx(gr, w + 0.02, 0.05, d, escuro, 0, 0.025, 0); cx(gr, w + 0.02, 0.04, d, corpoM, 0, h - 0.02, 0);
+        const pt = portaY(w, d, 0);
+        const porta = cx(pt, w - 0.02, h - 0.1, 0.035, corpoM, w / 2, h / 2, 0.0);
+        cx(pt, 0.025, t === 'geladeira' ? 0.5 : 0.16, 0.04, branco ? escuro : aco, w - 0.08, h * (t === 'geladeira' ? 0.62 : 0.55), 0.035); // puxador
+        if (t === 'armario') { for (let i = 0; i < 4; i++) cx(pt, w * 0.55, 0.018, 0.01, escuro, w / 2, h - 0.2 - i * 0.05, 0.022); cx(pt, 0.012, h - 0.14, 0.01, escuro, w * 0.5, h / 2, 0.02); }
+        if (t === 'medico') { const cr = mb('#b03028', { emissive: '#3a0806' }); cx(pt, 0.24, 0.07, 0.01, cr, w / 2, h * 0.72, 0.024); cx(pt, 0.07, 0.24, 0.01, cr, w / 2, h * 0.72, 0.024); }
+        if (t === 'geladeira') cx(gr, w - 0.04, 0.02, 0.02, escuro, 0, h * 0.68, d / 2 + 0.01);
+        porta.userData.p = 1;
+      } else if (t === 'militar') { // caixa militar verde: nervuras, travas e alças
+        const w = 1.1, h = 0.45, d = 0.55; larg = w; prof = d;
+        const verde = mb('#4a5636', { map: M.chapa.map, metalness: 0.3, roughness: 0.6 }), verdeE = mb('#3a4428', { map: M.chapa.map, metalness: 0.3, roughness: 0.6 });
+        cx(gr, w, h, d, verde, 0, h / 2, 0);
+        for (const sx of [-0.33, 0, 0.33]) cx(gr, 0.05, h + 0.005, d + 0.02, verdeE, sx * w, h / 2, 0);
+        for (const sx of [-1, 1]) { cx(gr, 0.02, 0.05, 0.22, escuro, sx * (w / 2 + 0.02), h * 0.62, 0); cx(gr, 0.08, 0.1, 0.035, aco, sx * w * 0.28, h - 0.06, d / 2 + 0.015); } // alças e travas
+        const tp = tampaX(w, 0.1, d, h);
+        cx(tp, w + 0.02, 0.1, d + 0.02, verde, 0, 0.05, d / 2);
+        cx(tp, w * 0.45, 0.005, d * 0.5, mb('#c8c4a0', { roughness: 0.9 }), 0, 0.103, d / 2); // estêncil
+        for (const sx of [-0.33, 0, 0.33]) cx(tp, 0.05, 0.105, d + 0.03, verdeE, sx * w, 0.05, d / 2);
+      } else if (t === 'cofre') { // cofre pesado com segredo redondo e maçaneta em cruz
+        const w = 0.75, h = 0.85, d = 0.7; larg = w; prof = d;
+        const cof = mb('#40454a', { map: M.metal.map, metalness: 0.6, roughness: 0.45 });
+        cx(gr, w, h, d - 0.06, cof, 0, h / 2, -0.03); cx(gr, w + 0.04, 0.06, d, escuro, 0, 0.03, 0);
+        const pt = portaY(w - 0.06, d, 0.06); pt.position.x = -(w - 0.06) / 2;
+        cx(pt, w - 0.08, h - 0.16, 0.07, cof, (w - 0.06) / 2, (h - 0.12) / 2, 0.0);
+        cil(pt, 0.1, 0.1, 0.04, 20, aco, (w - 0.06) / 2, h * 0.55, 0.05, Math.PI / 2);
+        for (let i = 0; i < 4; i++) cx(pt, 0.02, 0.2, 0.02, aco, (w - 0.06) / 2 + 0.18, h * 0.3, 0.06, 0, 0, i * Math.PI / 4);
+        for (let i = 0; i < 3; i++) cil(gr, 0.03, 0.03, 0.12, 8, aco, -w / 2 - 0.005, 0.15 + i * 0.28, d / 2 - 0.02); // dobradiças
+      } else if (t === 'horda' || t === 'chefe') { // baú dourado (ou do chefe, roxo): tampa abaulada, cintas e fecho
+        const w = 1.05, h = 0.5, d = 0.62; larg = w; prof = d;
+        const ouro = mb(t === 'horda' ? '#d8a838' : '#8a4ac8', { metalness: 0.85, roughness: 0.28, emissive: t === 'horda' ? '#4a2c06' : '#2a0a40' });
+        const corpoM = mb(t === 'horda' ? '#6a3a20' : '#2a1a38', { map: M.madeira.map, roughness: 0.7 });
+        cx(gr, w, h, d, corpoM, 0, h / 2, 0);
+        for (const sx of [-0.38, 0.38]) cx(gr, 0.08, h + 0.01, d + 0.02, ouro, sx * w, h / 2, 0);
+        cx(gr, w + 0.02, 0.06, d + 0.02, ouro, 0, 0.03, 0); cx(gr, w + 0.02, 0.05, d + 0.02, ouro, 0, h - 0.025, 0);
+        const tp = tampaX(w, 0.2, d, h);
+        cil(tp, d / 2, d / 2, w, 18, corpoM, 0, 0, d / 2, 0, 0, Math.PI / 2, 0, Math.PI);
+        for (const sx of [-0.38, 0.38]) cil(tp, d / 2 + 0.015, d / 2 + 0.015, 0.08, 18, ouro, sx * w, 0, d / 2, 0, 0, Math.PI / 2, 0, Math.PI);
+        cx(tp, 0.14, 0.16, 0.05, ouro, 0, -0.04, d + 0.005); // fecho
+        const l = new THREE.PointLight(t === 'chefe' ? '#c890ff' : '#ffc860', 1.4, 4.5); l.position.y = 1.2; gr.add(l);
+      } else if (t === 'ferramentas') { // caixa de ferramentas vermelha com alça
+        const w = 0.8, h = 0.38, d = 0.4; larg = w; prof = d;
+        const verm = mb('#a8332a', { map: M.chapa.map, metalness: 0.35, roughness: 0.5 });
+        cx(gr, w, h, d, verm, 0, h / 2, 0); cx(gr, w + 0.01, 0.04, d + 0.01, escuro, 0, 0.02, 0);
+        for (const sx of [-1, 1]) cx(gr, 0.07, 0.06, 0.03, aco, sx * w * 0.32, h - 0.04, d / 2 + 0.01);
+        const tp = tampaX(w, 0.12, d, h);
+        cx(tp, w + 0.01, 0.1, d + 0.01, verm, 0, 0.05, d / 2);
+        const alca = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.018, 6, 14, Math.PI), escuro); alca.position.set(0, 0.1, d / 2); tp.add(alca);
+      } else { // quimico (tambor amarelo com faixa de perigo) e outros
+        const r0 = 0.33, h = 0.95; larg = prof = r0 * 2;
+        const ama = mb('#c8a428', { map: M.chapa.map, metalness: 0.35, roughness: 0.55 }), faixa = mb('#1e1e1c', {});
+        cil(gr, r0, r0, h, 18, ama, 0, h / 2, 0);
+        for (const y of [0.2, 0.75]) cil(gr, r0 + 0.012, r0 + 0.012, 0.035, 18, faixa, 0, y * h, 0);
+        cil(gr, r0 * 0.5, r0 * 0.5, 0.004, 3, mb('#1e1e1c', {}), 0, h * 0.5, r0 + 0.002, Math.PI / 2);
+        const tp = tampaX(r0 * 2, 0.06, r0 * 2, h);
+        cil(tp, r0 + 0.01, r0 + 0.01, 0.06, 18, ama, 0, 0.03, r0);
+        cil(tp, 0.05, 0.05, 0.04, 10, escuro, r0 * 0.4, 0.07, r0 * 0.9);
+      }
+      // sombra de contato e anel de destaque (aparece quando dá para abrir e o jogador está perto)
+      const sombra = new THREE.Mesh(new THREE.PlaneGeometry(larg * 1.5, prof * 1.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.fx.texRadial('#000000'), transparent: true, opacity: 0.6, depthWrite: false }));
+      sombra.position.y = 0.015; gr.add(sombra);
+      const anel = new THREE.Mesh(new THREE.RingGeometry(Math.max(larg, prof) * 0.72, Math.max(larg, prof) * 0.72 + 0.07, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffe0a0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      anel.position.y = 0.03; gr.add(anel);
+      gr.traverse((o) => { if (o.isMesh && o.material.userData && o.material.userData.aberto) o.userData.matN = o.material; });
+      gr.userData.tampa = piv; gr.userData.eixo = eixo; gr.userData.anel = anel;
       return gr;
     }
     objEscavacao() {
@@ -6574,7 +6789,17 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         case 'fogo': fx.explosao(ev.x, ev.y, ev.r * 0.6, true); break;
         case 'bate': fx.lascas(ev.x, ev.y, ev.tipo); break;
         case 'loot': for (const s of ev.saltos) this.saltos.set(s.id, Object.assign({ t0: this.t }, s)); if (Math.max(...ev.saltos.map((s) => s.rar)) >= 4) fx.lendario(ev.x, ev.y, ev.saltos.reduce((a, s) => Math.max(a, s.atraso), 0)); break;
-        case 'bau_abriu': { const d = this.dyn.get(ev.id); if (d && d.tampa) d.tampa.rotation.x = -2.4; break; }
+        case 'bau_abriu': { // tampa salta, clarão, faíscas e um feixe da cor da melhor raridade
+          const d = this.dyn.get(ev.id); if (!d) break;
+          if (d.tampa) d.tampa.rotation[d.obj.userData.eixo || 'x'] = (d.obj.userData.eixo === 'y' ? -2.1 : -2.4);
+          const x = d.obj.position.x, y = d.obj.position.z, cor = V.raridades[ev.rar || 0] || '#ffffff';
+          for (let i = 0; i < 26; i++) { const a = Math.random() * TAU, v = 0.8 + Math.random() * 2.2; fx.particula(x, 0.7, y, Math.cos(a) * v, 2 + Math.random() * 3.5, Math.sin(a) * v, 0.9 + Math.random() * 0.5, Math.random() < 0.5 ? cor : '#ffe6b0', 0.05, 7, true); }
+          const fe = new THREE.Sprite(new THREE.SpriteMaterial({ map: fx.texFeixe(), color: cor, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+          fe.center.set(0.5, 0); fe.position.set(x, 0.3, y); fe.scale.set(1.2, 4.5, 1); this.cena.add(fe);
+          fx.lista.push({ obj: fe, vida: 1.1, max: 1.1, tipo: 'feixeBau' });
+          const l = fx.luzes && fx.luzes[fx.luzI = (fx.luzI + 1) % fx.luzes.length]; if (l) { l.color.set(cor); l.position.set(x, 1.2, y); l.intensity = 3; fx.lista.push({ luz: l, vida: 0.6, max: 0.6, tipo: 'luz' }); }
+          break;
+        }
         case 'ferido': fx.sangue(ev.x, ev.y, Math.random() * TAU, 4); break;
         case 'caiu': fx.poca(ev.x, ev.y, 0.5); break;
         case 'levantou': fx.brilho(ev.x, ev.y, V.jogadores[ev.por] || '#fff'); break;
@@ -6598,6 +6823,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // ---------------- quadro ----------------
     quadro(dt, ctx) {
       this.t += dt; this.pid = ctx.pid;
+      if (this._matFibra) this._matFibra.userData.tempo.value = this.t;
+      if (this.brilhoFibra) { // brilho sutil na fibra coletável mais perto (até 3 m)
+        let melhor = null, md = 9;
+        if (this.eu && this.nosLista) for (const n of this.nosLista) { if (n.t !== 'capim' || this.nosEstado.get(n.id) !== 1) continue; const d2 = U.dist2(n.x, n.y, this.eu.x, this.eu.y); if (d2 < md) { md = d2; melhor = n; } }
+        const b = this.brilhoFibra; b.visible = !!melhor;
+        if (melhor) { b.position.set(melhor.x, 0.04, melhor.y); const p = 0.5 + 0.5 * Math.sin(this.t * 3.2); b.material.opacity = 0.18 + 0.22 * p; b.scale.setScalar(1 + 0.08 * p); }
+      }
       const n = ctx.noite, naBase = this.ter && this.ter.base;
       const eu = this.eu;
       if (eu) {
@@ -6955,6 +7187,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         if (e.tipo === 'ping') { const k = (this.C.t * 2) % 1; e.obj.scale.setScalar(0.8 + k * 0.6); e.obj.material.opacity = Math.min(1, e.vida) * (1 - k * 0.6); }
         if (e.tipo === 'onda') { const k = 1 - e.vida / e.max; e.obj.scale.setScalar(0.3 + k * e.r); e.obj.material.opacity = 0.55 * (1 - k); }
         if (e.tipo === 'afunda' && e.vida < 0.8) e.obj.position.y = -(0.8 - e.vida) * 0.9;
+        if (e.tipo === 'feixeBau') { const k = e.vida / e.max; e.obj.material.opacity = Math.min(1, k * 1.6); e.obj.scale.y = 4.5 * (1.2 - k * 0.2); }
+        if (e.tipo === 'luz' && e.luz && e.max) e.luz.intensity = 3 * Math.max(0, e.vida / e.max);
         if (e.vida <= 0) { if (e.obj) tira3d(e.obj); if (e.luz) e.luz.intensity = 0; if (e.fim) e.fim(); this.lista.splice(i, 1); }
       }
       for (let i = this.decais.length - 1; i >= 0; i--) { const d = this.decais[i]; d.userData.vida -= dt; if (d.userData.vida < 5) d.material.opacity = Math.max(0, d.userData.vida / 5) * 0.85; if (d.userData.vida <= 0) { tira3d(d); this.decais.splice(i, 1); } }
@@ -7364,7 +7598,9 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   const VERSAO = 'df3';
   // queda percebida em até 4 s (o design pede ~3 s; 1 s a mais tolera um soluço do Wi-Fi). Não usa B.rede.quedaApos (8 s)
   // para não depender do balanço; se ele ficar menor, vale o menor.
-  const QUEDA = Math.min(4, (B.rede && B.rede.quedaApos) || 4);
+  // o host marca o parceiro desconectado em 4 s (o design pede ~3 s); o cliente só derruba o canal em 6 s (tolera um engasgo
+  // do iPhone do host). Como o mesmo token sempre retoma a vaga, os dois lados se reencontram sozinhos.
+  const QUEDA_HOST = 4, QUEDA = Math.min(6, (B.rede && B.rede.quedaApos) || 6);
   const agora = () => performance.now() / 1000;
 
   // decodifica o array da visão num objeto para a cena
@@ -7397,10 +7633,12 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const M = this.mundo;
       if (m.k === 'ola') {
         if (m.v !== VERSAO) return this.envia(canal, { k: 'cheio', txt: 'Versões diferentes do jogo. Recarregue as duas telas.' });
-        if (this.cli && this.cli.canal !== canal && this.cli.canal.aberto && agora() - this.cli.visto < QUEDA) {
+        // o MESMO parceiro voltando (mesmo token) sempre assume a vaga: o canal antigo pode nunca avisar que fechou (WebRTC)
+        const mesmo = m.token && M.jogadores[2] && M.jogadores[2].token === m.token;
+        if (!mesmo && this.cli && this.cli.canal !== canal && this.cli.canal.aberto && agora() - this.cli.visto < QUEDA_HOST) {
           return this.envia(canal, { k: 'cheio', txt: 'A sala já tem dois jogadores.' });
         }
-        if (this.cli && this.cli.canal !== canal) try { this.cli.canal.fechar(); } catch (e) { /* */ }
+        if (this.cli && this.cli.canal !== canal) { const velho = this.cli.canal; velho.onmensagem = null; velho.onfechar = null; try { velho.fechar(); } catch (e) { /* */ } }
         const token = m.token || DF.U.token(); // mesmo token = volta exatamente onde estava
         M.adicionaJogador(2, m.nome || 'Irmão', token);
         const j = M.jogadores[2];
@@ -7412,9 +7650,12 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       }
       if (!this.cli || this.cli.canal !== canal) return;
       this.cli.visto = agora();
-      if (m.k === 'entrada') M.entrada(2, m);
-      else if (m.k === 'acao') M.acao(2, m.a);
-      else if (m.k === 'ping') this.envia(canal, { k: 'pong', t: m.t });
+      try { // uma mensagem ruim nunca derruba o host
+        if (m.k === 'entrada') M.entrada(2, m);
+        else if (m.k === 'acao') M.acao(2, m.a);
+        else if (m.k === 'ping') this.envia(canal, { k: 'pong', t: m.t });
+        else if (m.k === 'ressinc') { this.cli.ultimo.clear(); this.cli.envios = 0; this.cli.vInv = this.cli.vPub = -1; this.envia(canal, { k: 'terreno', terreno: M.terreno(M.jogadores[2].local) }); }
+      } catch (e) { DF.U.erro && DF.U.erro(e, 'host.recebe ' + m.k); }
     }
     cai(motivo) {
       if (!this.cli) return;
@@ -7427,7 +7668,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // chamado a cada passo da simulação
     tick(eventosDoCliente, forca) {
       const c = this.cli; if (!c) return;
-      if (agora() - c.visto > QUEDA) { try { c.canal.fechar(); } catch (e) { /* */ } this.cai('silêncio'); return; }
+      if (agora() - c.visto > QUEDA_HOST) { try { c.canal.fechar(); } catch (e) { /* */ } this.cai('silêncio'); return; }
       if (eventosDoCliente.length) this.envia(c.canal, { k: 'evento', l: eventosDoCliente });
       const M = this.mundo, j = M.jogadores[2];
       if (j.local !== c.local) { c.local = j.local; c.ultimo.clear(); this.envia(c.canal, { k: 'terreno', terreno: M.terreno(j.local) }); }
@@ -7462,7 +7703,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.estado = retomar ? 'reconectando' : 'conectando';
       const canal = await this.fabrica();
       this.canal = canal;
-      canal.onmensagem = (t) => this.recebe(t);
+      // só o canal ATUAL conta: um canal velho que ainda recebe estado não pode manter o cliente "vendo o mundo" sem entrada
+      canal.onmensagem = (t) => { if (this.canal === canal) this.recebe(t); };
       canal.onfechar = () => { if (this.canal === canal) this.queda(); };
       this.ultimoMsg = agora();
       this.envia({ k: 'ola', nome: this.nome, v: VERSAO, token: this.token, retomar: retomar ? 1 : 0 });
@@ -7473,14 +7715,19 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     recebe(txt) {
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
       this.ultimoMsg = agora();
+      try { this.trata(m); } catch (e) { DF.U.erro && DF.U.erro(e, 'cliente.recebe ' + m.k); }
+    }
+    trata(m) {
       switch (m.k) {
         case 'bemvindo':
           this.pid = m.pid; this.token = m.token; DF.U.ls.set('df-token-cliente', m.token);
-          this.estado = 'jogando'; this.snaps = []; this.mapa.clear(); this.pausado = false;
+          this.estado = 'jogando'; this.snaps = []; this.mapa.clear(); this.pausado = false; this.mudo = false; this.inicioQueda = 0;
           if (this.o.terreno) this.o.terreno(m.terreno);
           if (this.o.conectou) this.o.conectou(m.retomou);
           break;
-        case 'cheio': this.estado = 'recusado'; if (this.o.recusado) this.o.recusado(m.txt); break;
+        case 'cheio': // voltando de uma queda, a recusa costuma ser o host ainda segurando o canal velho: tenta de novo
+          if (this.inicioQueda && agora() - this.inicioQueda < B.rede.reconectarMax && !/Versões/.test(m.txt)) { this.estado = 'reconectando'; break; } // o laço de queda() tenta de novo
+          this.estado = 'recusado'; if (this.o.recusado) this.o.recusado(m.txt); break;
         case 'terreno': this.snaps = []; this.mapa.clear(); if (this.o.terreno) this.o.terreno(m.terreno); break;
         case 'estado': this.estadoRecebido(m); break;
         case 'evento': if (this.o.eventos) this.o.eventos(m.l); break;
@@ -7522,13 +7769,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       return out;
     }
     tempoMundo() { return this.offset == null ? 0 : agora() + this.offset - B.rede.atrasoInterp; }
-    entrada(e) { if (this.estado === 'jogando' && !this.pausado && !this.mudo) this.envia({ k: 'entrada', s: this.seq++, jx: +e.jx.toFixed(2), jy: +e.jy.toFixed(2), ax: +e.ax.toFixed(2), ay: +e.ay.toFixed(2), b: e.b }); }
+    entrada(e) { if (this.estado === 'jogando' && !this.pausado) this.envia({ k: 'entrada', s: this.seq++, jx: +e.jx.toFixed(2), jy: +e.jy.toFixed(2), ax: +e.ax.toFixed(2), ay: +e.ay.toFixed(2), b: e.b }); }
     acao(a) { this.envia({ k: 'acao', a }); }
+    ressinc() { this.mudo = false; this.snaps = []; this.mapa.clear(); this.envia({ k: 'ressinc' }); }
     vigia() {
       const t = agora();
       if (this.estado === 'jogando') {
         if (!this._ping || t - this._ping > B.rede.pingCada) { this._ping = t; this.envia({ k: 'ping', t }); }
-        // 2 s sem nada do host: avisa e para de mandar entrada (o mundo do cliente congelaria andando)
+        // 2 s sem nada do host: só avisa (a entrada continua indo: se o host voltar, o jogo segue na hora)
         const sil = t - this.ultimoMsg;
         if (sil > 1.5 && !this.pausado) { const n = Math.floor(sil); if (!this.mudo || n !== this._mudoN) { this.mudo = true; this._mudoN = n; if (this.o.mudo) this.o.mudo(true, n); } }
         else if (sil < 1 && this.mudo) { this.mudo = false; if (this.o.mudo) this.o.mudo(false); }
@@ -7629,7 +7877,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.botoes = 0; this.teclas = new Set(); this.mouse = null; this.ativo = true; this.forcado = null;
       const pe = (n, f) => alvo.addEventListener(n, f, { passive: false });
       pe('pointerdown', (e) => this.baixa(e)); pe('pointermove', (e) => this.move(e));
-      pe('pointerup', (e) => this.sobe(e)); pe('pointercancel', (e) => this.sobe(e));
+      pe('pointerup', (e) => this.sobe(e)); pe('pointercancel', (e) => this.sobe(e)); pe('lostpointercapture', (e) => this.sobe(e));
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.solta(); });
       addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; this.teclas.add(e.code); if (this.aoTecla) this.aoTecla(e.code); });
       addEventListener('keyup', (e) => this.teclas.delete(e.code));
       addEventListener('blur', () => { this.teclas.clear(); this.solta(); });
@@ -7644,7 +7893,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         return;
       }
       const j = esq ? this.mov : this.mir;
-      if (j.id !== null) return;
+      // dedo novo do mesmo lado assume o joystick (se um pointerup/cancel se perdeu, o joystick nunca fica preso)
+      if (j.id !== null && j.id !== e.pointerId) { try { this.alvo.releasePointerCapture(j.id); } catch (er) { /* */ } }
       j.id = e.pointerId; j.ox = e.clientX; j.oy = e.clientY; j.x = 0; j.y = 0;
       try { this.alvo.setPointerCapture(e.pointerId); } catch (er) { /* */ }
     }
@@ -8216,6 +8466,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const B2 = (txt, fn, pri) => corpo.appendChild(el('button', { class: 'bt2' + (pri ? ' pri' : ''), onclick: fn }, [txt]));
       B2('Continuar', () => this.fecha(), true);
       corpo.appendChild(this.botaoTelaCheia());
+      B2('Destravar (controles ou conexão presos)', () => J.destravar());
       if (J.papel === 'host') {
         B2('Salvar agora', async () => { const r = await J.salvar(); this.toast(r ? 'Mundo salvo.' : 'Não deu para salvar aqui; exporte uma cópia.'); });
         B2('Exportar cópia (arquivo)', () => { try { this.toast('Cópia gerada: ' + J.exportar()); } catch (e) { this.toast('Baixar arquivo não é permitido aqui.'); } });
@@ -8285,6 +8536,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         rotula();
       };
       return b;
+    }
+    // aviso pequeno de erro (não para o jogo), com botão para copiar o texto e mandar para quem programa
+    avisoErro(txt) {
+      if (this._erroEl || !this.raiz) return;
+      const copiar = async () => { const tudo = DF.U.erros.join('\n\n'); try { await navigator.clipboard.writeText(tudo); this.toast('Erro copiado.'); } catch (e) { this.copiaTexto(tudo); } };
+      const d = this._erroEl = el('div', { id: 'erroJogo' }, [el('span', { text: 'Algo deu errado.' }), el('button', { class: 'bt2', onclick: copiar }, ['Copiar erro']), el('button', { class: 'bt2', onclick: () => { d.remove(); this._erroEl = null; } }, ['×'])]);
+      this.raiz.appendChild(d); setTimeout(() => { if (this._erroEl === d) { d.remove(); this._erroEl = null; } }, 12000);
     }
     aviso(txt) { const c = this.sobreposicao(txt, null, []); c.append(el('button', { class: 'bt2', onclick: () => this.tiraSobreposicao() }, ['Ok'])); }
     // cópia do mundo como texto (quando baixar arquivo não é permitido)
@@ -8387,6 +8645,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.entrada = new DF.Entrada(c3d);
       this.entrada.aoTecla = (k) => this.tecla(k);
       this.ui = new DF.UI(this);
+      U.aoErro = (txt) => { if (this.ui && this.ui.avisoErro) this.ui.avisoErro(txt); };
       this.redimensiona(); addEventListener('resize', () => this.redimensiona());
       DF.U.telaCheia.aoMudar(() => setTimeout(() => this.redimensiona(), 120)); addEventListener('orientationchange', () => setTimeout(() => this.redimensiona(), 200));
       addEventListener('pointerdown', () => Som.liga(), { capture: true });
@@ -8630,6 +8889,9 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // ======================================================================
     quadro(ts, manual) {
       if (!manual) requestAnimationFrame((t) => this.quadro(t));
+      try { this.quadroInterno(ts); } catch (e) { U.erro(e, 'quadro'); } // um quadro com erro não para o laço
+    },
+    quadroInterno(ts) {
       this._ultimoQuadro = performance.now();
       const t = ts / 1000, dt = Math.min(0.1, this._t ? t - this._t : 0.016); this._t = t;
       if (!this.papel || (!this.mundo && !this.cli)) return;
@@ -8728,6 +8990,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     async importarTexto(t) {
       try { const o = JSON.parse(t); DF.Mundo.carrega(o); await DF.Salvar.salva(o); this.criarSala(o); }
       catch (e) { this.ui.aviso('Esse texto não é um mundo válido: ' + e.message); }
+    },
+    // "Destravar": solta os joysticks, fecha painéis e sobreposições e pede ao host o estado completo de novo
+    destravar() {
+      try { this.entrada.solta(); this.entrada.forcado = null; this.entrada.ativo = true; this.entrada.botoes = 0; } catch (e) { /* */ }
+      try { this.ui.fecha(); this.ui.tiraSobreposicao(); } catch (e) { /* */ }
+      if (this.construir && this.construir.ativo) try { this.alternaConstrucao(); } catch (e) { /* */ }
+      if (this.cli) { if (this.cli.estado === 'jogando') this.cli.ressinc(); else if (this.cli.estado !== 'conectando') { this.cli.estado = 'jogando'; this.cli.queda(); } }
+      this.ui.toast('Controles destravados.');
     },
     async travaTela() {
       try { if (navigator.wakeLock) this.trava = await navigator.wakeLock.request('screen'); } catch (e) { /* sem suporte: segue */ }
