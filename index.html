@@ -22,7 +22,8 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0d; color: var(--texto); font-family: var(--fonte); -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: none; }
-  #c3d, #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #c3d, #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; display: block; }
+  :fullscreen, :-webkit-full-screen { background: #0b0c0d; }
   #hud { pointer-events: none; }
   #vinheta { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.45) 100%); }
   #vinheta.gas { background: radial-gradient(ellipse at 50% 48%, rgba(70,90,20,0.12) 40%, rgba(30,40,5,0.55) 100%); }
@@ -38,8 +39,9 @@
   .barra .cheio { height: 100%; border-radius: 3px; background: var(--texto); transition: width 0.25s; }
   .barra.vida .cheio { background: var(--vida); }
   .barra.baixo .cheio { background: var(--alerta); }
-  #nivel { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--texto2); margin-top: 3px; }
-  #nivel span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #nivel span:last-child { max-width: 96px; }
+  /* nível numa linha e o local numa linha própria (nome inteiro, quebra se precisar) */
+  #nivel { display: flex; flex-direction: column; gap: 1px; font-size: 11px; line-height: 1.3; color: var(--texto2); margin-top: 3px; }
+  #nivel span:last-child { color: var(--texto); font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
   #xp { height: 2px; background: rgba(236,230,218,0.12); margin-top: 3px; border-radius: 1px; } #xp div { height: 100%; background: #c8b48a; width: 0; }
   #parceiro { position: absolute; right: calc(80px + var(--sr)); top: calc(10px + var(--st)); display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 26px; background: var(--vidro); border: 1px solid var(--linha); pointer-events: none; min-width: 150px; }
   #parceiro .ret { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--p2); }
@@ -61,7 +63,7 @@
   #municao { position: absolute; right: calc(186px + var(--sr)); bottom: calc(90px + var(--sb)); font-size: 15px; font-weight: 700; text-align: right; text-shadow: 0 1px 3px #000; pointer-events: none; }
   #municao small { color: var(--texto2); font-weight: 500; font-size: 12px; }
   #toasts { position: absolute; left: 50%; top: calc(12px + var(--st)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; width: 46vw; }
-  .toast { padding: 6px 12px; border-radius: 14px; background: var(--vidro); border: 1px solid var(--linha); font-size: 13px; line-height: 1.3; font-weight: 550; animation: aparece 0.18s ease-out; white-space: normal; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; }
+  .toast { padding: 6px 12px; border-radius: 14px; background: var(--vidro); border: 1px solid var(--linha); font-size: 13px; line-height: 1.3; font-weight: 550; animation: aparece 0.18s ease-out; white-space: normal; text-align: center; overflow-wrap: anywhere; max-width: 100%; } /* sem corte: o texto inteiro quebra em linhas */
   /* uma coluna só no topo: chefe → aviso → toasts → dica (nada se sobrepõe) */
   #pilhaTopo { position: absolute; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); width: min(440px, 42vw); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
   #pilhaTopo > #chefe, #pilhaTopo > #aviso, #pilhaTopo > #toasts, #pilhaTopo > #dica { position: static; transform: none; left: auto; top: auto; bottom: auto; }
@@ -122,7 +124,7 @@
   #b-acao { bottom: calc(30px + var(--sb)); }
   #b-acao canvas { width: 44px; height: 44px; }
   /* próximos objetivos (discreto) */
-  #objetivos { position: absolute; left: calc(12px + var(--sl)); top: calc(112px + var(--st)); max-width: 200px; padding: 7px 10px; border-radius: 12px; background: rgba(14,16,18,0.5); border: 1px solid rgba(236,230,218,0.08); pointer-events: auto; font-size: 11px; line-height: 1.35; color: var(--texto2); }
+  #objetivos { position: absolute; left: calc(12px + var(--sl)); top: calc(128px + var(--st)); max-width: 200px; padding: 7px 10px; border-radius: 12px; background: rgba(14,16,18,0.5); border: 1px solid rgba(236,230,218,0.08); pointer-events: auto; font-size: 11px; line-height: 1.35; color: var(--texto2); }
   #objetivos b { display: block; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(236,230,218,0.55); margin-bottom: 2px; font-weight: 700; }
   #objetivos div { display: flex; gap: 6px; } #objetivos div::before { content: ''; flex: none; width: 5px; height: 5px; margin-top: 5px; border-radius: 50%; border: 1px solid rgba(236,230,218,0.5); }
   #objetivos.min div { display: none; }
@@ -199,6 +201,20 @@
 
   U.limita = (v, a, b) => (v < a ? a : v > b ? b : v);
   U.lerp = (a, b, t) => a + (b - a) * t;
+  // ---- tela cheia (cada API em try/catch; no app do Claude no iPhone costuma não existir) ----
+  U.telaCheia = {
+    ativa() { try { return !!(document.fullscreenElement || document.webkitFullscreenElement); } catch (e) { return false; } },
+    suportada() { try { const d = document; return !!((d.fullscreenEnabled || d.webkitFullscreenEnabled) && (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen)); } catch (e) { return false; } },
+    async entra() {
+      const el = document.documentElement; let ok = false;
+      try { if (el.requestFullscreen) { await el.requestFullscreen({ navigationUI: 'hide' }); ok = true; } } catch (e) { /* tenta a próxima */ }
+      if (!ok) try { if (el.webkitRequestFullscreen) { el.webkitRequestFullscreen(); ok = true; } } catch (e) { /* */ }
+      if (ok) try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { /* sem bloqueio de orientação */ }
+      return ok && (await new Promise((r) => setTimeout(() => r(U.telaCheia.ativa()), 300)));
+    },
+    sai() { try { if (document.exitFullscreen) return document.exitFullscreen().catch(() => {}); } catch (e) { /* */ } try { if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) { /* */ } },
+    aoMudar(fn) { try { document.addEventListener('fullscreenchange', fn); document.addEventListener('webkitfullscreenchange', fn); } catch (e) { /* */ } },
+  };
   U.dist2 = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; };
   U.dist = (ax, ay, bx, by) => Math.sqrt(U.dist2(ax, ay, bx, by));
   U.lerpAng = function (a, b, t) {
@@ -269,7 +285,7 @@
     grade: { res: 0.5 },     // resolução da grade de colisão e visão (m)
 
     // ---------- câmera ----------
-    camera: { metrosNaAltura: 10.5, inclinacao: 0.22, zoomPrecisao: 1.3 },
+    camera: { metrosNaAltura: 17.5, inclinacao: 0.2, zoomPrecisao: 1.3 },  // 1,67× mais área que antes (pedido do usuário: "tela muito em cima")
 
     // ---------- dia e noite (um dia inteiro = 15 min) ----------
     diaNoite: { dia: 600, noite: 300, transicao: 45, inicio: 60, sorteNoite: 1 },
@@ -2428,14 +2444,29 @@
     }
     andaHorda(L, e, d, dt) {
       const dist = this.campoFluxo(L), x = Math.floor(e.x / RES), y = Math.floor(e.y / RES);
-      let best = null, bd = dist[y * L.gw + x];
+      // travado atrás de outro Mofado: as células ocupadas custam mais, e ele contorna para bater em outro ponto da parede
+      // progresso medido pelo campo: se em 1,5 s não chegou a uma célula melhor, está preso (atrás de outro Mofado)
+      const aquiF = dist[y * L.gw + x];
+      if (e.fxMelhor == null || aquiF < e.fxMelhor - 0.5) { e.fxMelhor = aquiF; e.fxT = this.t; }
+      if (this.t - e.fxT > 1.5) { // preso: se a parede está ao alcance do braço, bate nela por cima do ombro
+        e.fxT = this.t; e.fxMelhor = aquiF;
+        let alvoC = null, md = e.raio + d.alcance + 0.7;
+        for (const c of L.ents.values()) if (c.k === 'C' && c.solido && c.vida > 0 && Math.abs(c.x - e.x) < 3 && Math.abs(c.y - e.y) < 3) { const db = distBorda(c, e.x, e.y); if (db < md) { md = db; alvoC = c; } }
+        if (alvoC && e.cd <= 0) { e.alvoC = alvoC.id; e.est = 2; e.timer = d.preparo; e.ang = Math.atan2(alvoC.y - e.y, alvoC.x - e.x); return; }
+        e.desvioH = this.t + 2; // senão contorna por 2 s antes de tentar reto de novo
+      }
+      const trav = this.t < (e.desvioH || 0), outros = [];
+      if (trav) for (const o of L.ents.values()) if (o.k === 'I' && o !== e && Math.abs(o.x - e.x) < 1.6 && Math.abs(o.y - e.y) < 1.6) outros.push(o);
+      const ocup = (nx, ny) => { const cx = (nx + 0.5) * RES, cy = (ny + 0.5) * RES; let k = 0; for (const o of outros) if ((o.x - cx) ** 2 + (o.y - cy) ** 2 < 0.55) k++; return k; };
+      let best = null, bd = dist[y * L.gw + x] + (trav ? 2.5 : 0);
       for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
         const nx = x + ox, ny = y + oy; if (nx < 0 || ny < 0 || nx >= L.gw || ny >= L.gh) continue;
-        const v = dist[ny * L.gw + nx]; if (v < bd) { bd = v; best = [nx, ny]; }
+        const v = dist[ny * L.gw + nx] + (trav && outros.length ? ocup(nx, ny) * 3 : 0); if (v < bd) { bd = v; best = [nx, ny]; }
       }
       if (!best) { e.est = 0; return; }
       e.ang = Math.atan2((best[1] + 0.5) * RES - e.y, (best[0] + 0.5) * RES - e.x);
       const c = this.move(L, e, Math.cos(e.ang) * d.vel * dt, Math.sin(e.ang) * d.vel * dt, e.raio, false);
+      if (c) e.fxT = this.t; // batendo numa construção não conta como preso
       e.est = 1;
       if (c && e.cd <= 0) { e.alvoC = c.id; e.est = 2; e.timer = d.preparo; }
     }
@@ -3939,6 +3970,105 @@
   });
 
   // chão de um local inteiro: mato seco e terra, com as formas (trilha, areia, piso) pintadas
+
+  // ---------- chão em camadas (rodada 3) ----------
+  // Texturas de detalhe repetíveis (1024 px, sem emenda): cada elemento perto da borda é desenhado também do outro lado.
+  // O shader do chão (cena3d.js, materialChao) mistura 2 amostras de A em escalas diferentes e B por uma máscara de
+  // ruído de baixa frequência, multiplica pela textura "macro" do local (estradas, trilhas, pisos) e aplica o normal map.
+  const TD = 1024;
+  function tileavel(g, w, h, x, y, rr, desenha) { for (const ox of [0, -w, w]) for (const oy of [0, -h, h]) { if (ox && (x + ox < -rr || x + ox > w + rr)) continue; if (oy && (y + oy < -rr || y + oy > h + rr)) continue; desenha(x + ox, y + oy); } }
+  function ruidoValor(n, sem) { // ruído de valor repetível, interpolado; cada frequência f tem a sua grade (8·f células)
+    const r = rng(sem), grades = {}, N = 8, sm = (t) => t * t * (3 - 2 * t);
+    const grade = (f) => grades[f] || (grades[f] = Array.from({ length: N * f * N * f }, () => r()));
+    return (u, v, f) => { const M = N * f, gr = grade(f), x = u * M, y = v * M, xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi);
+      const p = (xx, yy) => gr[(((yy % M) + M) % M) * M + (((xx % M) + M) % M)];
+      return (p(xi, yi) * (1 - fx) + p(xi + 1, yi) * fx) * (1 - fy) + (p(xi, yi + 1) * (1 - fx) + p(xi + 1, yi + 1) * fx) * fy; };
+  }
+  function grao(g, w, h, r, alfa, sem) { // grão fino + variação em manchas grandes (fBm de 3 oitavas), repetível
+    const img = g.getImageData(0, 0, w, h), d = img.data, nz = ruidoValor(8, sem);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x / w, v = y / h, b = (nz(u, v, 1) - 0.5) * 0.5 + (nz(u, v, 2) - 0.5) * 0.3 + (nz(u, v, 4) - 0.5) * 0.2;
+      const k = 1 + b * 0.55 + (r() - 0.5) * alfa, i = (y * w + x) * 4;
+      d[i] *= k; d[i + 1] *= k; d[i + 2] *= k;
+    }
+    g.putImageData(img, 0, 0);
+  }
+  function seixo(g, x, y, rx, ry, a, cor, r) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.fillStyle = 'rgba(30,24,16,0.28)'; g.beginPath(); g.ellipse(rx * 0.2, ry * 0.3, rx, ry, 0, 0, 7); g.fill(); // sombra
+    const gr = g.createRadialGradient(-rx * 0.3, -ry * 0.35, 0, 0, 0, Math.max(rx, ry)); gr.addColorStop(0, cor[0]); gr.addColorStop(1, cor[1]);
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fill(); g.restore();
+  }
+  function folha(g, x, y, t, a, cor) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.fillStyle = 'rgba(25,18,10,0.35)'; g.beginPath(); g.ellipse(t * 0.15, t * 0.2, t, t * 0.42, 0, 0, 7); g.fill();
+    g.fillStyle = cor; g.beginPath(); g.moveTo(-t, 0); g.quadraticCurveTo(0, -t * 0.55, t, 0); g.quadraticCurveTo(0, t * 0.55, -t, 0); g.fill();
+    g.strokeStyle = 'rgba(40,28,14,0.5)'; g.lineWidth = Math.max(0.6, t * 0.08); g.beginPath(); g.moveTo(-t * 0.9, 0); g.lineTo(t * 0.9, 0); g.stroke(); g.restore();
+  }
+  function tufo(g, x, y, t, r, cores) {
+    g.fillStyle = 'rgba(20,18,8,0.35)'; g.beginPath(); g.ellipse(x + t * 0.2, y + t * 0.25, t * 0.75, t * 0.45, 0, 0, 7); g.fill();
+    const n = 9 + Math.floor(r() * 8);
+    for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (r() - 0.5) * 2.6, l = t * (0.6 + r() * 0.7); g.strokeStyle = cores[Math.floor(r() * cores.length)]; g.lineWidth = 1 + r() * 1.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (r() - 0.5) * 4, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.8); g.stroke(); }
+  }
+  function normalDe(cv, forca) { // normal map a partir da luminância (Sobel, repetível)
+    const w = cv.width, h = cv.height, src = cv.getContext('2d').getImageData(0, 0, w, h).data, L = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) L[i] = (src[i * 4] * 0.3 + src[i * 4 + 1] * 0.55 + src[i * 4 + 2] * 0.15) / 255;
+    const o = canvas(w, h), og = o.getContext('2d'), img = og.createImageData(w, h), d = img.data, at = (x, y) => L[((y + h) % h) * w + ((x + w) % w)];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+      const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+      let nx = -dx * forca, ny = dy * forca, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+      const i = (y * w + x) * 4; d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
+    }
+    og.putImageData(img, 0, 0); return o;
+  }
+  const texRep = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; t.userData = { fixo: true }; return t; };
+  T._det = {};
+  // detalhe A (terra com pedriscos e capim) e B (folhas secas e terra úmida); "urbano": asfalto e poeira
+  T.detalheChao = function (tipo) {
+    if (T._det[tipo]) return T._det[tipo];
+    const urb = tipo === 'urbano', r = rng(urb ? 811 : 733);
+    const A = canvas(TD, TD), ga = A.getContext('2d');
+    if (!urb) {
+      ga.fillStyle = '#bcb4a6'; ga.fillRect(0, 0, TD, TD);
+      for (let i = 0; i < 70; i++) { const x = r() * TD, y = r() * TD, rr = 40 + r() * 120, cor = r() < 0.5 ? 'rgba(96,78,56,' : 'rgba(214,204,182,';
+        tileavel(ga, TD, TD, x, y, rr, (X, Y) => { const gr = ga.createRadialGradient(X, Y, 0, X, Y, rr); gr.addColorStop(0, cor + '0.28)'); gr.addColorStop(1, cor + '0)'); ga.fillStyle = gr; ga.beginPath(); ga.arc(X, Y, rr, 0, 7); ga.fill(); }); }
+      grao(ga, TD, TD, r, 0.16, 7);
+      // pedriscos em aglomerados (não espalhados por igual)
+      const ninhos = Array.from({ length: 26 }, () => [r() * TD, r() * TD, 30 + r() * 90]);
+      for (let i = 0; i < 380; i++) { const nn = ninhos[i % ninhos.length], aa = r() * 6.28, dd = Math.sqrt(r()) * nn[2], x = (nn[0] + Math.cos(aa) * dd + TD) % TD, y = (nn[1] + Math.sin(aa) * dd + TD) % TD, t = 1.2 + r() * 3.2; tileavel(ga, TD, TD, x, y, 12, (X, Y) => seixo(ga, X, Y, t, t * (0.6 + r() * 0.3), r() * 3, r() < 0.5 ? ['#e8e2d4', '#9a9286'] : ['#d6c8b0', '#8a7c66'], r)); }
+      for (let i = 0; i < 18; i++) { const x = r() * TD, y = r() * TD, t = 6 + r() * 8; tileavel(ga, TD, TD, x, y, 26, (X, Y) => seixo(ga, X, Y, t, t * 0.7, r() * 3, ['#d4cec2', '#8a847c'], r)); }
+      for (let i = 0; i < 420; i++) { const x = r() * TD, y = r() * TD, t = 4 + r() * 7, a = r() * 6.28, c = ['#b89a66', '#9a7a4a', '#c4ac74', '#866a42', '#a89060', '#8a8050'][Math.floor(r() * 6)]; tileavel(ga, TD, TD, x, y, 16, (X, Y) => folha(ga, X, Y, t, a, c)); }
+      // capim em touceiras: aglomerados com tufos de tamanhos variados
+      const touc = Array.from({ length: 16 }, () => [r() * TD, r() * TD, 25 + r() * 60]);
+      for (let i = 0; i < 220; i++) { const nn = touc[i % touc.length], aa = r() * 6.28, dd = Math.sqrt(r()) * nn[2], x = (nn[0] + Math.cos(aa) * dd + TD) % TD, y = (nn[1] + Math.sin(aa) * dd + TD) % TD, t = 9 + r() * 15; tileavel(ga, TD, TD, x, y, 34, (X, Y) => tufo(ga, X, Y, t, r, ['#98a46a', '#aeb07a', '#7a8852', '#bcb684', '#6a7a46'])); }
+    } else {
+      ga.fillStyle = '#b6b6b2'; ga.fillRect(0, 0, TD, TD);
+      for (let i = 0; i < 50; i++) { const x = r() * TD, y = r() * TD, rr = 50 + r() * 140, cor = r() < 0.6 ? 'rgba(60,60,58,' : 'rgba(200,196,186,';
+        tileavel(ga, TD, TD, x, y, rr, (X, Y) => { const gr = ga.createRadialGradient(X, Y, 0, X, Y, rr); gr.addColorStop(0, cor + '0.3)'); gr.addColorStop(1, cor + '0)'); ga.fillStyle = gr; ga.beginPath(); ga.arc(X, Y, rr, 0, 7); ga.fill(); }); }
+      grao(ga, TD, TD, r, 0.3, 9);
+      for (let i = 0; i < 9000; i++) { const x = r() * TD, y = r() * TD; ga.fillStyle = r() < 0.6 ? 'rgba(235,232,224,0.55)' : 'rgba(40,40,38,0.5)'; ga.fillRect(x, y, 1 + r() * 2, 1 + r() * 2); }
+      ga.strokeStyle = 'rgba(28,28,26,0.7)';
+      for (let i = 0; i < 10; i++) { let x = r() * TD, y = r() * TD; ga.lineWidth = 0.8 + r() * 1.2; ga.beginPath(); ga.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (r() - 0.5) * 50; y += (r() - 0.5) * 50; ga.lineTo(x, y); } ga.stroke(); }
+      for (let i = 0; i < 40; i++) { const x = r() * TD, y = r() * TD, t = 5 + r() * 6, c = ['#a07a46', '#8a6a3a'][i % 2]; tileavel(ga, TD, TD, x, y, 14, (X, Y) => folha(ga, X, Y, t, r() * 6.28, c)); }
+    }
+    const Bc = canvas(TD / 2, TD / 2), gb = Bc.getContext('2d'), TB = TD / 2;
+    if (!urb) { // folhas secas cobrindo a terra úmida e mais escura
+      gb.fillStyle = '#9e9284'; gb.fillRect(0, 0, TB, TB); grao(gb, TB, TB, r, 0.2, 13);
+      for (let i = 0; i < 1300; i++) { const x = r() * TB, y = r() * TB, t = 3 + r() * 5, a = r() * 6.28, c = ['#c8a060', '#b08048', '#d8b870', '#946a3a', '#a88a50', '#7a6040'][Math.floor(r() * 6)]; tileavel(gb, TB, TB, x, y, 10, (X, Y) => folha(gb, X, Y, t, a, c)); }
+      for (let i = 0; i < 160; i++) { const x = r() * TB, y = r() * TB, t = 1.5 + r() * 2; tileavel(gb, TB, TB, x, y, 6, (X, Y) => seixo(gb, X, Y, t, t * 0.7, r() * 3, ['#e0dace', '#8a8478'], r)); }
+    } else { // poeira, terra e lixo miúdo
+      gb.fillStyle = '#b4a890'; gb.fillRect(0, 0, TB, TB); grao(gb, TB, TB, r, 0.22, 17);
+      for (let i = 0; i < 260; i++) { const x = r() * TB, y = r() * TB, t = 3 + r() * 4, c = ['#a07a46', '#8a6a3a', '#7a7a70'][i % 3]; tileavel(gb, TB, TB, x, y, 10, (X, Y) => folha(gb, X, Y, t, r() * 6.28, c)); }
+    }
+    // máscara de mistura: 2 canais de ruído de baixa frequência independentes (sem padrão em grade)
+    const MZ = 256, Mc = canvas(MZ, MZ), gm = Mc.getContext('2d'), im = gm.createImageData(MZ, MZ), n1 = ruidoValor(8, urb ? 21 : 23), n2 = ruidoValor(8, urb ? 31 : 37);
+    for (let y = 0; y < MZ; y++) for (let x = 0; x < MZ; x++) { const u = x / MZ, v = y / MZ, i = (y * MZ + x) * 4;
+      im.data[i] = (n1(u, v, 1) * 0.65 + n1(u, v, 2) * 0.35) * 255; im.data[i + 1] = (n2(u, v, 1) * 0.6 + n2(u, v, 4) * 0.4) * 255; im.data[i + 2] = 0; im.data[i + 3] = 255; }
+    gm.putImageData(im, 0, 0);
+    return (T._det[tipo] = { a: texRep(A, true), b: texRep(Bc, true), normal: texRep(normalDe(A, urb ? 2.2 : 3.2), false), mascara: texRep(Mc, false) });
+  };
   T.chao = function (ter, pxPorM) {
     const V = DF.V.chao, w = Math.ceil(ter.w * pxPorM), h = Math.ceil(ter.h * pxPorM);
     const c = canvas(w, h), g = c.getContext('2d'), r = rng(DF.U.hash(ter.id, 'chao'));
@@ -3981,18 +4111,8 @@
       else if (f.f === 'heli') { g.strokeStyle = 'rgba(200,196,180,0.55)'; g.lineWidth = P(0.3); g.beginPath(); g.arc(P(f.x), P(f.y), P(f.r), 0, 7); g.stroke(); g.lineWidth = P(0.45); const k = f.r * 0.45; g.beginPath(); g.moveTo(P(f.x - k * 0.6), P(f.y - k)); g.lineTo(P(f.x - k * 0.6), P(f.y + k)); g.moveTo(P(f.x + k * 0.6), P(f.y - k)); g.lineTo(P(f.x + k * 0.6), P(f.y + k)); g.moveTo(P(f.x - k * 0.6), P(f.y)); g.lineTo(P(f.x + k * 0.6), P(f.y)); g.stroke(); }
     }
     g.globalAlpha = 1;
-    ruidoFino(g, 0, 0, w, h, r, 0.09);
-    if (urbano) { // poeira, folhas e lixo espalhados
-      g.fillStyle = 'rgba(90,80,60,0.35)'; for (let i = 0; i < ter.w * ter.h * 0.8; i++) { g.beginPath(); g.ellipse(r() * w, r() * h, 2, 1, r() * 3, 0, 7); g.fill(); }
-      const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
-    }
-    g.fillStyle = 'rgba(30,36,18,0.35)';
-    for (let i = 0; i < ter.w * ter.h * 5; i++) g.fillRect(r() * w, r() * h, 1.2, 2.5);
-    g.fillStyle = 'rgba(170,150,100,0.3)';
-    for (let i = 0; i < ter.w * ter.h * 3; i++) g.fillRect(r() * w, r() * h, 1.2, 2.5);
-    g.fillStyle = 'rgba(90,70,40,0.35)'; // folhas secas
-    for (let i = 0; i < ter.w * ter.h * 0.6; i++) { g.beginPath(); g.ellipse(r() * w, r() * h, 2.5, 1.2, r() * 3, 0, 7); g.fill(); }
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+    // (o detalhe fino vem das texturas repetidas do shader; aqui só cor em grande escala, trilhas, ruas e pisos)
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false;
     return t;
   };
 
@@ -4405,7 +4525,7 @@
 (function (raiz) {
   'use strict';
   const DF = raiz.DF;
-  const TAU = Math.PI * 2;
+  const TAU = Math.PI * 2, U = DF.U;
 
   // ---------------------------------------------------------------------
   // ossos
@@ -5186,8 +5306,95 @@
       }
     }
 
+    // ---- sobreviventes: locomoção por velocidade (parado → andar → correr), tronco que mira, ações com tempo ----
+    // extra (da cena): { vivo, mira, tor (torção do tronco, rad), arma: 'longa'|'pistola'|'corpo'|null, acao: 'golpe'|'coleta'|'corte'|'cavar'|null, recarga }
+    function poseVivo(estado, dt, vel, x) {
+      const A = alvo; st.t += dt;
+      let dy = 0;
+      if (estado === 'caido') {
+        A.raiz[0] = -1.45; dy = 0.12; A.bracoE[2] = 0.8; A.bracoD[2] = -0.6; A.coxaE[0] = -0.2; A.canelaE[0] = 0.5;
+        A.cabeca[1] = Math.sin(st.t * 0.8) * 0.3; A.bracoD[0] = -0.4 + Math.sin(st.t * 1.3) * 0.25; st.dyA = dy; return;
+      }
+      if (estado === 'levantando') { // ajoelhado, puxando o parceiro pelos braços
+        const p = Math.sin(st.t * 3) * 0.5 + 0.5;
+        A.coxaE[0] = -1.35; A.canelaE[0] = 1.55; A.coxaD[0] = 0.15; A.canelaD[0] = 1.7; dy = -0.44; A.tronco[0] = 0.5 - p * 0.15; A.peito[0] = 0.15;
+        A.bracoE[0] = A.bracoD[0] = -1.25 + p * 0.35; A.antebracoE[0] = A.antebracoD[0] = -0.35 - p * 0.3; A.cabeca[0] = 0.25; st.dyA = dy; return;
+      }
+      // pesos de locomoção pela velocidade real (m/s)
+      const v = Math.max(0, vel || 0), wAnda = U01((v - 0.15) / 0.9), wCorre = U01((v - 2.2) / 1.4);
+      const freq = 0.75 + 0.42 * Math.min(v, 4.5); // passos por segundo (ciclo = 2 passos)
+      if (wAnda > 0) st.fase += dt * TAU * freq * 0.5; else st.fase += dt * 2 * (Math.round(st.fase / Math.PI) * Math.PI - st.fase); // volta ao neutro
+      const f = st.fase, sf = Math.sin(f), cf = Math.cos(f);
+      // pernas: contato (pernas abertas), passagem (joelho da que passa bem dobrado) e impulso (pé de trás empurra)
+      const ampC = U.lerp(0.42, 0.75, wCorre) * wAnda, joe = U.lerp(0.75, 1.65, wCorre) * wAnda;
+      A.coxaE[0] = -ampC * sf; A.coxaD[0] = ampC * sf;
+      A.canelaE[0] = 0.06 + joe * Math.pow(Math.max(0, Math.cos(f - 0.5)), 1.6) + 0.12 * wAnda * Math.max(0, sf);
+      A.canelaD[0] = 0.06 + joe * Math.pow(Math.max(0, Math.cos(f - 0.5 + Math.PI)), 1.6) + 0.12 * wAnda * Math.max(0, -sf);
+      A.peE[0] = -A.coxaE[0] * 0.35 + 0.35 * wAnda * Math.max(0, -sf) * (1 + wCorre); A.peD[0] = -A.coxaD[0] * 0.35 + 0.35 * wAnda * Math.max(0, sf) * (1 + wCorre);
+      // quadril sobe na passagem e desce no contato; correndo há fase de voo
+      dy = wAnda * (U.lerp(0.03, 0.06, wCorre) * (Math.cos(2 * f) - 1) * 0.5) + wCorre * 0.02;
+      A.quadril[1] = 0.14 * sf * wAnda; A.quadril[2] = 0.05 * sf * wAnda * (1 - wCorre);
+      // tronco: inclinado ao correr, contra-rotação do peito, leve balanço
+      A.tronco[0] = U.lerp(0.04, 0.28, wCorre) * Math.max(wAnda, 0.2); A.peito[0] = 0.04 + 0.06 * wCorre; A.peito[1] = -0.18 * sf * wAnda;
+      A.pescoco[0] = -0.04 - 0.12 * wCorre; A.cabeca[0] = -0.06 - 0.1 * wCorre; A.cabeca[1] = 0.08 * sf * wAnda;
+      // braços em contrafase com as pernas; cotovelo dobra mais correndo
+      const ampB = U.lerp(0.38, 0.95, wCorre) * wAnda;
+      A.bracoE[0] = 0.05 + ampB * sf; A.bracoD[0] = 0.05 - ampB * sf; A.bracoE[2] = 0.1; A.bracoD[2] = -0.1;
+      A.antebracoE[0] = -(0.2 + U.lerp(0.15, 1.35, wCorre) * wAnda + 0.25 * Math.max(0, -sf) * wAnda);
+      A.antebracoD[0] = -(0.2 + U.lerp(0.15, 1.35, wCorre) * wAnda + 0.25 * Math.max(0, sf) * wAnda);
+      // parado: respiração e peso mudando de perna
+      const wP = 1 - wAnda, resp = Math.sin(st.t * 1.7);
+      A.peito[0] += wP * resp * 0.03; A.pescoco[0] -= wP * resp * 0.015; A.bracoE[2] += wP * (0.04 + resp * 0.015); A.bracoD[2] -= wP * (0.04 + resp * 0.015);
+      A.quadril[2] += wP * Math.sin(st.t * 0.4) * 0.03; A.cabeca[1] += wP * Math.sin(st.t * 0.31) * 0.12;
+      A.canelaE[0] += wP * 0.05; A.canelaD[0] += wP * 0.05;
+      // tronco virado para a mira, independente das pernas (pescoço completa)
+      const tor = x && x.tor ? x.tor : 0;
+      A.tronco[1] += tor * 0.3; A.peito[1] += tor * 0.45; A.pescoco[1] += tor * 0.15; A.cabeca[1] += tor * 0.1;
+      // ações com linha do tempo própria
+      const acao = estado === 'golpe' ? (x && x.acao) || 'golpe' : null;
+      if (acao !== st.acao) { st.acao = acao; st.acaoT = 0; } else if (acao) st.acaoT += dt;
+      const t = st.acaoT;
+      if (acao === 'golpe') { // antecipação (puxa para trás), golpe e acompanhamento
+        const k1 = U01(t / 0.1), k2 = U01((t - 0.1) / 0.09), k3 = U01((t - 0.19) / 0.16), vol = U01((t - 0.35) / 0.2);
+        const ant = k1 * (1 - k2), gol = k2 * (1 - k3 * 0.4), seg = k3 * (1 - vol);
+        A.peito[1] += 0.65 * ant - 0.55 * gol - 0.75 * seg; A.tronco[1] += 0.2 * ant - 0.2 * gol - 0.3 * seg;
+        A.bracoD[0] = U.lerp(A.bracoD[0], -2.3 * ant - 1.35 * gol - 0.8 * seg, Math.max(ant, gol, seg)); A.bracoD[2] = -0.7 * ant + 0.1 * gol + 0.35 * seg; A.bracoD[1] = 0.5 * gol + 0.9 * seg;
+        A.antebracoD[0] = -1.2 * ant - 0.15 * gol - 0.4 * seg;
+        A.bracoE[0] = -0.6 * ant - 0.2; A.antebracoE[0] = -1.0;
+        A.coxaE[0] -= 0.3 * (gol + seg); A.canelaE[0] += 0.25 * (gol + seg); A.coxaD[0] += 0.2 * (gol + seg); dy -= 0.04 * (gol + seg);
+      } else if (acao === 'corte') { // machado/picareta: ergue com as duas mãos acima da cabeça e desce
+        const c = (t % 0.45) / 0.45, sobe = c < 0.55 ? c / 0.55 : 1 - (c - 0.55) / 0.45, b = sobe * sobe;
+        A.bracoD[0] = A.bracoE[0] = -2.7 * b - 0.6 * (1 - b); A.antebracoD[0] = A.antebracoE[0] = -0.5 * b - 0.2;
+        A.bracoE[1] = -0.35; A.bracoD[1] = 0.35; A.tronco[0] = 0.08 + 0.45 * (1 - b); A.peito[0] = -0.15 * b + 0.2 * (1 - b);
+        A.coxaE[0] = -0.35; A.canelaE[0] = 0.35; A.canelaD[0] = 0.25 + 0.2 * (1 - b); dy = -0.05 - 0.05 * (1 - b);
+      } else if (acao === 'cavar') { // pá: empurra para baixo com o pé, levanta a terra
+        const c = (t % 0.6) / 0.6, s2 = Math.sin(c * TAU);
+        A.bracoD[0] = -0.9 + s2 * 0.35; A.bracoE[0] = -1.2 + s2 * 0.3; A.antebracoD[0] = -0.4; A.antebracoE[0] = -0.7; A.bracoE[1] = -0.3;
+        A.tronco[0] = 0.45 - s2 * 0.15; A.coxaD[0] = -0.5 - Math.max(0, -s2) * 0.3; A.canelaD[0] = 0.6; A.canelaE[0] = 0.3 + Math.max(0, -s2) * 0.3; dy = -0.08 - Math.max(0, -s2) * 0.06;
+      } else if (acao === 'coleta') { // abaixa, pega e levanta
+        const c = U01(t / 0.3), d2 = Math.sin(c * Math.PI);
+        A.coxaE[0] = -1.1 * d2; A.canelaE[0] = 1.5 * d2; A.coxaD[0] = -0.5 * d2; A.canelaD[0] = 1.2 * d2; dy = -0.38 * d2;
+        A.tronco[0] = 0.15 + 0.5 * d2; A.bracoD[0] = -0.35 - 0.7 * d2; A.antebracoD[0] = -0.2; A.bracoE[0] = 0.1; A.cabeca[0] = 0.3 * d2;
+      }
+      // segurando arma de fogo: longa com as duas mãos; pistola com uma e a outra apoiando
+      if (x && x.recarga && x.arma && x.arma !== 'corpo') { // recarga: arma baixa, mão de apoio trocando o pente
+        const r2 = Math.sin(st.t * 7);
+        A.bracoD[0] = -0.7; A.antebracoD[0] = -1.1; A.bracoD[1] = 0.3; A.bracoE[0] = -0.75 + r2 * 0.18; A.antebracoE[0] = -1.35 - r2 * 0.15; A.bracoE[1] = -0.55;
+        A.cabeca[0] = 0.35; A.pescoco[0] = 0.15;
+      } else if (x && x.mira && !acao) {
+        if (x.arma === 'longa') { A.bracoD[0] = -1.35; A.bracoD[1] = 0.15; A.bracoD[2] = -0.25; A.antebracoD[0] = -0.45; A.bracoE[0] = -1.45; A.bracoE[1] = -0.55; A.bracoE[2] = 0.05; A.antebracoE[0] = -0.25; A.peito[1] += 0.25; A.cabeca[1] -= 0.2; A.cabeca[2] = 0.1; }
+        else { A.bracoD[0] = -1.55; A.bracoD[1] = 0.1; A.antebracoD[0] = -0.05; A.bracoE[0] = -1.3; A.bracoE[1] = -0.6; A.bracoE[2] = 0.1; A.antebracoE[0] = -0.45; }
+        A.tronco[0] = Math.min(A.tronco[0], 0.12);
+      }
+      // recuo do tiro: braços e peito sobem e voltam
+      if (st.recuo > 0) { const r3 = st.recuo; A.bracoD[0] -= 0.3 * r3; A.bracoE[0] -= 0.22 * r3; A.peito[0] -= 0.12 * r3; A.cabeca[0] -= 0.08 * r3; st.recuo = Math.max(0, st.recuo - dt * 7); }
+      st.dyA = dy;
+    }
+    const U01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
     function pose(estado, dt, vel, extra) {
       zera();
+      if (O.vivo && extra && extra.vivo) { poseVivo(estado, dt, vel, extra); return feridoAplica(alvo, dt); }
       const A = alvo, manca = O.manca, lm = O.ladoManca, curva = O.curva, atk = extra && extra.atk, flags = (extra && extra.flags) || 0;
       st.t += dt; st.dzA = 0;
       if (O.jeito === 'rasteja') { poseRasteja(estado, dt, vel); tique(A, dt); return feridoAplica(A, dt); }
@@ -5309,13 +5516,13 @@
     }
 
     function aplica(dt, rapido) {
-      const k = rapido ? 1 : 1 - Math.exp(-dt * 14);
+      const k = rapido ? 1 : 1 - Math.exp(-dt * (O.vivo ? 26 : 14));
       for (const n of NOMES) {
         const a = atual[n], t = alvo[n], o = b[n];
         a[0] += (t[0] - a[0]) * k; a[1] += (t[1] - a[1]) * k; a[2] += (t[2] - a[2]) * k;
         o.rotation.set(a[0], a[1], a[2]);
       }
-      st.dy += (st.dyA - st.dy) * (rapido ? 1 : 1 - Math.exp(-dt * 18));
+      st.dy += (st.dyA - st.dy) * (rapido ? 1 : 1 - Math.exp(-dt * (O.vivo ? 26 : 18)));
       st.dz += (st.dzA - st.dz) * (rapido ? 1 : 1 - Math.exp(-dt * 10));
       b.quadril.position.y = yQ0 + st.dy;
       b.raiz.position.z = st.dz;
@@ -5329,6 +5536,7 @@
         pose(estado, dt, vel, extra); aplica(dt, false);
       },
       ferir(dx, dz) { st.ferido = 0.25; st.fdx = dx || 0; st.fdz = dz == null ? 1 : dz; },
+      tiro() { st.recuo = 1; },
     };
   }
 
@@ -5343,7 +5551,7 @@
     const an = novoAnimador(ossos, O);
     an.anima('parado', 0.016, 0);
     return { obj, mesh, ossos: ossos.b, mao: ossos.b.maoD, peito: ossos.b.peito, cabeca: ossos.b.cabeca, altura: 1.75 * O.s * (O.semPernas ? 0.35 : 1), O,
-      anima: an.anima, ferir: an.ferir, morrer() { an.st.morreu = true; }, st: an.st };
+      anima: an.anima, ferir: an.ferir, tiro: an.tiro, morrer() { an.st.morreu = true; }, st: an.st };
   }
   // ajuste (opcional, vitrine/testes): sobrescreve opções; mochilaZ: true usa a mochila padrão
   function criaZumbi(tipo, variacao, ajuste) {
@@ -5572,12 +5780,50 @@
   'use strict';
   // tira da cena; personagens soltam a textura de ossos do esqueleto (criada pelo renderer para cada SkinnedMesh)
   const tira3d = (o) => { if (!o) return; if (o.parent) o.parent.remove(o); if (o.traverse) o.traverse((k) => { if (k.isSkinnedMesh && k.skeleton && k.skeleton.dispose) k.skeleton.dispose(); }); };
+  // chão em camadas: detalhe A (2 escalas) e B misturados por máscara de ruído, × textura macro do local, com normal map
+  function materialChao(macro, ter) {
+    const D = DF.Tex.detalheChao(ter.solo === 'urbano' ? 'urbano' : 'mato');
+    const m = new THREE.MeshStandardMaterial({ map: D.a, roughness: 0.97, metalness: 0 });
+    m.userData.extra = [macro]; // a textura macro é deste local: liberada na troca
+    m.extensions = { derivatives: true };
+    const U = { tMacro: { value: macro }, tB: { value: D.b }, tMasc: { value: D.mascara }, tNorm: { value: D.normal }, tam: { value: new THREE.Vector2(ter.w, ter.h) },
+      escA: { value: ter.solo === 'urbano' ? 7.0 : 8.5 }, escB: { value: ter.solo === 'urbano' ? 6.0 : 4.5 }, forcaB: { value: ter.base ? 0.55 : ter.solo === 'urbano' ? 0.45 : 0.75 }, forcaN: { value: 0.9 } };
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = 'varying vec3 vMundo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = `varying vec3 vMundo;
+uniform sampler2D tMacro, tB, tMasc, tNorm; uniform vec2 tam; uniform float escA, escB, forcaB, forcaN;
+vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
+  vec3 q0 = dFdx(eye), q1 = dFdy(eye); vec2 s0 = dFdx(uv), s1 = dFdy(uv);
+  vec3 q1p = cross(q1, n), q0p = cross(n, q0), T = q1p * s0.x + q0p * s1.x, Bt = q1p * s0.y + q0p * s1.y;
+  float d = max(dot(T, T), dot(Bt, Bt)), k = d == 0.0 ? 0.0 : inversesqrt(d);
+  return normalize(T * (mapN.x * k) + Bt * (mapN.y * k) + n * mapN.z);
+}
+` + sh.fragmentShader
+        .replace('#include <map_fragment>', `
+  vec2 pm = vMundo.xz;
+  vec4 msk = texture2D(tMasc, pm / 43.0);
+  mat2 rot = mat2(0.8, -0.6, 0.6, 0.8);
+  vec4 a1 = mapTexelToLinear(texture2D(map, pm / escA));
+  vec4 a2 = mapTexelToLinear(texture2D(map, rot * pm / (escA * 2.7) + 0.37));
+  vec4 det = mix(a1, a2, smoothstep(0.3, 0.7, msk.g));
+  vec4 bb = mapTexelToLinear(texture2D(tB, rot * rot * pm / escB));
+  det = mix(det, bb, smoothstep(0.42, 0.72, msk.r) * forcaB);
+  vec4 mac = mapTexelToLinear(texture2D(tMacro, vec2(pm.x / tam.x, 1.0 - pm.y / tam.y)));
+  diffuseColor.rgb *= mac.rgb * det.rgb * 2.1;`)
+        .replace('#include <normal_fragment_maps>', `
+  { vec3 nA = texture2D(tNorm, pm / escA).xyz * 2.0 - 1.0; nA.xy *= forcaN; normal = perturbaChao(-vViewPosition, normal, nA, pm / escA); }`);
+    };
+    m.customProgramCacheKey = () => 'chao3';
+    return m;
+  }
   // descarta da GPU o que é só deste local (materiais e texturas marcados com userData.fixo são compartilhados)
   const libera = (k) => {
     if (k.geometry) k.geometry.dispose();
     for (const m of [].concat(k.material || [])) {
       if (!m || m.userData.fixo) continue;
       for (const c of ['map', 'emissiveMap', 'alphaMap', 'normalMap']) if (m[c] && !(m[c].userData && m[c].userData.fixo)) m[c].dispose();
+      for (const t of m.userData.extra || []) t.dispose();
       m.dispose();
     }
   };
@@ -5704,7 +5950,7 @@
       this.hemi = new THREE.HemisphereLight(V.ambiente.ceu, V.ambiente.chao, V.ambiente.intensidade);
       this.sol = new THREE.DirectionalLight(V.sol.cor, V.sol.intensidade);
       this.sol.castShadow = true; this.sol.shadow.mapSize.set(2048, 2048); this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.02;
-      Object.assign(this.sol.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 80 });
+      Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 90 });
       this.luzBase = new THREE.PointLight('#ffcf9a', 0, 30, 1.6);
       this.cena.add(this.hemi, this.sol, this.sol.target, this.luzBase);
       // holofotes do gerador: criados uma vez (mudar o número de luzes recompila os shaders)
@@ -5728,8 +5974,9 @@
       this.fx.limpa();
       this.ter = ter; this.nos = null; this.cameraPos = null; this.postes = []; this.tetos = [];
       const M = this.mats, Lt = new Lote();
-      const tex = DF.Tex.chao(ter, Math.min(20, 1400 / Math.max(ter.w, ter.h)));
-      const chao = new THREE.Mesh(new THREE.PlaneGeometry(ter.w, ter.h), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+      const tex = DF.Tex.chao(ter, Math.min(12, 1024 / Math.max(ter.w, ter.h)));
+      // o plano passa 30 m da borda: fora do mapa o chão continua com as cores da borda (a textura macro estica a beira)
+      const chao = new THREE.Mesh(new THREE.PlaneGeometry(ter.w + 60, ter.h + 60), materialChao(tex, ter));
       chao.rotation.x = -Math.PI / 2; chao.position.set(ter.w / 2, 0, ter.h / 2); chao.receiveShadow = true;
       this.estatico.add(chao);
       const borda = new THREE.Mesh(new THREE.PlaneGeometry(ter.w + 80, ter.h + 80), new THREE.MeshStandardMaterial({ color: ter.solo === 'urbano' ? '#26251f' : '#2a2a22', roughness: 1 }));
@@ -5954,7 +6201,8 @@
         visto.add(e.id);
         if (e.k === 'N') { this.atualizaNo(e); continue; }
         let d = this.dyn.get(e.id);
-        if (!d || d.t !== e.t) { if (d) this.tira(e.id, d); d = this.cria(e); this.dyn.set(e.id, d); }
+        // jogador: e.t é a ferramenta em uso (muda a cada ação) — não recria o personagem, só troca o que está na mão
+        if (!d || (d.t !== e.t && e.k !== 'J')) { if (d) this.tira(e.id, d); d = this.cria(e); this.dyn.set(e.id, d); }
         this.atualizaEnt(d, e, ctx);
       }
       for (const [id, d] of this.dyn) if (!visto.has(id)) {
@@ -5988,7 +6236,9 @@
       if (this.eu) for (const d of this.dyn.values()) if (d.teto) d.obj.visible = U.dist2(d.obj.position.x, d.obj.position.z, this.eu.x, this.eu.y) > 3.4 * 3.4;
     }
     // está dentro do enquadramento da câmera (com folga)?
-    naTela(x, y, folga = 2) { const cx = this.eu ? this.eu.x : this.alvo.x, cy = this.eu ? this.eu.y : this.alvo.z; return Math.abs(x - cx) < 14 + folga && Math.abs(y - cy) < 8.5 + folga; }
+    naTela(x, y, folga = 2) { // meia tela em metros, pela câmera (B.camera.metrosNaAltura) e pelo formato da tela
+      const cx = this.eu ? this.eu.x : this.alvo.x, cy = this.eu ? this.eu.y : this.alvo.z, hh = B.camera.metrosNaAltura * 0.5 + 1.5, hw = hh * (this.cam.aspect || 2.16);
+      return Math.abs(x - cx) < hw + folga && Math.abs(y - cy) < hh + folga; }
     cria(e) {
       const d = { k: e.k, t: e.t, obj: null };
       switch (e.k) {
@@ -6034,23 +6284,35 @@
           const vel = (e.e || 0) / 10;
           const est = e.s === 5 ? 'especial' : e.s === 2 ? 'preparo' : e.s === 3 ? 'golpe' : vel > 0.15 ? (vel > 2.2 ? 'correr' : 'andar') : 'parado';
           d.z.anima(est, dt, vel, { atk: e.atk, flags: e.f });
-          if (this.eu) d.z.mesh.castShadow = U.dist2(e.x, e.y, this.eu.x, this.eu.y) < 12 * 12;
+          if (this.eu) d.z.mesh.castShadow = U.dist2(e.x, e.y, this.eu.x, this.eu.y) < 16 * 16;
           if (d.escudo) { const imune = !!(e.f & 1); d.escudo.visible = imune; if (imune) { d.escudo.rotation.y += dt * 0.4; d.escudo.material.opacity = 0.5 + Math.sin(this.t * 3) * 0.08; } }
           break;
         }
         case 'J': {
           if (d.visu !== e.visu) this.trocaModelo(d, e);
+          // velocidade real (suavizada) e direção do movimento: as pernas seguem o movimento, o tronco segue a mira
+          const mx = d.px == null ? 0 : e.x - d.px, mz = d.px == null ? 0 : e.y - d.pz; d.px = e.x; d.pz = e.y;
+          const vi = Math.min(8, Math.hypot(mx, mz) / Math.max(dt, 1e-3)); d.vel = (d.vel || 0) + (vi - (d.vel || 0)) * (1 - Math.exp(-dt * 10));
+          if (Math.hypot(mx, mz) > 1e-3) d.angMov = Math.atan2(mz, mx);
           o.position.x = e.x; o.position.z = e.y;
-          const mirando = !!(e.c & 4), ang = mirando ? e.mira : e.a;
-          o.rotation.y = U.lerpAng(o.rotation.y, Math.PI / 2 - ang, 1 - Math.exp(-dt * 16));
-          const est = e.s === 3 ? 'caido' : e.c & 64 ? 'levantando' : e.s === 2 && !(e.c & 16) ? 'golpe' : e.s === 1 ? 'andar' : 'parado';
-          d.z.anima(est, dt, 3.2, { mira: e.s !== 3 && !(e.c & 64) && (mirando || !!(e.c & 16)) });
+          const mirando = !!(e.c & 4), temFogo = !!(e.c & 16), angMira = mirando ? e.mira : e.a;
+          let angPernas = d.vel > 0.35 && d.angMov != null ? d.angMov : angMira, tor = U.difAng ? U.difAng(angMira, angPernas) : Math.atan2(Math.sin(angMira - angPernas), Math.cos(angMira - angPernas));
+          if (Math.abs(tor) > 1.75) { const ex = tor - Math.sign(tor) * 1.75; angPernas += ex; tor -= ex; } // torção além do limite: as pernas acompanham
+          if (d.vel > 0.35 && Math.abs(tor) > 1.2 && mirando) { angPernas = angMira; tor = 0; } // andando de costas para a mira: vira o corpo todo
+          d.angPernas = U.lerpAng(d.angPernas == null ? angPernas : d.angPernas, angPernas, 1 - Math.exp(-dt * 12));
+          o.rotation.y = Math.PI / 2 - d.angPernas;
+          const torReal = Math.atan2(Math.sin(angMira - d.angPernas), Math.cos(angMira - d.angPernas));
+          const def = B.itens[e.t], slot = def && def.slot, deFogo = !!def && (def.classe === 'fogo' || def.classe === 'chama');
+          const est = e.s === 3 ? 'caido' : e.c & 64 ? 'levantando' : e.s === 2 && !deFogo ? 'golpe' : e.s === 1 ? 'andar' : 'parado';
+          const acao = e.t === 'mao' ? 'coleta' : slot === 'machado' || slot === 'picareta' ? 'corte' : slot === 'pa' ? 'cavar' : 'golpe';
+          const arma = deFogo ? (['pistola', 'revolver'].includes(e.t) ? 'pistola' : 'longa') : def && def.classe === 'corpo' ? 'corpo' : null;
+          d.z.anima(est, dt, d.vel, { vivo: true, mira: e.s !== 3 && !(e.c & 64) && (mirando || temFogo), tor: e.s === 3 ? 0 : -torReal, arma, acao, recarga: !!(e.c & 8) });
           if (d.armaId !== e.t) { d.armaId = e.t; this.poeArma(d, e.t, e.r || 0); }
           d.anel.material.opacity = e.s === 3 ? 0.35 + Math.sin(this.t * 6) * 0.3 : e.c & 1 ? 0.75 : 0.35;
           const n = ctx.noite;
           d.luz.intensity = e.s === 3 ? n * 0.8 : n * 3.2; d.luz.visible = n > 0.02;
-          d.luz.position.set(e.x + Math.cos(ang) * 0.3, 1.5, e.y + Math.sin(ang) * 0.3);
-          d.luz.target.position.set(e.x + Math.cos(ang) * 8, 0, e.y + Math.sin(ang) * 8);
+          d.luz.position.set(e.x + Math.cos(angMira) * 0.3, 1.5, e.y + Math.sin(angMira) * 0.3); // a lanterna aponta para a mira (tronco)
+          d.luz.target.position.set(e.x + Math.cos(angMira) * 8, 0, e.y + Math.sin(angMira) * 8);
           break;
         }
         case 'B': {
@@ -6295,6 +6557,7 @@
       switch (ev.t) {
         case 'tiro':
           fx.tiro(ev);
+          { const dj = !ev.torre && this.dyn.get(ev.id); if (dj && dj.k === 'J' && dj.z && dj.z.tiro) dj.z.tiro(); } // recuo
           if (ev.id === this.pid) this.treme = Math.min(0.35, this.treme + (B.itens[ev.arma] && B.itens[ev.arma].dano > 25 ? 0.25 : 0.12));
           if (ev.torre) { const d = this.dyn.get(-ev.id); if (d && d.obj.userData.cano) d.obj.userData.cano.rotation.y = -ev.a; }
           break;
@@ -6352,7 +6615,9 @@
       let ax = this.alvo.x, az = this.alvo.z;
       if (this.ter) {
         const hh = B.camera.metrosNaAltura * this.zoom / 2, hw = hh * (this.cam.aspect || 2), W = this.ter.w, Hm = this.ter.h;
-        ax = W <= hw * 2 ? W / 2 : U.limita(ax, hw, W - hw); az = Hm <= hh * 2 ? Hm / 2 : U.limita(az, hh, Hm - hh);
+        // pode mostrar até 4 m além da borda (o chão continua lá fora): o jogador não fica escondido atrás da interface
+        const mx = Math.max(0, hw - 7), mz = Math.max(0, hh - 3);
+        ax = W <= mx * 2 ? W / 2 : U.limita(ax, mx, W - mx); az = Hm <= mz * 2 ? Hm / 2 : U.limita(az, mz, Hm - mz);
       }
       this.cam.position.set(ax + (Math.random() - 0.5) * tr, H * Math.cos(inc), az + H * Math.sin(inc) + (Math.random() - 0.5) * tr);
       this.cam.lookAt(ax, 0, az);
@@ -7097,6 +7362,9 @@
   'use strict';
   const DF = raiz.DF, B = DF.B;
   const VERSAO = 'df3';
+  // queda percebida em até 4 s (o design pede ~3 s; 1 s a mais tolera um soluço do Wi-Fi). Não usa B.rede.quedaApos (8 s)
+  // para não depender do balanço; se ele ficar menor, vale o menor.
+  const QUEDA = Math.min(4, (B.rede && B.rede.quedaApos) || 4);
   const agora = () => performance.now() / 1000;
 
   // decodifica o array da visão num objeto para a cena
@@ -7129,7 +7397,7 @@
       const M = this.mundo;
       if (m.k === 'ola') {
         if (m.v !== VERSAO) return this.envia(canal, { k: 'cheio', txt: 'Versões diferentes do jogo. Recarregue as duas telas.' });
-        if (this.cli && this.cli.canal !== canal && this.cli.canal.aberto && agora() - this.cli.visto < B.rede.quedaApos) {
+        if (this.cli && this.cli.canal !== canal && this.cli.canal.aberto && agora() - this.cli.visto < QUEDA) {
           return this.envia(canal, { k: 'cheio', txt: 'A sala já tem dois jogadores.' });
         }
         if (this.cli && this.cli.canal !== canal) try { this.cli.canal.fechar(); } catch (e) { /* */ }
@@ -7151,7 +7419,7 @@
     cai(motivo) {
       if (!this.cli) return;
       this.mundo.desconecta(2);
-      this.mundo.msg(1, 'O parceiro caiu. Ele volta de onde parou quando reconectar.');
+      this.mundo.msg(1, 'Conexão com o parceiro caiu. O mundo segue; ele volta de onde parou ao reconectar.');
       this.cli.canal.onmensagem = null;
       this.cli = null;
       this.aoMudar('caiu', motivo);
@@ -7159,7 +7427,7 @@
     // chamado a cada passo da simulação
     tick(eventosDoCliente, forca) {
       const c = this.cli; if (!c) return;
-      if (agora() - c.visto > B.rede.quedaApos) { try { c.canal.fechar(); } catch (e) { /* */ } this.cai('silêncio'); return; }
+      if (agora() - c.visto > QUEDA) { try { c.canal.fechar(); } catch (e) { /* */ } this.cai('silêncio'); return; }
       if (eventosDoCliente.length) this.envia(c.canal, { k: 'evento', l: eventosDoCliente });
       const M = this.mundo, j = M.jogadores[2];
       if (j.local !== c.local) { c.local = j.local; c.ultimo.clear(); this.envia(c.canal, { k: 'terreno', terreno: M.terreno(j.local) }); }
@@ -7262,9 +7530,9 @@
         if (!this._ping || t - this._ping > B.rede.pingCada) { this._ping = t; this.envia({ k: 'ping', t }); }
         // 2 s sem nada do host: avisa e para de mandar entrada (o mundo do cliente congelaria andando)
         const sil = t - this.ultimoMsg;
-        if (sil > 2 && !this.pausado && !this.mudo) { this.mudo = true; if (this.o.mudo) this.o.mudo(true); }
+        if (sil > 1.5 && !this.pausado) { const n = Math.floor(sil); if (!this.mudo || n !== this._mudoN) { this.mudo = true; this._mudoN = n; if (this.o.mudo) this.o.mudo(true, n); } }
         else if (sil < 1 && this.mudo) { this.mudo = false; if (this.o.mudo) this.o.mudo(false); }
-        if (sil > B.rede.quedaApos && !this.pausado) { try { this.canal.fechar(); } catch (e) { /* */ } this.queda(); }
+        if (sil > QUEDA && !this.pausado) { try { this.canal.fechar(); } catch (e) { /* */ } this.queda(); }
       }
     }
     // conexão caiu: tenta de novo a cada 2 s por até 2 min
@@ -7275,6 +7543,7 @@
       const tenta = async () => {
         if (this.estado !== 'reconectando') return;
         if (agora() - this.inicioQueda > B.rede.reconectarMax) { this.estado = 'desistiu'; if (this.o.desistiu) this.o.desistiu(); return; }
+        if (this.o.tentando) this.o.tentando(Math.round(agora() - this.inicioQueda), Math.round(B.rede.reconectarMax));
         try { await this.conecta(true); } catch (e) { setTimeout(tenta, B.rede.reconectarCada * 1000); return; }
         setTimeout(() => { if (this.estado === 'reconectando') tenta(); }, B.rede.reconectarCada * 1000);
       };
@@ -7492,6 +7761,7 @@
         el('button', { class: 'bt2', onclick: () => this.entrar() }, ['Entrar na sala']),
       ]));
       filhos.push(el('div', { class: 'fila' }, [el('button', { class: 'bt2', onclick: () => J.importar() }, ['Importar arquivo']), el('button', { class: 'bt2', onclick: () => this.colaTexto((t) => J.importarTexto(t)) }, ['Colar mundo'])]));
+      filhos.push(this.botaoTelaCheia());
       if (q.has('dev')) filhos.push(el('a', { class: 'link', href: '?transporte=local&papel=host' }, ['Testar em duas abas (host)']), el('a', { class: 'link', href: '?transporte=local&papel=cliente' }, ['Testar em duas abas (entrar)']));
       this.tela = el('div', { class: 'tela' }, [el('div', { class: 'cartao' }, filhos)]);
       this.raiz.appendChild(this.tela);
@@ -7945,6 +8215,7 @@
       this.abrePainel('Pausa', J.papel === 'host' ? 'O mundo continua para o parceiro.' : 'Você está no mundo do host.', corpo);
       const B2 = (txt, fn, pri) => corpo.appendChild(el('button', { class: 'bt2' + (pri ? ' pri' : ''), onclick: fn }, [txt]));
       B2('Continuar', () => this.fecha(), true);
+      corpo.appendChild(this.botaoTelaCheia());
       if (J.papel === 'host') {
         B2('Salvar agora', async () => { const r = await J.salvar(); this.toast(r ? 'Mundo salvo.' : 'Não deu para salvar aqui; exporte uma cópia.'); });
         B2('Exportar cópia (arquivo)', () => { try { this.toast('Cópia gerada: ' + J.exportar()); } catch (e) { this.toast('Baixar arquivo não é permitido aqui.'); } });
@@ -7993,6 +8264,19 @@
     confirma(txt, sim, rotulo = 'Sim') {
       const c = this.sobreposicao(txt, null, []);
       c.append(el('div', { class: 'fila', style: { width: '100%' } }, [el('button', { class: 'bt2', onclick: () => this.tiraSobreposicao() }, ['Cancelar']), el('button', { class: 'bt2 pri', onclick: () => { this.tiraSobreposicao(); sim(); } }, [rotulo])]));
+    }
+    // botão de tela cheia (tela inicial e pausa): troca o texto ao entrar/sair; sem suporte, avisa como fazer (uma vez)
+    botaoTelaCheia() {
+      const T = DF.U.telaCheia, b = el('button', { class: 'bt2', id: 'b-telacheia' });
+      const rotula = () => { b.textContent = T.ativa() ? 'Sair da tela cheia' : 'Tela cheia'; };
+      rotula(); T.aoMudar(rotula);
+      b.onclick = async () => {
+        if (T.ativa()) { T.sai(); return; }
+        const ok = T.suportada() && (await T.entra());
+        if (!ok) this.aviso('Este app não permite tela cheia. Para jogar em tela cheia, abra no Safari e use Compartilhar → Adicionar à Tela de Início.');
+        rotula();
+      };
+      return b;
     }
     aviso(txt) { const c = this.sobreposicao(txt, null, []); c.append(el('button', { class: 'bt2', onclick: () => this.tiraSobreposicao() }, ['Ok'])); }
     // cópia do mundo como texto (quando baixar arquivo não é permitido)
@@ -8096,6 +8380,7 @@
       this.entrada.aoTecla = (k) => this.tecla(k);
       this.ui = new DF.UI(this);
       this.redimensiona(); addEventListener('resize', () => this.redimensiona());
+      DF.U.telaCheia.aoMudar(() => setTimeout(() => this.redimensiona(), 120)); addEventListener('orientationchange', () => setTimeout(() => this.redimensiona(), 200));
       addEventListener('pointerdown', () => Som.liga(), { capture: true });
       document.addEventListener('visibilitychange', () => this.visibilidade());
       addEventListener('pagehide', () => { if (this.papel === 'host') this.salvar(); });
@@ -8215,17 +8500,18 @@
           this.pid = this.cli.pid;
           if (!ui.hud) { ui.montaHud(); this.travaTela(); }
           ui.avisoRede = ''; ui.tiraSobreposicao();
-          ui.toast(retomou ? 'Conexão de volta.' : 'Você entrou no mundo do host.');
+          ui.toast(retomou ? 'Conexão com o host de volta.' : 'Você entrou no mundo do host.');
         },
         eventos: (l) => { for (const ev of l) this.trataEvento(ev); },
         inv: (inv) => { this.inv = inv; }, pub: (pub) => { this.pub = pub; }, eu: (eu) => { this.eu = eu; },
         queda: () => {
-          ui.avisoRede = 'Conexão caiu. Tentando voltar…';
+          this.mudo = false; ui.avisoRede = 'Conexão com o host caiu. Reconectando…';
           if (this.manual && !q.get('transporte')) this.ui.sobreposicao('A conexão caiu', 'No modo manual é preciso um convite novo: peça ao host (Pausa > Convite manual) e cole aqui.', [this.campoNovoConvite()]);
         },
         desistiu: () => { ui.sobreposicao('Não deu para reconectar', 'O host fechou o jogo ou saiu do Wi-Fi.', [DF.UI && this.botao('Voltar ao início', () => this.sair())]); },
         pausa: (sim) => { ui.avisoRede = sim ? 'O host pausou o jogo (app em segundo plano).' : ''; },
-        mudo: (sim) => { if (this.cli && this.cli.estado === 'jogando') ui.avisoRede = sim ? 'Host sem resposta…' : ''; },
+        mudo: (sim, s) => { if (this.cli && this.cli.estado === 'jogando') ui.avisoRede = sim ? `Sem resposta do host há ${s} s. Esperando…` : ''; },
+        tentando: (s, max) => { ui.avisoRede = `Conexão com o host caiu. Reconectando (${s} s de ${max} s)…`; },
         recusado: (txt) => { ui.entrarEstado(txt, 'erro'); },
       });
     },
