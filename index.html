@@ -8268,12 +8268,20 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // botão de tela cheia (tela inicial e pausa): troca o texto ao entrar/sair; sem suporte, avisa como fazer (uma vez)
     botaoTelaCheia() {
       const T = DF.U.telaCheia, b = el('button', { class: 'bt2', id: 'b-telacheia' });
+      let instalado = false;
+      try { instalado = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); } catch (e) { /* */ }
+      if (instalado) b.style.display = 'none'; // aberto pelo ícone da Tela de Início: já está em tela cheia
       const rotula = () => { b.textContent = T.ativa() ? 'Sair da tela cheia' : 'Tela cheia'; };
       rotula(); T.aoMudar(rotula);
       b.onclick = async () => {
         if (T.ativa()) { T.sai(); return; }
         const ok = T.suportada() && (await T.entra());
-        if (!ok) this.aviso('Este app não permite tela cheia. Para jogar em tela cheia, abra no Safari e use Compartilhar → Adicionar à Tela de Início.');
+        if (!ok) {
+          let noClaude = false; try { noClaude = !/github\.io$/.test(location.hostname) && /claude/.test(location.hostname + document.referrer); } catch (e) { /* */ }
+          this.aviso(noClaude
+            ? 'Dentro do Claude não dá para usar tela cheia. Para jogar em tela cheia, abra jaovb.github.io/Estenda no Safari, toque em Compartilhar → Adicionar à Tela de Início e abra o jogo pelo ícone.'
+            : 'No iPhone, o Safari não deixa nenhuma página ficar em tela cheia. Toque em Compartilhar (o quadrado com a seta) → Adicionar à Tela de Início e abra o jogo pelo ícone novo: ele abre em tela cheia, como um app.');
+        }
         rotula();
       };
       return b;
