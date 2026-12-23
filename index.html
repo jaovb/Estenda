@@ -37,6 +37,10 @@
   body.editandoHud #parceiro.oculto { display: flex !important; } body.editandoHud #municao:empty::after { content: '12 / 30'; }
   body.editandoHud #ui > *:not(#hudEdicao) { outline: 1px dashed rgba(236,230,218,0.35); outline-offset: 2px; }
   body.editandoHud .hudSel { outline: 2px solid #d9962b !important; }
+  .resumoMundo { font-size: 12px; color: var(--texto2); margin: -4px 0 4px; }
+  .escolhaMundo { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 10px; border-radius: 10px; background: rgba(236,230,218,0.07); font-size: 12px; } .escolhaMundo b { font-size: 13px; } .escolhaMundo span { color: var(--texto2); }
+  body.editandoHud .hudSobre { outline: 2px dashed #e05040 !important; }
+  #parceiro.fora { opacity: 0.55; padding: 3px 10px 3px 4px; } #parceiro.fora .ret { width: 26px; height: 26px; } #parceiro.fora .ret canvas { width: 17px !important; height: 17px !important; } #parceiro.fora .trilho { display: none; } #parceiro.fora .nome { font-size: 11px; font-weight: 500; }
   #hudEdicao { position: fixed; inset: 0; z-index: 60; touch-action: none; }
   #hudEdicao .grade { position: absolute; inset: 0; background-image: linear-gradient(rgba(236,230,218,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(236,230,218,0.05) 1px, transparent 1px); background-size: 24px 24px; pointer-events: none; }
   #hudEdicao .selecao { position: absolute; border: 2px solid #d9962b; border-radius: 12px; pointer-events: none; display: none; }
@@ -70,7 +74,7 @@
   /* nível numa linha e o local numa linha própria (nome inteiro, quebra se precisar) */
   #nivel { display: flex; flex-direction: column; gap: 1px; font-size: 11px; line-height: 1.3; color: var(--texto2); margin-top: 3px; }
   #nivel span:last-child { color: var(--texto); font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
-  #xpHud { position: absolute; left: calc(12px + var(--sl)); top: calc(112px + var(--st)); width: 186px; padding: 4px 10px 6px 10px; border-radius: 10px; background: var(--vidro); border: 1px solid var(--linha); pointer-events: none; }
+  #xpHud { position: absolute; left: calc(12px + var(--sl)); top: calc(112px + var(--st)); width: 168px; padding: 4px 10px 6px 10px; border-radius: 10px; background: var(--vidro); border: 1px solid var(--linha); pointer-events: none; }
   #xpHud .linha { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; color: var(--texto2); } #xpHud .linha b { color: var(--texto); font-size: 12px; }
   #xp { height: 4px; background: rgba(236,230,218,0.14); margin-top: 3px; border-radius: 2px; overflow: hidden; } #xp div { height: 100%; background: linear-gradient(90deg, #a8904a, #e0c070); width: 0; transition: width 0.3s; }
   #xpHud .ganho { position: absolute; left: calc(100% + 6px); top: 2px; font-style: normal; font-size: 12px; font-weight: 700; color: #e0c070; opacity: 0; white-space: nowrap; text-shadow: 0 1px 2px #000; }
@@ -199,8 +203,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "4", "build": "20261222231648"};</script>
-<div id="df-versao">4</div>
+<script>window.DF_VERSAO = {"n": "5", "build": "20261223161129"};</script>
+<div id="df-versao">5</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -324,9 +328,13 @@
   };
 
   // localStorage pode estar bloqueado (artefato, modo privado): nunca deixa o jogo quebrar
+  // ?perfil=X separa o armazenamento (testes com "dois aparelhos" no mesmo navegador)
+  U.perfil = (() => { try { return (typeof location !== 'undefined' && new URLSearchParams(location.search).get('perfil')) || ''; } catch (e) { return ''; } })();
+  const PK = (k) => (U.perfil ? U.perfil + ':' + k : k);
   U.ls = {
-    get(k) { try { return raiz.localStorage ? raiz.localStorage.getItem(k) : null; } catch (e) { return null; } },
-    set(k, v) { try { if (raiz.localStorage) raiz.localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } },
+    get(k) { try { return raiz.localStorage ? raiz.localStorage.getItem(PK(k)) : null; } catch (e) { return null; } },
+    set(k, v) { try { if (raiz.localStorage) raiz.localStorage.setItem(PK(k), v); } catch (e) { /* sem armazenamento */ } },
+    del(k) { try { if (raiz.localStorage) raiz.localStorage.removeItem(PK(k)); } catch (e) { /* */ } },
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = U;
   else { raiz.DF = raiz.DF || {}; raiz.DF.U = U; }
@@ -985,6 +993,7 @@
   const ehNode = typeof module !== 'undefined' && module.exports;
   const B = ehNode ? require('./balanco.js') : raiz.DF.B;
   const U = ehNode ? require('./util.js') : raiz.DF.U;
+  if (ehNode) require('./eventos_provisorio.js'); // tabelas provisórias dos eventos (até o balanço definir as suas)
 
   const RES = B.grade.res;
   // códigos da grade
@@ -992,8 +1001,8 @@
   const BLOQ_MOVE = [0, 1, 1, 1, 0, 0, 0, 0];     // construção usa retângulo próprio
   const BLOQ_TIRO = [0, 0, 1, 1, 0, 1, 1, 0];     // janela deixa passar tiro
   const BLOQ_VISAO = [0, 0, 1, 0, 0, 1, 1, 0];    // e visão
-  const IDX_LOCAL = { sitio: 1, mata: 2, fazenda: 3, patio: 4, lagoa: 5, vila: 6, cidade: 7, industrial: 8, hospital: 9, metropole: 10, quimica: 11, militar: 12 };
-  const idxLocal = (id) => IDX_LOCAL[id] || (100 + (+(/\d+$/.exec(id) || [0])[0]));
+  const IDX_LOCAL = { sitio: 1, mata: 2, fazenda: 3, patio: 4, lagoa: 5, vila: 6, cidade: 7, industrial: 8, hospital: 9, metropole: 10, quimica: 11, militar: 12, acampamento: 13, bandidos: 14, saqueadores: 15 };
+  const idxLocal = (id) => IDX_LOCAL[id] || ((/^evento_/.test(id) ? 500 : 100) + (+(/\d+$/.exec(id) || [0])[0])); // eventos em outra faixa de ids
   const SLOTS = ['arma', 'fogo', 'machado', 'picareta', 'pa', 'cabeca', 'tronco', 'pernas', 'mochila'];
   const ARMADURA = ['cabeca', 'tronco', 'pernas'];
   const ROUPAS = { campones: 1, operario: 2, civil: 3, militar: 4, medico: 5, quimico: 6 };
@@ -1438,7 +1447,11 @@
       this.fluxo = null; this.fluxoT = -99; this.fluxoSujo = false;
       this.chefesVolta = {};    // local -> instante em que o chefe volta
       this.renov = {};          // local -> { v: versão do layout, saiu: instante em que ficou vazio (null = alguém lá) }
+      this.evAtivos = []; this.eventoSeq = 0; this.proxEvento = null; // eventos aleatórios no mapa (js/eventos.js)
       this.marcos = {};         // ganchos de simulação: pid -> { objetivo/marco: t }
+      // identidade do mundo compartilhado entre os aparelhos: id, geração (conta os salvamentos), marcas dos últimos
+      // salvamentos (para saber quem descende de quem) e qual aparelho é dono de qual personagem (js/compartilha.js)
+      this.ident = { id: opc.mundoId || ('m' + U.token().slice(0, 10)), ger: 0, hist: [], ht: {}, aparelhos: {} };
       this.reinicio = false;
       this.local('sitio');
     }
@@ -1472,7 +1485,7 @@
       j.objFeitos = j.objFeitos || [];
       Object.assign(j, {
         jx: 0, jy: 0, ax: 0, ay: 0, botao: false, botaoAnt: false, atira: false, cd: 0, cdTiro: 0, recarga: 0, anim: 0, animT: 0, usando: '',
-        conectado: true, caido: j.caido || 0, caidoMax: j.caidoMax || 0, invuln: 0, craft: null, abrindo: null, levantando: null, ctx: { tipo: 'atacar', alvo: null }, versaoInv: (j.versaoInv || 0) + 1,
+        conectado: true, naSessao: true, caido: j.caido || 0, caidoMax: j.caidoMax || 0, invuln: 0, craft: null, abrindo: null, levantando: null, ctx: { tipo: 'atacar', alvo: null }, versaoInv: (j.versaoInv || 0) + 1,
         acc: { fome: 0, sede: 0, energia: 0, danoF: 0, danoS: 0, regen: 0, gas: 0, mascara: 0 }, mira: j.ang, movendo: false, preso: 0, lento: 0, _obj: null, _objT: -9,
       });
       this.ajustaMochila(j);
@@ -1551,6 +1564,7 @@
       for (let i = this.tiros.length - 1; i >= 0; i--) { const s = this.tiros[i]; if (this.t >= s.em) { this.tiros.splice(i, 1); this.aplicaTiro(s); } }
       this.verificaQuedaDupla();
       if (this.tick % 60 === 0) this.marcaSaidas();
+      if (this.tick % 30 === 0 && this.atualizaEventos) this.atualizaEventos();
     }
     // ---------- locais que se renovam ----------
     marcaSaidas() {
@@ -1564,7 +1578,7 @@
     }
     podeRenovar(id) {
       const r = this.renov[id], L = this.locais[id];
-      return !!(L && !L.def.base && r && r.saiu != null && this.t - r.saiu >= ((B.renovacao && B.renovacao.aposMinutos) || 20) * 60
+      return !!(L && !L.def.base && !L.def.evento && r && r.saiu != null && this.t - r.saiu >= ((B.renovacao && B.renovacao.aposMinutos) || 20) * 60
         && !Object.values(this.jogadores).some((j) => j.local === id));
     }
     renova(id) {
@@ -1899,7 +1913,7 @@
       if (alvo) {
         const def = B.inimigos[alvo.t], chama = d.classe === 'chama';
         const { D, crit } = this.calcDano(j, arma, def.armadura, alvo);
-        this.tiros.push({ em: this.t + dAlvo / d.vel, local: L.id, id: alvo.id, D: D * (chama ? 1 - (def.resFogo || 0) : 1 - (def.resTiro || 0)), crit, pid: j.pid, a });
+        this.tiros.push({ em: this.t + dAlvo / d.vel, local: L.id, id: alvo.id, D: D * (chama ? 1 - (def.resFogo || 0) : 1 - (def.resTiro || 0)), crit, pid: j.pid, a, arma: arma && arma.i });
       }
       return Math.round(dAlvo * 100) / 100;
     }
@@ -1909,6 +1923,7 @@
       if (e.flags & 1) return 0;                                            // imune (casulo, broto vivo)
       const costas = Math.cos(a - e.ang);                                   // >0: o golpe vem por trás
       if (def.couraca && costas > -0.5) D *= B.combate.couracaCostas;
+      if (def.escudo != null && costas < -0.5 && !(e.flags & 2)) D *= def.escudo;   // escudo do segurança: bloqueia pela frente
       if (e.t === 'matriarca' && e.fase === 3 && costas > 0.5) D *= B.combate.pontoFracoMatriarca;
       if (e.flags & 2) D *= 1.5;                                            // atordoado
       return D;
@@ -1920,6 +1935,9 @@
       const D = this.modDano(e, s.a, s.D);
       if (D <= 0) { this.eventoLocal(L.id, { t: 'imune', id: e.id, x: e.x, y: e.y }); return; }
       e.dano += D; e.golpeT = 0.15; if (!e.alvo && s.pid) e.alvo = s.pid;
+      const dA = s.arma && B.itens[s.arma];
+      if (dA && dA.tranquiliza && !e.chefe && !e.parte) { e.est = 3; e.timer = dA.tranquiliza; e.flags |= 2; e.atordT = this.t + dA.tranquiliza; } // dardo: dorme
+      if (dA && dA.incendeia) { const F = dA.incendeia, f = { id: this.idSeq++, k: 'F', t: 'fogo', x: e.x, y: e.y, raio: F.raio, ate: this.t + F.dura, dano: F.dano, pid: s.pid, tic: 0 }; L.ents.set(f.id, f); } // sinalizador: incendeia
       const k = B.combate.empurraoTiro * (1 - (B.inimigos[e.t].pesado || 0));
       if (k > 0) this.move(L, e, Math.cos(s.a) * k, Math.sin(s.a) * k, e.raio, false);
       this.eventoLocal(L.id, { t: 'acerto', id: e.id, x: e.x, y: e.y, a: s.a, v: Math.round(D), crit: s.crit ? 1 : 0 });
@@ -1949,7 +1967,7 @@
       L.ents.delete(g.id);
       this.barulho(L, g.x, g.y, d.barulho, g.pid);
       if (d.fogo) { const f = { id: this.idSeq++, k: 'F', t: 'fogo', x: g.x, y: g.y, raio: d.raioArea, ate: this.t + d.fogo, dano: d.dano, pid: g.pid, tic: 0 }; L.ents.set(f.id, f); this.eventoLocal(L.id, { t: 'fogo', x: g.x, y: g.y, r: d.raioArea }); }
-      else this.explosao(L, g.x, g.y, d.raioArea, d.dano, g.pid);
+      else this.explosao(L, g.x, g.y, d.raioArea, g.dano || d.dano, g.pid, g.deInimigo); // granada de saqueador: g.deInimigo
     }
     explosao(L, x, y, raio, dano, pid, deInimigo) {
       this.eventoLocal(L.id, { t: 'explosao', x, y, r: raio });
@@ -1967,8 +1985,8 @@
     atualizaFogo(L, f, dt) {
       if (this.t >= f.ate) { L.ents.delete(f.id); return; }
       f.tic += dt; if (f.tic < 0.5) return; f.tic = 0;
-      if (f.t === 'acido') { // poça de ácido do Cuspidor: fere e deixa lento
-        for (const j of this.jogadoresEm(L.id)) if (U.dist(f.x, f.y, j.x, j.y) < f.raio) { this.feriJogador(j, f.dano, true); j.lento = Math.max(j.lento, 0.7); j.lentoF = f.lento; this.eventoLocal(L.id, { t: 'ferido', id: j.pid, v: f.dano, x: j.x, y: j.y }); }
+      if (f.t === 'acido' || f.t === 'gas') { // poça de ácido do Cuspidor e gás do cientista: ferem e deixam lento (máscara protege do gás)
+        for (const j of this.jogadoresEm(L.id)) if (U.dist(f.x, f.y, j.x, j.y) < f.raio && !(f.t === 'gas' && j.equip.cabeca && B.itens[j.equip.cabeca.i].gas)) { this.feriJogador(j, f.dano, true); j.lento = Math.max(j.lento, 0.7); j.lentoF = f.lento; this.eventoLocal(L.id, { t: 'ferido', id: j.pid, v: f.dano, x: j.x, y: j.y }); }
         return;
       }
       for (const e of [...L.ents.values()]) {
@@ -2014,7 +2032,7 @@
     mataInimigo(L, e, quem) {
       if (!L.ents.has(e.id)) return;
       L.ents.delete(e.id);
-      if (e.spawn) { e.spawn.ent = null; e.spawn.respawnEm = this.t + B.recarga.inimigo; }
+      if (e.spawn) { e.spawn.ent = null; e.spawn.respawnEm = e.spawn.unico ? Infinity : this.t + B.recarga.inimigo; } // humanos hostis não voltam até o local reiniciar
       const d = B.inimigos[e.t], p = Math.max(1, this.perigo(L));
       this.eventoLocal(L.id, { t: 'morreu', id: e.id, x: e.x, y: e.y, tipo: e.t, a: e.ang });
       if (d.comp === 'explode') this.explosao(L, e.x, e.y, d.raioExplosao, d.dano * B.fatorDano(p), quem ? quem.pid : 0, true);
@@ -2036,6 +2054,7 @@
       const d = B.inimigos[e.t];
       e.cd = Math.max(0, e.cd - dt); e.golpeT = Math.max(0, e.golpeT - dt); e.recua = Math.max(0, e.recua - dt);
       if (e.parte) return; // partes de chefe (corações) não andam
+      if (e.atordT && this.t >= e.atordT) { e.flags &= ~2; e.atordT = 0; } // fim do dardo tranquilizante
       let alvo = e.alvo ? this.jogadores[e.alvo] : null;
       if (alvo && (alvo.local !== L.id || !alvo.conectado || alvo.caido || alvo.protegido > 0 || U.dist(alvo.x, alvo.y, e.x, e.y) > d.esquece)) alvo = null;
       if (!alvo) {
@@ -2594,6 +2613,7 @@
       if (j.local === id && !gratis) return;
       const custo = gratis ? 0 : def.energia;
       if (j.energia < custo) return this.msg(j.pid, `Sem energia: precisa de ${custo}.`);
+      if (def.evento && j.local !== id && !(this.evAtivos || []).some((ev) => ev.id === id && this.t < ev.fim)) return this.msg(j.pid, 'Esse evento já acabou.');
       if (j.local !== id && this.podeRenovar(id)) this.renova(id);
       const L = this.local(id); if (!L) return this.msg(j.pid, 'Local indisponível.');
       j.energia -= custo; j.craft = null; j.abrindo = null; j.levantando = null; j.preso = 0;
@@ -2777,7 +2797,7 @@
         craft: j.craft ? { r: j.craft.r, resta: Math.max(0, j.craft.fim - this.t) } : null,
         dupla: this.emDupla(j) ? 1 : 0, horda: this.horda ? this.horda.vivos : 0, preso: j.preso > 0 ? 1 : 0, gas: L.def.gas ? (j.equip.cabeca && B.itens[j.equip.cabeca.i].gas ? 1 : -1) : 0,
         chefe, objetivos: this.objetivosDe(j), protecao: Math.round(this.protecao(j)),
-        parceiro: o ? { pid: o.pid, nome: o.nome, local: o.local, x: o.x, y: o.y, vida: Math.ceil(o.vida), vidaMax: this.vidaMax(o), con: o.conectado ? 1 : 0, caido: o.caido > 0 ? Math.ceil(o.caido) : 0 } : null,
+        parceiro: o ? { pid: o.pid, nome: o.nome, local: o.local, x: o.x, y: o.y, vida: Math.ceil(o.vida), vidaMax: this.vidaMax(o), con: o.conectado ? 1 : 0, sessao: o.naSessao ? 1 : 0, caido: o.caido > 0 ? Math.ceil(o.caido) : 0 } : null,
       };
     }
     inv(pid) { const j = this.jogadores[pid]; return j ? { v: j.versaoInv, mochila: j.mochila, equip: j.equip, reqs: this.reqs(j), cap: this.capacidade(j) } : null; }
@@ -2786,7 +2806,8 @@
       const estr = {}; for (const e of this.locais.sitio.ents.values()) if (e.k === 'C') estr[e.t] = (estr[e.t] || 0) + 1;
       const torreSemMun = [...this.locais.sitio.ents.values()].some((e) => e.k === 'C' && e.semMun);
       const nn = B.numeroNoite(this.t), ph = Math.max(B.horda.primeiraNoite || 1, nn + B.horda.cadaNoites - (nn % B.horda.cadaNoites));
-      return { v: this.versaoPub, liberadas: [...this.liberadas], baus, estr, noite: nn, proximaHorda: ph - nn, torreSemMun, maxArrasada: this.estat.maxArrasada || 0, renovados: Object.keys(this.renov).filter((id) => this.podeRenovar(id)) };
+      return { v: this.versaoPub, liberadas: [...this.liberadas], baus, estr, noite: nn, proximaHorda: ph - nn, torreSemMun, maxArrasada: this.estat.maxArrasada || 0, renovados: Object.keys(this.renov).filter((id) => this.podeRenovar(id)),
+        eventos: (this.evAtivos || []).filter((ev) => !ev.fim || this.t < ev.fim).map((ev) => ({ id: ev.id, tipo: ev.tipo, nome: B.local(ev.id).nome, perto: ev.perto, fim: Math.round(ev.fim), mapa: B.local(ev.id).mapa, perigo: B.local(ev.id).perigo, energia: B.local(ev.id).energia })) };
     }
     // terreno estático (vai uma vez por troca de local): formas, paredes, props e a grade (para a névoa de visão)
     terreno(id) {
@@ -2822,17 +2843,18 @@
         locais[id] = s;
       }
       return { v: B.versao, jogo: 'dois-farois', salvoEm: Date.now(), semente: this.semente, t: this.t, liberadas: [...this.liberadas],
-        jogadores: jog, locais, idSeq: this.idSeq, estat: this.estat, ultimaHorda: this.horda ? this.ultimaHorda - 1 : this.ultimaHorda, chefesVolta: this.chefesVolta, renov: this.renov, marcos: this.marcos }; // horda em andamento recomeça na mesma noite
+        jogadores: jog, locais, idSeq: this.idSeq, estat: this.estat, ultimaHorda: this.horda ? this.ultimaHorda - 1 : this.ultimaHorda, chefesVolta: this.chefesVolta, renov: this.renov, evAtivos: this.evAtivos, eventoSeq: this.eventoSeq, proxEvento: this.proxEvento, marcos: this.marcos, ident: this.ident }; // horda em andamento recomeça na mesma noite
     }
     static carrega(o, opc) {
       if (!o || o.jogo !== 'dois-farois') throw new Error('Este arquivo não é um mundo de Dois Faróis.');
       if (o.v !== B.versao) throw new Error('Este salvamento é de uma versão antiga do jogo.');
       const M = new Mundo(Object.assign({ semente: o.semente }, opc || {}));
-      Object.assign(M, { t: o.t || 0, idSeq: Math.max(o.idSeq || 0, 900000000), ultimaHorda: o.ultimaHorda || 0, chefesVolta: o.chefesVolta || {}, marcos: o.marcos || {}, renov: o.renov || {} });
+      Object.assign(M, { t: o.t || 0, idSeq: Math.max(o.idSeq || 0, 900000000), ultimaHorda: o.ultimaHorda || 0, chefesVolta: o.chefesVolta || {}, marcos: o.marcos || {}, renov: o.renov || {}, evAtivos: o.evAtivos || [], eventoSeq: o.eventoSeq || 0, proxEvento: o.proxEvento == null ? null : o.proxEvento });
+      if (o.ident && o.ident.id) M.ident = { id: o.ident.id, ger: o.ident.ger || 0, hist: (o.ident.hist || []).slice(-300), ht: Object.assign({}, o.ident.ht || {}), aparelhos: Object.assign({}, o.ident.aparelhos || {}) };
       M.estat = Object.assign(M.estat, o.estat || {});
       for (const r of o.liberadas || []) M.liberadas.add(r);
       for (const id in o.locais) M.local(id);
-      for (const pid in o.jogadores) { M.jogadores[pid] = Object.assign({}, o.jogadores[pid], { pid: +pid }); if (!M.local(M.jogadores[pid].local)) M.jogadores[pid].local = 'sitio'; M.adicionaJogador(+pid); M.jogadores[pid].conectado = false; }
+      for (const pid in o.jogadores) { M.jogadores[pid] = Object.assign({}, o.jogadores[pid], { pid: +pid }); if (!M.local(M.jogadores[pid].local)) M.jogadores[pid].local = 'sitio'; M.adicionaJogador(+pid); M.jogadores[pid].conectado = false; M.jogadores[pid].naSessao = false; }
       for (const id in o.locais) {
         const L = M.locais[id], s = o.locais[id]; if (!L) continue;
         for (const k in s.nos) { const e = L.ents.get(+k); if (e) [e.carga, e.vazioAte, e.acum] = s.nos[k]; }
@@ -2856,7 +2878,7 @@
   Mundo.GERADORES = GERADORES;
 
   const API = { Mundo, Item, Inv, SLOTS, ARMADURA, G, BLOQ_VISAO, BLOQ_TIRO, BLOQ_MOVE, distBorda, dentroPoligono, raioGrade, RES };
-  if (ehNode) { module.exports = API; require('./cidades.js'); require('./chefes.js'); }
+  if (ehNode) { module.exports = API; require('./cidades.js'); require('./chefes.js'); require('./eventos.js'); }
   else { raiz.DF = raiz.DF || {}; Object.assign(raiz.DF, API); }
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -8742,6 +8764,160 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* js/compartilha.js */
+// Dois Faróis — mundo compartilhado entre os dois aparelhos (sem servidor).
+// Cada mundo tem um id, uma geração (conta os salvamentos) e as marcas dos últimos salvamentos. Ao conectar, os dois
+// comparam: quem tem a marca mais nova que descende da do outro leva o progresso (o cliente manda o mundo dele ao host,
+// ou o host manda uma cópia ao cliente). Se os dois jogaram separados desde a última vez, é conflito e o host escolhe.
+// Cada aparelho tem um id próprio; o mundo guarda qual aparelho é dono de qual personagem e, ao carregar, troca os dois
+// de lugar para quem hospeda ser sempre o jogador 1. Reserva: arquivo .dfmundo pelo compartilhar do iOS.
+(function (raiz) {
+  'use strict';
+  const DF = raiz.DF, U = DF.U;
+  const PARTE = 16000; // caracteres por pedaço na rede
+
+  // ---------- bytes <-> base64 ----------
+  function b64(buf) {
+    const u = new Uint8Array(buf); let s = '';
+    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function deB64(t) { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  const temGzip = () => typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+  async function gzip(txt) { return new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); }
+  async function gunzip(bytes) { return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+
+  // tempo de mundo de cada marca (para medir quanto cada lado avançou desde a última marca comum)
+  const tempos = (I, hist) => { const o = {}, T = I.ht || {}; for (const m of hist.slice(-200)) if (T[m] != null) o[m] = T[m]; return o; };
+  const C = {
+    PARTE,
+    DESPREZIVEL: 120, // segundos de mundo que não contam como "jogou separado"
+    // id deste aparelho (fica no aparelho, nunca muda)
+    aparelho() {
+      let a = U.ls.get('df-aparelho');
+      if (!a) { a = 'a' + U.token().slice(0, 12); U.ls.set('df-aparelho', a); }
+      return a;
+    },
+    // objeto -> texto compacto ("g:" gzip em base64, "j:" JSON puro quando não há CompressionStream)
+    async comprime(obj) {
+      const txt = typeof obj === 'string' ? obj : JSON.stringify(obj);
+      if (!temGzip()) return 'j:' + txt;
+      try { return 'g:' + b64(await gzip(txt)); } catch (e) { return 'j:' + txt; }
+    },
+    async descomprime(s) {
+      if (s.startsWith('j:')) return JSON.parse(s.slice(2));
+      if (s.startsWith('g:')) return JSON.parse(await gunzip(deB64(s.slice(2))));
+      return JSON.parse(s);
+    },
+    partes(txt) { const out = []; for (let i = 0; i < txt.length; i += PARTE) out.push(txt.slice(i, i + PARTE)); return out.length ? out : ['']; },
+
+    // resumo para comparar (do salvamento serializado ou do mundo vivo)
+    info(o) {
+      if (!o || o.jogo !== 'dois-farois') return null;
+      const I = o.ident || {}, hist = I.hist || [];
+      return { id: I.id || null, ger: I.ger || 0, marca: hist.length ? hist[hist.length - 1] : null, hist: hist.slice(-200), ht: tempos(I, hist), salvoEm: o.salvoEm || 0, t: o.t || 0, v: o.v,
+        jog: Object.values(o.jogadores || {}).map((j) => ({ pid: j.pid, nome: j.nome, nivel: j.nivel })), aparelhos: Object.assign({}, I.aparelhos || {}) };
+    },
+    infoMundo(M, salvoEm) {
+      const I = M.ident, hist = I.hist;
+      return { id: I.id, ger: I.ger, marca: hist.length ? hist[hist.length - 1] : null, hist: hist.slice(-200), ht: tempos(I, hist), salvoEm: salvoEm || Date.now(), t: M.t, v: DF.B.versao,
+        jog: Object.values(M.jogadores).map((j) => ({ pid: j.pid, nome: j.nome, nivel: j.nivel })), aparelhos: Object.assign({}, I.aparelhos) };
+    },
+    // 'outro' (mundos diferentes ou sem cópia), 'igual', 'a' (a é mais novo), 'b' (b é mais novo) ou 'conflito'
+    compara(a, b) {
+      if (!a || !b || !a.id || !b.id || a.id !== b.id) return 'outro';
+      if (a.marca === b.marca) return 'igual';
+      if (!a.marca) return 'b';
+      if (!b.marca) return 'a';
+      if ((b.hist || []).includes(a.marca)) return 'b'; // b continuou de onde a parou
+      if ((a.hist || []).includes(b.marca)) return 'a';
+      // divergiram: a partir da última marca comum, quem avançou só uns instantes (o salvamento ao fechar o app, que não
+      // chegou ao outro aparelho) não conta como progresso
+      const nb = new Set(b.hist || []); let base = null;
+      for (let i = (a.hist || []).length - 1; i >= 0; i--) if (nb.has(a.hist[i])) { base = a.hist[i]; break; }
+      if (base && a.ht && b.ht && a.ht[base] != null && b.ht[base] != null) {
+        const da = a.t - a.ht[base], db = b.t - b.ht[base];
+        if (da <= C.DESPREZIVEL && db > C.DESPREZIVEL) return 'b';
+        if (db <= C.DESPREZIVEL && da > C.DESPREZIVEL) return 'a';
+      }
+      return 'conflito';
+    },
+    // troca os personagens 1 e 2 num salvamento (mochila, nível, posição, baús já abertos, sacolas e itens no chão)
+    trocaJogadores(o) {
+      const sw = (v) => (v === 1 ? 2 : v === 2 ? 1 : v);
+      const swK = (m) => { if (!m) return m; const a = m['1'], b = m['2']; delete m['1']; delete m['2']; if (b !== undefined) m['1'] = b; if (a !== undefined) m['2'] = a; return m; };
+      const J = o.jogadores || {};
+      swK(J); for (const k in J) J[k].pid = +k;
+      swK(o.marcos);
+      for (const id in o.locais || {}) {
+        const s = o.locais[id];
+        for (const b in s.baus || {}) swK(s.baus[b]);
+        for (const c of s.chao || []) c[3] = sw(c[3]);
+        for (const c of s.sacolas || []) c[2] = sw(c[2]);
+        for (const c of s.chefeBaus || []) swK(c[3]);
+        if (s.horda) swK(s.horda[2]);
+      }
+      const A = (o.ident && o.ident.aparelhos) || {};
+      for (const k in A) A[k] = sw(A[k]);
+      return o;
+    },
+    // quem carrega o mundo é o jogador 1: se este aparelho é dono do personagem 2, os dois trocam de lugar
+    ajustaDono(o, ap) {
+      ap = ap || C.aparelho();
+      const I = o.ident = o.ident || { id: 'm' + U.token().slice(0, 10), ger: 0, hist: [], aparelhos: {} };
+      const A = I.aparelhos = I.aparelhos || {};
+      let p = A[ap];
+      if (p == null) {
+        const dono1 = Object.keys(A).find((k) => A[k] === 1), dono2 = Object.keys(A).find((k) => A[k] === 2);
+        if (!dono1) p = 1;                                                   // mundo antigo ou sem dono: fica com o 1
+        else if (!dono2 && o.jogadores && o.jogadores['2']) p = 2;          // o 2 não tem aparelho ainda: é este
+        else { for (const k in A) if (A[k] === 1) delete A[k]; p = 1; }     // arquivo de outro aparelho: assume o 1
+        A[ap] = p;
+      }
+      if (p === 2) C.trocaJogadores(o);
+      return o;
+    },
+    resumo(inf) {
+      if (!inf) return 'sem mundo';
+      const d = inf.salvoEm ? new Date(inf.salvoEm) : null;
+      const data = d ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '?';
+      const niv = (inf.jog || []).map((j) => `${j.nome || 'Jogador ' + j.pid} nível ${j.nivel}`).join(', ');
+      return `${U.formataTempo(inf.t)} de mundo · ${niv} · salvo em ${data}`;
+    },
+
+    // ---------- arquivo .dfmundo (AirDrop, WhatsApp...) ----------
+    async enviaArquivo(o) {
+      const d = new Date(), nome = `dois-farois-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.dfmundo`;
+      const txt = JSON.stringify(o);
+      let blob;
+      try { blob = temGzip() ? new Blob([await gzip(txt)], { type: 'application/octet-stream' }) : new Blob([txt], { type: 'application/json' }); } catch (e) { blob = new Blob([txt], { type: 'application/json' }); }
+      let f = null; try { f = new File([blob], nome, { type: 'application/octet-stream' }); } catch (e) { /* File indisponível */ }
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+        try { await navigator.share({ files: [f], title: 'Mundo de Dois Faróis' }); return 'compartilhado'; }
+        catch (e) { if (e && e.name === 'AbortError') return 'cancelado'; }
+      }
+      const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+      return nome;
+    },
+    // lê .dfmundo (gzip) ou .json; sem filtro de tipo (o iOS apaga extensões que não conhece)
+    async leArquivo(f) {
+      const u = new Uint8Array(await f.arrayBuffer());
+      if (u[0] === 0x1f && u[1] === 0x8b) { if (!temGzip()) throw new Error('Este navegador não abre arquivos comprimidos.'); return JSON.parse(await gunzip(u)); }
+      return JSON.parse(new TextDecoder().decode(u));
+    },
+    abreArquivo() {
+      return new Promise((ok, falha) => {
+        const i = document.createElement('input'); i.type = 'file';
+        i.onchange = () => { const f = i.files[0]; if (!f) return falha(new Error('Nenhum arquivo.')); C.leArquivo(f).then(ok).catch(falha); };
+        i.click();
+      });
+    },
+  };
+  DF.Compartilha = C;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* js/rede.js */
 // Sessão de rede: o host tem autoridade total e roda a simulação; o cliente manda comandos
 // e desenha o que recebe, suavizando entre um estado e outro.
@@ -8787,24 +8963,39 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     envia(canal, obj) { canal.enviar(JSON.stringify(obj)); }
     recebe(canal, txt) {
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
+      if (m.k === 'ola') return this.ola(canal, m);
+      // mundo compartilhado: pedaços do mundo do cliente chegando antes do "bem-vindo" (js/jogo.js decide)
+      if (m.k === 'mundo_parte' || m.k === 'sinc') { if (this.aoSinc) try { this.aoSinc(canal, m); } catch (e) { DF.U.erro && DF.U.erro(e, 'host.sinc'); } return; }
+      this.recebeJogo(canal, m);
+    }
+    ola(canal, m) {
       const M = this.mundo;
-      if (m.k === 'ola') {
+      {
         if (m.v !== VERSAO) return this.envia(canal, { k: 'cheio', txt: 'Versões diferentes do jogo. Recarregue as duas telas.' });
-        // o MESMO parceiro voltando (mesmo token) sempre assume a vaga: o canal antigo pode nunca avisar que fechou (WebRTC)
-        const mesmo = m.token && M.jogadores[2] && M.jogadores[2].token === m.token;
+        // o MESMO parceiro voltando (mesmo token ou mesmo aparelho) sempre assume a vaga: o canal antigo pode nunca avisar que fechou (WebRTC)
+        const mesmo = (m.token && M.jogadores[2] && M.jogadores[2].token === m.token) || (m.aparelho && M.ident && M.ident.aparelhos[m.aparelho] === 2);
         if (!mesmo && this.cli && this.cli.canal !== canal && this.cli.canal.aberto && agora() - this.cli.visto < QUEDA_HOST) {
           return this.envia(canal, { k: 'cheio', txt: 'A sala já tem dois jogadores.' });
         }
+        // antes de entrar: os dois comparam as cópias do mundo (pode trocar o mundo do host pelo do cliente)
+        if (this.sincroniza && canal._sinc !== 'ok') {
+          if (canal._sinc === 'pendente') return;
+          canal._sinc = 'pendente';
+          return this.sincroniza(canal, m, () => { canal._sinc = 'ok'; if (canal.aberto !== false) this.ola(canal, m); });
+        }
+        if (m.aparelho && M.ident) { for (const k in M.ident.aparelhos) if (M.ident.aparelhos[k] === 2 && k !== m.aparelho) delete M.ident.aparelhos[k]; M.ident.aparelhos[m.aparelho] = 2; }
         if (this.cli && this.cli.canal !== canal) { const velho = this.cli.canal; DF.U.diag('host', `retomada: canal ${velho.id} -> ${canal.id}`); velho.onmensagem = null; velho.onfechar = null; try { velho.fechar(); } catch (e) { /* */ } } // fechar o velho não é queda
         const token = m.token || DF.U.token(); // mesmo token = volta exatamente onde estava
-        M.adicionaJogador(2, m.nome || 'Irmão', token);
+        M.adicionaJogador(2, m.nome || (M.jogadores[2] ? undefined : 'Irmão'), token);
         const j = M.jogadores[2];
         this.cli = { canal, pid: 2, ultimo: new Map(), envios: 0, visto: agora(), vInv: -1, vPub: -1, local: j.local };
         this.envia(canal, { k: 'bemvindo', pid: 2, token: j.token, terreno: M.terreno(j.local), tm: M.t, retomou: !!m.retomar });
         M.msg(1, m.retomar ? `${j.nome} voltou.` : `${j.nome} entrou no mundo.`);
-        this.aoMudar('conectou');
-        return;
+        this.aoMudar('conectou', canal);
       }
+    }
+    recebeJogo(canal, m) {
+      const M = this.mundo;
       if (!this.cli || this.cli.canal !== canal) return;
       this.cli.visto = agora();
       try { // uma mensagem ruim nunca derruba o host
@@ -8855,7 +9046,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.snaps = []; this.mapa = new Map(); this.offset = null;
       this.estado = 'desligado'; this.pid = 0; this.token = DF.U.ls.get('df-token-cliente') || null;
       this.ultimoMsg = 0; this.seq = 0; this.rtt = 0; this.pausado = false;
-      this.nome = DF.U.ls.get('df-nome') || 'Irmão';
+      this.nome = DF.U.ls.get('df-nome') || null;
+      this.mundoInfo = null; // resumo da cópia do mundo guardada neste aparelho (js/compartilha.js)
+      this.aparelho = DF.Compartilha ? DF.Compartilha.aparelho() : null;
+      this.copias = {};      // pedaços de cópias do mundo vindas do host
     }
     set estado(v) { if (v !== this._estado) DF.U.diag('cliente', `${this._estado || '-'} -> ${v}`); this._estado = v; }
     get estado() { return this._estado; }
@@ -8868,7 +9062,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       canal.onmensagem = (t) => { if (this.canal === canal) this.recebe(t); };
       canal.onfechar = () => { if (this.canal === canal) this.queda(); };
       this.ultimoMsg = agora();
-      this.envia({ k: 'ola', nome: this.nome, v: VERSAO, token: this.token, retomar: retomar ? 1 : 0 });
+      this.envia({ k: 'ola', nome: this.nome, v: VERSAO, token: this.token, retomar: retomar ? 1 : 0, aparelho: this.aparelho, mundo: this.mundoInfo });
       if (!this._intervalo) this._intervalo = setInterval(() => this.vigia(), 500);
       return canal;
     }
@@ -8898,6 +9092,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         case 'pub': if (this.o.pub) this.o.pub(m.pub); break;
         case 'pong': this.rtt = agora() - m.t; break;
         case 'pausa': this.pausado = !!m.sim; if (this.o.pausa) this.o.pausa(this.pausado); break;
+        case 'sinc': if (this.o.sinc) this.o.sinc(m); break;
+        case 'copia': { // cópia do mundo do host, em pedaços
+          const c = this.copias[m.s] || (this.copias[m.s] = { n: m.n, p: [], tem: 0, marca: m.marca });
+          if (c.p[m.i] == null) { c.p[m.i] = m.d; c.tem++; }
+          if (c.tem === c.n) { delete this.copias[m.s]; for (const k in this.copias) if (+k < m.s) delete this.copias[k]; if (this.o.copia) this.o.copia(c.p.join(''), c.marca); }
+          break;
+        }
       }
     }
     estadoRecebido(m) {
@@ -8990,7 +9191,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 (function (raiz) {
   'use strict';
   const DF = raiz.DF;
-  const BANCO = 'dois-farois', LOJA = 'mundos', CHAVE = 'atual', LS = 'df-mundo';
+  const P = DF.U && DF.U.perfil ? DF.U.perfil + ':' : '';
+  const BANCO = 'dois-farois', LOJA = 'mundos', CHAVE = P + 'atual', RESERVA = P + 'reserva', LS = P + 'df-mundo';
   let dbp = null;
   function abre() {
     if (dbp) return dbp;
@@ -9024,6 +9226,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       try { const txt = localStorage.getItem(LS); if (txt) return JSON.parse(txt); } catch (e) { /* */ }
       return null;
     },
+    // guarda o mundo atual numa reserva antes de trocar por outro (cópia de outro mundo ou versão que divergiu)
+    async reserva() {
+      try { const txt = await op('readonly', (st) => st.get(CHAVE)); if (txt) await op('readwrite', (st) => st.put(txt, RESERVA)); return !!txt; } catch (e) { return false; }
+    },
+    async carregaReserva() { try { const txt = await op('readonly', (st) => st.get(RESERVA)); return txt ? JSON.parse(txt) : null; } catch (e) { return null; } },
     async apaga() { try { await op('readwrite', (st) => st.delete(CHAVE)); } catch (e) { /* */ } try { localStorage.removeItem(LS); } catch (e) { /* */ } },
     // arquivo de cópia para baixar
     exporta(obj) {
@@ -9218,7 +9425,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         el('button', { class: 'bt2' + (info && info.salvo ? '' : ' pri'), onclick: () => { if (info && info.salvo) this.confirma('Começar um mundo novo? O salvo será substituído quando o novo for salvo.', () => J.criarSala(null), 'Mundo novo'); else J.criarSala(null); } }, ['Novo mundo']),
         el('button', { class: 'bt2', onclick: () => this.entrar() }, ['Entrar na sala']),
       ]));
-      filhos.push(el('div', { class: 'fila' }, [el('button', { class: 'bt2', onclick: () => J.importar() }, ['Importar arquivo']), el('button', { class: 'bt2', onclick: () => this.colaTexto((t) => J.importarTexto(t)) }, ['Colar mundo'])]));
+      if (info && info.salvo) filhos.push(el('p', { class: 'resumoMundo', text: DF.Compartilha.resumo(DF.Compartilha.info(info.salvo)) }));
+      filhos.push(el('div', { class: 'fila' }, [
+        info && info.salvo ? el('button', { class: 'bt2', onclick: () => J.enviarMundo() }, ['Enviar mundo']) : null,
+        el('button', { class: 'bt2', onclick: () => J.importar() }, ['Abrir mundo']), el('button', { class: 'bt2', onclick: () => this.colaTexto((t) => J.importarTexto(t)) }, ['Colar mundo'])]));
       filhos.push(this.botaoTelaCheia());
       if (q.has('dev')) filhos.push(el('a', { class: 'link', href: '?transporte=local&papel=host' }, ['Testar em duas abas (host)']), el('a', { class: 'link', href: '?transporte=local&papel=cliente' }, ['Testar em duas abas (entrar)']));
       this.tela = el('div', { class: 'tela' }, [el('div', { class: 'cartao' }, filhos)]);
@@ -9380,7 +9590,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       // marcadores dos joysticks (só aparecem no modo de edição do HUD; a entrada usa a posição e o tamanho)
       const joyM = el('div', { id: 'joyMov', class: 'joyZona' }, [el('span', { text: 'Mover' })]), joyA = el('div', { id: 'joyMir', class: 'joyZona' }, [el('span', { text: 'Mirar' })]);
       R.append(joyM, joyA, h.barras, h.xpHud, h.objetivos, h.parceiro, h.pausa, h.acao, h.recarga, h.troca, h.arremesso, h.fileira, h.municao, h.pilha, h.caido);
-      if (DF.HudLayout) requestAnimationFrame(() => DF.HudLayout.aplica());
+      if (DF.HudLayout) requestAnimationFrame(() => { DF.HudLayout.aplica(); if (DF.HudLayoutObserva) DF.HudLayoutObserva(); });
       this._ic = {};
       this.dica('inicio');
     }
@@ -9413,8 +9623,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.parceiro.classList.toggle('oculto', !p);
       if (p) {
         h.parceiro.querySelector('.ret').style.background = V.jogadores[p.pid];
-        h.parceiro.querySelector('.nome').textContent = p.nome;
-        h.parceiro.querySelector('.onde').textContent = !p.con ? 'desconectado' : p.caido ? 'caído!' : p.local !== eu.local ? (B.local(p.local) ? B.local(p.local).nome : '') : 'aqui';
+        // solo ou parceiro que não entrou nesta sessão: discreto, sem barra de vida
+        const fora = !p.con && !p.sessao;
+        h.parceiro.classList.toggle('fora', fora);
+        h.parceiro.querySelector('.nome').textContent = fora ? `${p.nome} — fora do jogo` : p.nome;
+        h.parceiro.querySelector('.onde').textContent = fora ? 'dormindo na base' : !p.con ? 'desconectado' : p.caido ? 'caído!' : p.local !== eu.local ? (B.local(p.local) ? B.local(p.local).nome : '') : 'aqui';
         h.parceiro.querySelector('.trilho div').style.width = (100 * p.vida / p.vidaMax) + '%';
       }
       // botão de ação: ícone e rótulo pelo contexto (atacar mostra a arma de corpo a corpo atual)
@@ -9708,10 +9921,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       });
       if (J.papel === 'host') {
         B2('Salvar agora', async () => { const r = await J.salvar(); this.toast(r ? 'Mundo salvo.' : 'Não deu para salvar aqui; exporte uma cópia.'); });
-        B2('Exportar cópia (arquivo)', () => { try { this.toast('Cópia gerada: ' + J.exportar()); } catch (e) { this.toast('Baixar arquivo não é permitido aqui.'); } });
+        B2('Enviar mundo (AirDrop, WhatsApp…)', () => J.enviarMundo());
         B2('Copiar mundo como texto', () => { this.fecha(); this.copiaTexto(JSON.stringify(J.mundo.serializa())); });
         B2('Convite manual para o parceiro', () => { this.fecha(); J.abrirSala(); });
       }
+      if (J.papel !== 'host') B2('Enviar minha cópia do mundo', () => J.enviarMundo());
       B2(`Números de dano: ${J.opc.numeros ? 'ligados' : 'desligados'}`, () => { J.opc.numeros = !J.opc.numeros; J.cena.opc.numeros = J.opc.numeros; DF.U.ls.set('df-numeros', J.opc.numeros ? '1' : '0'); this.abrePausa(); });
       B2('Sair para o início', () => { this.fecha(); this.confirma(J.papel === 'host' ? 'Salvar e sair para o início?' : 'Sair do mundo do host?', () => J.sair(), 'Sair'); });
     }
@@ -9876,8 +10090,41 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       else e.style.transform = c.s && c.s !== 1 ? `scale(${c.s})` : '';
       e.style.opacity = c.o != null ? c.o : '';
     }
+    empilha(cfg);
     // joysticks: zonas e tamanho para a entrada
     const J = DF.jogo; if (J && J.entrada) J.entrada.zonas = zonas(cfg);
+  }
+  // coluna da esquerda no layout padrão: status, experiência e objetivos um embaixo do outro, nunca por cima
+  // (o painel de status cresce com "1 ponto para usar" e com nomes longos de local; a coluna acompanha)
+  const COLUNA = ['barras', 'xpHud', 'objetivos'];
+  function empilha(cfg) {
+    cfg = cfg || le();
+    let baixo = null;
+    for (const id of COLUNA) {
+      const e = document.getElementById(id); if (!e) continue;
+      const c = cfg[id];
+      if (c && (c.x != null || c.oculto)) { if (c.oculto) continue; baixo = null; continue; } // posicionado à mão: a coluna recomeça
+      if (baixo != null && id !== 'barras') e.style.top = baixo + 'px'; else if (id !== 'barras') e.style.top = '';
+      const r = e.getBoundingClientRect(); if (r.height > 0) baixo = Math.round(r.bottom + 5);
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => empilha());
+    const liga = () => { const b = document.getElementById('barras'), x = document.getElementById('xpHud'); if (b) ro.observe(b); if (x) ro.observe(x); };
+    DF.HudLayoutObserva = liga;
+  }
+  // retângulos que se sobrepõem (com folga de 4 px); joysticks são zonas grandes e ficam de fora
+  const ZONAS = new Set(['joyMov', 'joyMir']);
+  const cruza = (a, b, f = 4) => a.left < b.right + f && b.left < a.right + f && a.top < b.bottom + f && b.top < a.bottom + f;
+  function sobrepostos(id) {
+    const e = document.getElementById(id); if (!e || ZONAS.has(id)) return [];
+    const r = e.getBoundingClientRect(), out = [];
+    for (const [o] of ITENS) {
+      if (o === id || ZONAS.has(o)) continue;
+      const x = document.getElementById(o); if (!x || x.classList.contains('hudEscondido') || x.classList.contains('oculto') || getComputedStyle(x).display === 'none') continue;
+      const q = x.getBoundingClientRect(); if (q.width && q.height && cruza(r, q)) out.push(x);
+    }
+    return out;
   }
   function zonas(cfg) {
     const z = {};
@@ -9958,16 +10205,33 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const c = cfg[arr.id]; c.x = arr.x0 + (ev.clientX - arr.px) / innerWidth; c.y = arr.y0 + (ev.clientY - arr.py) / innerHeight;
       aplica(cfg); marca();
     });
-    const solta = (ev) => { if (!arr || ev.pointerId !== arr.pid) return; limita(arr.id); aplica(cfg); marca(); arr = null; };
+    // soltou em cima de outro controle: empurra para o lado livre mais perto; se não couber, avisa
+    const afasta = (id) => {
+      for (let n = 0; n < 24; n++) {
+        const os = sobrepostos(id); if (!os.length) return true;
+        const e = document.getElementById(id), r = e.getBoundingClientRect(), q = os[0].getBoundingClientRect(), c = cfg[id];
+        const op = [[q.right + 6 - r.left, 0], [q.left - 6 - r.right, 0], [0, q.bottom + 6 - r.top], [0, q.top - 6 - r.bottom]];
+        const S = seguro(); let melhor = null, md = 1e9;
+        for (const [dx, dy] of op) {
+          if (r.left + dx < S.l || r.right + dx > S.r || r.top + dy < S.t || r.bottom + dy > S.b) continue;
+          const d = Math.abs(dx) + Math.abs(dy); if (d < md) { md = d; melhor = [dx, dy]; }
+        }
+        if (!melhor) break;
+        c.x += melhor[0] / innerWidth; c.y += melhor[1] / innerHeight; aplica(cfg);
+      }
+      return !sobrepostos(id).length;
+    };
+    const solta = (ev) => { if (!arr || ev.pointerId !== arr.pid) return; limita(arr.id); aplica(cfg); if (!afasta(arr.id)) ui.toast('Esse controle está por cima de outro: mude o lugar ou o tamanho.'); marca(); arr = null; };
     camada.addEventListener('pointerup', solta); camada.addEventListener('pointercancel', solta);
     painel.addEventListener('input', (ev) => {
       if (!sel) return; const k = ev.target.dataset.k; if (!k) return;
       const c = fixa(sel);
       if (k === 'oculto') c.oculto = ev.target.checked; else c[k] = +ev.target.value / 100;
-      aplica(cfg); limita(sel); aplica(cfg); marca();
+      aplica(cfg); limita(sel); aplica(cfg); if (k === 's' && !afasta(sel)) ui.toast('Grande demais aqui: está por cima de outro controle.'); marca();
     });
     const fim = (salvar) => {
-      if (salvar) grava(cfg);
+      if (salvar) { const ruins = ITENS.map(([id]) => id).filter((id) => cfg[id] && cfg[id].x != null && sobrepostos(id).length); if (ruins.length) { ui.toast(`Ainda há controles sobrepostos: ${ruins.map((id) => ROT[id].r).join(', ')}.`); for (const e of lista()) e.classList.toggle('hudSobre', ruins.includes(e.id)); return; } grava(cfg); }
+      for (const e of lista()) e.classList.remove('hudSobre');
       aplica(salvar ? cfg : original);
       for (const e of lista()) e.classList.remove('hudSel');
       camada.remove(); document.body.classList.remove('editandoHud');
@@ -9984,7 +10248,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     return { cfg, camada };
   }
   addEventListener('resize', () => setTimeout(() => { if (document.getElementById('b-acao')) aplica(); }, 150));
-  DF.HudLayout = { ITENS, aplica, edita, le, CHAVE };
+  DF.HudLayout = { ITENS, aplica, edita, le, CHAVE, empilha, sobrepostos };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -10061,13 +10325,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const hash = new URLSearchParams(location.hash.slice(1));
       if (hash.get('o')) return this.ui.entrar(null, hash.get('o'));
       if (hash.get('sala')) { this.ui.entrar(hash.get('sala').toUpperCase()); return this.entrarSala(hash.get('sala').toUpperCase()); }
-      if (q.get('papel') === 'host') return this.criarSala(null, q.get('sala'));
+      if (q.get('papel') === 'host') { if (q.has('continuar')) return DF.Salvar.carrega().then((s) => this.criarSala(s, q.get('sala'))); return this.criarSala(null, q.get('sala')); }
       if (q.get('papel') === 'cliente') { this.ui.entrar(q.get('sala') || ''); if (q.get('sala')) this.entrarSala(q.get('sala')); return; }
       this.voltarInicio();
     },
     async voltarInicio() {
       const salvo = await DF.Salvar.carrega();
       let info = null;
+      this._minhaInfo = DF.Compartilha.info(salvo);
       if (salvo && salvo.v === B.versao) info = { salvo, resumo: `${U.formataTempo(salvo.t)} de mundo` };
       this.ui.inicio(info);
     },
@@ -10083,13 +10348,22 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // ======================================================================
     criarSala(salvo, codigoFixo) {
       this.papel = 'host'; this.pid = 1;
-      try { this.mundo = salvo ? DF.Mundo.carrega(salvo) : new DF.Mundo({ semente: +q.get('semente') || undefined }); }
+      const C = DF.Compartilha;
+      try { if (salvo) C.ajustaDono(salvo); this.mundo = salvo ? DF.Mundo.carrega(salvo) : new DF.Mundo({ semente: +q.get('semente') || undefined }); } // este aparelho joga com o próprio personagem
       catch (e) { this.ui.aviso(e.message); return this.voltarInicio(); }
-      this.mundo.adicionaJogador(1, DF.U.ls.get('df-nome') || 'Irmã'); // o cliente vê este nome (não "Você")
-      this.host = new DF.Rede.Host(this.mundo, (ev) => {
+      this.mundo.adicionaJogador(1, DF.U.ls.get('df-nome') || (this.mundo.jogadores[1] ? undefined : 'Irmã')); // o cliente vê este nome (não "Você"); sem nome no aparelho, o personagem mantém o dele
+      this.mundo.ident.aparelhos[C.aparelho()] = 1;
+      this.dormeParceiro(this.mundo);
+      this.tCarga = this.mundo.t; this._tMarca = this.mundo.t; this.marcasSessao = 0; this.salvoEm = salvo ? salvo.salvoEm : 0;
+      this.host = new DF.Rede.Host(this.mundo, (ev, canal) => {
         this.ui.atualizaSala();
-        if (ev === 'conectou') { if (this.ui.salaEl) this.ui.salaEstado('Parceiro conectado!', 'ok'); }
+        if (ev === 'conectou') {
+          if (this.ui.salaEl) this.ui.salaEstado('Parceiro conectado!', 'ok');
+          if (canal && canal._copiar) { canal._copiar = false; this._copiaPendente = true; this.salvar(); } // o cliente guarda a versão mais nova
+        }
       });
+      this.host.sincroniza = (canal, m, segue) => this.sincroniza(canal, m, segue);
+      this.host.aoSinc = (canal, m) => this.aoSinc(canal, m);
       this.codigo = (codigoFixo || (salvo && DF.U.ls.get('df-sala')) || U.codigoSala()).toUpperCase(); DF.U.ls.set('df-sala', this.codigo);
       this.carregaLocal(this.mundo.jogadores[1].local);
       this.eu = this.mundo.eu(1); this.inv = this.mundo.inv(1); this.pub = this.mundo.pub();
@@ -10145,6 +10419,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const fabrica = forca === 'local' ? () => new T.Local(codigo).conectar() : (() => { const p = new T.Peer(codigo); return () => p.conectar(5000); })();
       this.ui.entrarEstado('Procurando a sala…');
       this.criaCliente(fabrica);
+      try { this.cli.mundoInfo = DF.Compartilha.info(await DF.Salvar.carrega()); } catch (e) { /* sem cópia */ }
       try { await this.cli.conecta(false); }
       catch (e) { this.ui.entrarEstado(`${e.message} Sem internet? Use o convite manual abaixo.`, 'erro'); this.cli.fecha(); this.cli = null; }
     },
@@ -10180,7 +10455,15 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         mudo: (sim, s) => { if (this.cli && this.cli.estado === 'jogando') ui.avisoRede = sim ? `Sem resposta do host há ${s} s. Esperando…` : ''; },
         tentando: (s, max) => { ui.avisoRede = `Conexão com o host caiu. Reconectando (${s} s de ${max} s)…`; },
         recusado: (txt) => { ui.entrarEstado(txt, 'erro'); },
+        // mundo compartilhado: o host pede o nosso mundo, espera a escolha do host ou manda uma cópia para guardar
+        sinc: (m) => {
+          if (m.pede) this.enviaMundoAoHost();
+          else if (m.espera) this.estadoSinc('O host está escolhendo qual mundo manter…');
+          else if (m.rec != null) this.estadoSinc(`Enviando seu mundo ao host… ${Math.round(100 * m.rec / Math.max(1, m.n))}%`);
+        },
+        copia: (txt) => this.guardaCopia(txt),
       });
+      this.cli.mundoInfo = this._minhaInfo || null;
     },
     botao(txt, fn) { const b = document.createElement('button'); b.className = 'bt2'; b.textContent = txt; b.onclick = fn; return b; },
     campoNovoConvite() {
@@ -10372,23 +10655,154 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (!salvo || salvo.v !== B.versao) { this.mundo.quedaDuplaSemSalvo(); return; }
       let M; try { M = DF.Mundo.carrega(salvo); } catch (e) { this.mundo.quedaDuplaSemSalvo(); return; }
       const velho = this.mundo, j2 = velho.jogadores[2], cli = this.host && this.host.cli;
-      M.adicionaJogador(1, DF.U.ls.get('df-nome') || 'Irmã');
+      M.adicionaJogador(1, DF.U.ls.get('df-nome') || undefined);
       if (cli && j2) { M.adicionaJogador(2, j2.nome, j2.token); cli.local = null; cli.vInv = -1; cli.vPub = -1; cli.ultimo.clear(); }
       for (const j of Object.values(M.jogadores)) { const L = M.locais[j.local] || M.locais.sitio; j.x = L.spawn.x + (j.pid === 1 ? -0.6 : 0.6); j.y = L.spawn.y; j.invuln = 3; }
       this.mundo = M; if (this.host) this.host.mundo = M;
       this.inv = null; this.pub = null; this.carregaLocal(M.jogadores[1].local);
       M.evento(0, { t: 'msg', txt: 'Os dois caíram. O mundo voltou ao último salvamento.' });
     },
+    // cada salvamento com progresso ganha uma marca nova (a geração sobe); é por elas que os aparelhos sabem quem jogou por último
     async salvar() {
       if (this.papel !== 'host' || !this.mundo) return null;
       this.ultimoSalvo = agora();
-      return DF.Salvar.salva(this.mundo.serializa());
+      const M = this.mundo, I = M.ident;
+      if (this._tMarca == null || M.t - this._tMarca > 0.5) {
+        const mk = U.token().slice(0, 8); I.ger++; I.hist.push(mk); I.ht = I.ht || {}; I.ht[mk] = Math.round(M.t);
+        if (I.hist.length > 300) { for (const v of I.hist.splice(0, I.hist.length - 300)) delete I.ht[v]; }
+        this._tMarca = M.t; this.marcasSessao = (this.marcasSessao || 0) + 1;
+      }
+      I.aparelhos[DF.Compartilha.aparelho()] = 1;
+      const o = M.serializa(); this.salvoEm = o.salvoEm;
+      const r = await DF.Salvar.salva(o);
+      const forca = this._copiaPendente; this._copiaPendente = false;
+      this.enviaCopia(forca, o).catch((e) => DF.U.diag('sinc', 'cópia falhou: ' + e.message));
+      return r;
     },
     exportar() { return DF.Salvar.exporta(this.mundo.serializa()); },
-    async importar() {
-      try { const o = await DF.Salvar.importa(); DF.Mundo.carrega(o); await DF.Salvar.salva(o); this.criarSala(o); }
-      catch (e) { this.ui.aviso('Não deu para importar: ' + e.message); }
+    // "Enviar mundo": arquivo .dfmundo pelo compartilhar do iOS (AirDrop, WhatsApp); no cliente, manda a cópia guardada
+    async enviarMundo() {
+      let o = null;
+      if (this.papel === 'host' && this.mundo) { await this.salvar(); o = this.mundo.serializa(); } else o = await DF.Salvar.carrega();
+      if (!o) return this.ui.aviso('Não há mundo guardado neste aparelho ainda.');
+      try { const r = await DF.Compartilha.enviaArquivo(o); if (r !== 'cancelado' && r !== 'compartilhado') this.ui.toast('Arquivo gerado: ' + r); }
+      catch (e) { this.ui.aviso('Não deu para enviar: ' + e.message); }
     },
+    async importar() {
+      try {
+        const o = await DF.Compartilha.abreArquivo(); DF.Mundo.carrega(JSON.parse(JSON.stringify(o))); // valida numa cópia
+        const atual = await DF.Salvar.carrega();
+        if (atual && DF.Compartilha.compara(DF.Compartilha.info(atual), DF.Compartilha.info(o)) !== 'igual') await DF.Salvar.reserva();
+        await DF.Salvar.salva(o); this.criarSala(o);
+      }
+      catch (e) { this.ui.aviso('Não deu para abrir: ' + e.message); }
+    },
+
+    // ======================================================================
+    // Mundo compartilhado entre os dois aparelhos (js/compartilha.js)
+    // ======================================================================
+    // o personagem de quem não está jogando dorme na base
+    dormeParceiro(M) {
+      const S = M.locais.sitio, R = S.renasce || S.spawn;
+      for (const j of Object.values(M.jogadores)) if (j.pid !== 1 && !j.conectado) { j.local = 'sitio'; j.x = R.x + 0.8; j.y = R.y + 0.2; j.caido = 0; }
+    },
+    // host: o cliente chegou com a cópia dele; decide quem leva o progresso antes do "bem-vindo"
+    sincroniza(canal, m, segue) {
+      const C = DF.Compartilha, M = this.mundo;
+      const meu = C.infoMundo(M, this.salvoEm), dele = m.mundo || null, c = C.compara(meu, dele);
+      DF.U.diag('sinc', `host ${meu.id}/${meu.marca} cliente ${dele ? dele.id + '/' + dele.marca : '-'} -> ${c}`);
+      canal._copiar = c !== 'igual';
+      const progrediu = M.t - (this.tCarga || 0) > DF.Compartilha.DESPREZIVEL;
+      if (c === 'b' && !progrediu) return this.pedeMundo(canal, segue);
+      if (c === 'b' || c === 'conflito') return this.perguntaMundo(canal, meu, dele, c, segue);
+      segue();
+    },
+    perguntaMundo(canal, meu, dele, c, segue) {
+      const C = DF.Compartilha, H = this.host;
+      const vivo = setInterval(() => { try { H.envia(canal, { k: 'sinc', espera: 1 }); } catch (e) { /* */ } }, 2000);
+      try { H.envia(canal, { k: 'sinc', espera: 1 }); } catch (e) { /* */ }
+      const fim = (dele2) => { clearInterval(vivo); this.ui.tiraSobreposicao(); if (dele2) this.pedeMundo(canal, segue); else { canal._copiar = true; segue(); } };
+      const tit = c === 'b' ? 'Seu irmão jogou depois de você' : 'Vocês jogaram separados';
+      const sub = (c === 'b' ? 'Ele avançou neste mundo sozinho, mas você também já jogou agora. ' : 'Cada um avançou o mundo sem o outro desde a última vez. ') + 'Qual versão vale daqui para frente? A outra fica guardada como reserva no aparelho dela.';
+      const linha = (t, inf) => { const d = document.createElement('div'); d.className = 'escolhaMundo'; d.innerHTML = `<b>${t}</b><span>${C.resumo(inf)}</span>`; return d; };
+      this.ui.sobreposicao(tit, sub, [linha('Seu mundo', meu), linha('Mundo do irmão', dele),
+        this.botao('Manter o meu', () => fim(false)), this.botao('Usar o do irmão', () => fim(true))]);
+    },
+    pedeMundo(canal, segue) {
+      this._receb = { canal, segue, partes: [], tem: 0, n: 0 };
+      this.host.envia(canal, { k: 'sinc', pede: 1 });
+      this.ui.salaEstado('Seu irmão jogou por último: recebendo o mundo dele…', 'ok');
+    },
+    async aoSinc(canal, m) {
+      const R = this._receb; if (!R || R.canal !== canal) return;
+      if (m.k === 'sinc' && m.erro) { this._receb = null; this.ui.toast('O irmão não tinha o mundo guardado. Seguindo com o seu.'); canal._copiar = true; return R.segue(); }
+      if (m.k !== 'mundo_parte') return;
+      R.n = m.n; if (R.partes[m.i] == null) { R.partes[m.i] = m.d; R.tem++; }
+      this.host.envia(canal, { k: 'sinc', rec: R.tem, n: R.n });
+      const pct = Math.round(100 * R.tem / R.n);
+      this.ui.salaEstado(`Recebendo o mundo do irmão… ${pct}%`, 'ok'); if (!this.ui.salaEl && (R.tem === 1 || R.tem === R.n)) this.ui.toast(`Recebendo o mundo do irmão… ${pct}%`);
+      if (R.tem < R.n) return;
+      this._receb = null;
+      try { const o = await DF.Compartilha.descomprime(R.partes.join('')); await this.adotaMundo(o); }
+      catch (e) { DF.U.diag('sinc', 'mundo do cliente com defeito: ' + e.message); this.ui.toast('O mundo do irmão veio com defeito. Seguindo com o seu.', '#ff8a6a'); canal._copiar = true; }
+      R.segue();
+    },
+    async adotaMundo(o) {
+      const C = DF.Compartilha;
+      if (!o || o.jogo !== 'dois-farois') throw new Error('não é um mundo');
+      await DF.Salvar.reserva(); // a versão deste aparelho fica de reserva
+      C.ajustaDono(o, C.aparelho());
+      const M = DF.Mundo.carrega(o);
+      M.adicionaJogador(1, DF.U.ls.get('df-nome') || undefined); M.ident.aparelhos[C.aparelho()] = 1;
+      this.dormeParceiro(M);
+      this.mundo = M; this.host.mundo = M;
+      this.tCarga = M.t; this._tMarca = M.t; this.marcasSessao = 0; this.salvoEm = o.salvoEm;
+      this.carregaLocal(M.jogadores[1].local); this.eu = M.eu(1); this.inv = M.inv(1); this.pub = M.pub();
+      await DF.Salvar.salva(M.serializa());
+      M.msg(1, 'Você está no mundo que seu irmão jogou por último.');
+      this.ui.toast('Mundo do irmão adotado: ele jogou por último.', '#8ad08a');
+      DF.U.diag('sinc', 'mundo do cliente adotado ' + (M.ident.hist[M.ident.hist.length - 1] || '-'));
+    },
+    // host -> cliente: cópia do mundo para ele guardar (no conectar se o host é mais novo, depois a cada salvamento, no máximo 1 por minuto)
+    async enviaCopia(forca, o) {
+      const H = this.host; if (!H || !H.cli || this._copiando) return;
+      const M = this.mundo, marca = M.ident.hist[M.ident.hist.length - 1] || null;
+      if (!forca && (marca === this._copiaMarca || agora() - (this._copiaT || -1e9) < 60)) return;
+      this._copiando = true;
+      try {
+        const p = DF.Compartilha.partes(await DF.Compartilha.comprime(o || M.serializa())), canal = H.cli.canal, sq = this._copiaSeq = (this._copiaSeq || 0) + 1;
+        for (let i = 0; i < p.length; i++) {
+          if (!H.cli || H.cli.canal !== canal || !canal.aberto) return;
+          H.envia(canal, { k: 'copia', s: sq, i, n: p.length, d: p[i], marca });
+          if (i % 2 === 1) await new Promise((ok) => setTimeout(ok, 25));
+        }
+        this._copiaMarca = marca; this._copiaT = agora();
+        DF.U.diag('sinc', `cópia enviada ${marca} (${p.length} pedaços)`);
+      } finally { this._copiando = false; }
+    },
+    // cliente: guarda a cópia do host (a versão anterior deste aparelho vai para a reserva se era outro mundo ou divergia)
+    async guardaCopia(txt) {
+      const C = DF.Compartilha;
+      try {
+        const o = await C.descomprime(txt); if (!o || o.jogo !== 'dois-farois') return;
+        const atual = await DF.Salvar.carrega(), c = C.compara(C.info(atual), C.info(o));
+        if (atual && (c === 'outro' || c === 'conflito' || c === 'a')) await DF.Salvar.reserva();
+        await DF.Salvar.salva(o);
+        if (this.cli) this.cli.mundoInfo = C.info(o);
+        DF.U.diag('sinc', 'cópia guardada ' + (C.info(o).marca || '-'));
+        if (!this._avisouCopia) { this._avisouCopia = true; this.ui.toast('Cópia do mundo guardada neste aparelho: dá para continuar sem o host.'); }
+      } catch (e) { DF.U.diag('sinc', 'cópia com defeito: ' + e.message); }
+    },
+    // cliente: manda o mundo guardado aqui para o host (ele pediu: este aparelho jogou por último)
+    async enviaMundoAoHost() {
+      const C = DF.Compartilha, cli = this.cli; if (!cli) return;
+      const s = await DF.Salvar.carrega();
+      if (!s) return cli.envia({ k: 'sinc', erro: 'sem mundo' });
+      const p = C.partes(await C.comprime(s));
+      this.estadoSinc('Você jogou por último: enviando seu mundo ao host… 0%');
+      for (let i = 0; i < p.length; i++) { cli.envia({ k: 'mundo_parte', i, n: p.length, d: p[i] }); if (i % 2 === 1) await new Promise((ok) => setTimeout(ok, 25)); }
+    },
+    estadoSinc(txt) { if (this.ui.estEntrar) this.ui.entrarEstado(txt, 'ok'); else this.ui.avisoRede = txt; },
     async importarTexto(t) {
       try { const o = JSON.parse(t); DF.Mundo.carrega(o); await DF.Salvar.salva(o); this.criarSala(o); }
       catch (e) { this.ui.aviso('Esse texto não é um mundo válido: ' + e.message); }
@@ -10415,7 +10829,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     visibilidade() {
       if (this.teste) return;
       const oculto = document.hidden;
-      if (this.papel === 'host' && this.host) { if (oculto) { this.salvar(); this.host.pausa(true); } else this.host.pausa(false); }
+      if (this.papel === 'host' && this.host) { if (oculto) { this._copiaPendente = true; this.salvar(); this.host.pausa(true); } else this.host.pausa(false); }
       if (!oculto && this.trava !== undefined) this.travaTela();
     },
     async sair() {
