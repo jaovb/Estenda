@@ -212,8 +212,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "6", "build": "20261223170407"};</script>
-<div id="df-versao">6</div>
+<script>window.DF_VERSAO = {"n": "6.5", "build": "20261223173623"};</script>
+<div id="df-versao">6.5</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -707,11 +707,11 @@
                     spawns: { andarilho: 5, inchado: 1 }, noite: { andarilho: 3, corredor: 2 } },
       lagoa:      { nome: 'Lagoa', perigo: 2, energia: 7, w: 64, h: 48, recomendado: 0, gerador: 'lagoa', req: {}, mapa: [0.34, 0.5], roupa: 'civil',
                     spawns: { andarilho: 5, rastejante: 2, inchado: 1 }, noite: { corredor: 2, rastejante: 2 } },
-      patio:      { nome: 'Pátio de contêineres', perigo: 2, energia: 9, w: 66, h: 46, recomendado: 1, gerador: 'patio', req: {}, mapa: [0.44, 0.74], roupa: 'operario',
+      patio:      { nome: 'Pátio de contêineres', perigo: 2, energia: 9, w: 66, h: 46, recomendado: 2, gerador: 'patio', req: {}, mapa: [0.44, 0.74], roupa: 'operario',
                     spawns: { andarilho: 6, corredor: 2, inchado: 1, brutamontes: 1 }, noite: { corredor: 2, andarilho: 3 } },
       vila:       { nome: 'Vila', perigo: 3, energia: 11, w: 72, h: 56, recomendado: 3, gerador: 'cidade', estilo: 'vila', req: {}, mapa: [0.5, 0.28], roupa: 'civil',
                     spawns: { andarilho: 8, corredor: 3, cuspidor: 2, inchado: 1 }, noite: { corredor: 3, uivador: 1 } },
-      cidade:     { nome: 'Cidade pequena', perigo: 4, energia: 13, w: 84, h: 64, recomendado: 3, gerador: 'cidade', estilo: 'cidade', req: { veiculo: 'moto' }, mapa: [0.6, 0.62], roupa: 'civil', chefe: 'acougueiro',
+      cidade:     { nome: 'Cidade pequena', perigo: 4, energia: 13, w: 84, h: 64, recomendado: 4, gerador: 'cidade', estilo: 'cidade', req: { veiculo: 'moto' }, mapa: [0.6, 0.62], roupa: 'civil', chefe: 'acougueiro',
                     spawns: { andarilho: 8, corredor: 3, cuspidor: 2, uivador: 1, brutamontes: 1, bombeiro: 1 }, noite: { corredor: 3, uivador: 1 } },
       industrial: { nome: 'Distrito industrial', perigo: 5, energia: 15, w: 88, h: 64, recomendado: 4, gerador: 'cidade', estilo: 'industrial', req: { veiculo: 'moto' }, mapa: [0.68, 0.24], roupa: 'operario',
                     spawns: { andarilho: 7, corredor: 3, bombeiro: 3, couraceiro: 2, inchado: 2, brutamontes: 1 }, noite: { corredor: 3, uivador: 1 } },
@@ -883,7 +883,7 @@
       capacete_militar: { estacao: 'bancada_armas', tempo: 5, nivel: 27, pontos: 3, mat: { chapa: 5, borracha: 4, componente: 1 }, produz: { i: 'capacete_militar', n: 1 } },
       colete_balistico: { estacao: 'bancada_armas', tempo: 5, nivel: 28, pontos: 4, mat: { chapa: 8, pano: 10, componente: 2 }, produz: { i: 'colete_balistico', n: 1 } },
       calca_tatica:   { estacao: 'bancada_armas', tempo: 5, nivel: 27, pontos: 3, mat: { chapa: 4, pano: 8, couro: 6 }, produz: { i: 'calca_tatica', n: 1 } },
-      mun_9:          { estacao: 'bancada_armas', tempo: 3, nivel: 11, pontos: 1, mat: { sucata: 2, polvora: 1 }, produz: { i: 'mun_9', n: 8 } },
+      mun_9:          { estacao: 'bancada_armas', tempo: 3, nivel: 11, pontos: 1, mat: { sucata: 2, polvora: 1 }, produz: { i: 'mun_9', n: 12 } },
       mun_38:         { estacao: 'bancada_armas', tempo: 3, nivel: 13, pontos: 1, mat: { sucata: 2, polvora: 1 }, produz: { i: 'mun_38', n: 6 } },
       mun_12:         { estacao: 'bancada_armas', tempo: 3, nivel: 16, pontos: 1, mat: { sucata: 2, polvora: 2, pano: 1 }, produz: { i: 'mun_12', n: 5 } },
       mun_556:        { estacao: 'bancada_armas', tempo: 3, nivel: 26, pontos: 1, mat: { aco: 1, polvora: 2 }, produz: { i: 'mun_556', n: 10 } },
@@ -10379,21 +10379,47 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   // ======================================================================
   const URL_PEERJS = 'https://cdn.jsdelivr.net/npm/peerjs@1/dist/peerjs.min.js';
   const idSala = (codigo) => 'dois-farois-v2-' + codigo.toLowerCase();
+  const diag = (txt) => { try { DF.U.diag('peer', txt); } catch (e) { /* */ } };
+  // o servidor de encontro caiu: volta com espera crescente (2, 4, 8, 15 s), nunca em laço. Com o id ainda preso no
+  // servidor ("ID is taken"), o PeerJS desconecta de novo na hora; religar sem esperar virava um laço de milissegundos.
+  T.ESPERA_PEER = [2, 4, 8, 15];
+  function vigiaServidor(dono, p, quem) {
+    p.on('open', () => { if (dono._tentRel) diag(`${quem}: servidor de encontro de volta`); dono._tentRel = 0; });
+    p.on('error', (e) => diag(`${quem}: erro ${e && e.type}`));
+    p.on('disconnected', () => {
+      if (p.destroyed || dono._religa) return;
+      const n = dono._tentRel = (dono._tentRel || 0) + 1, E = T.ESPERA_PEER, s = E[Math.min(n - 1, E.length - 1)];
+      diag(`${quem}: servidor de encontro caiu; religa em ${s} s (tentativa ${n})`);
+      dono._religa = setTimeout(() => { dono._religa = null; if (p.destroyed || !p.disconnected) return; try { p.reconnect(); } catch (e) { /* */ } }, s * 1000);
+    });
+  }
   T.Peer = class {
     constructor(codigo) { this.codigo = codigo; this.nome = 'peerjs'; }
     async prepara(ms) {
+      if (raiz.Peer) return;
       await T.carregaScript(URL_PEERJS, ms);
       if (!raiz.Peer) throw new Error('PeerJS indisponível.');
     }
     // resolve quando a sala está registrada; falha em até ms (sem internet, CSP, etc.)
-    async host(onconexao, ms = 4000) {
+    // o código da sala pode continuar preso no servidor por alguns segundos depois de recarregar a página:
+    // "ID is taken" é tentado de novo 4 vezes, a cada 4 s, antes de desistir
+    async host(onconexao, ms = 4000, tentativa = 1) {
       await this.prepara(ms);
+      try { return await this._host(onconexao, ms); }
+      catch (e) {
+        if (e.tipo === 'unavailable-id' && tentativa < 5) { diag(`host: código da sala ainda preso no servidor; nova tentativa em ${T.ESPERA_ID} s (${tentativa})`); await new Promise((r) => setTimeout(r, T.ESPERA_ID * 1000)); return this.host(onconexao, ms, tentativa + 1); }
+        throw e;
+      }
+    }
+    _host(onconexao, ms) {
       return new Promise((ok, falha) => {
+        if (this.peer) try { this.peer.destroy(); } catch (e) { /* */ }
         const p = this.peer = new raiz.Peer(idSala(this.codigo), { debug: 0 });
+        let aberto = false;
         const tm = setTimeout(() => { falha(new Error('O servidor de encontro não respondeu.')); }, ms);
-        p.on('open', () => { clearTimeout(tm); ok(); });
-        p.on('error', (e) => { clearTimeout(tm); falha(new Error(e.type === 'unavailable-id' ? 'Este código de sala já está em uso.' : 'Falha no PeerJS: ' + e.type)); });
-        p.on('disconnected', () => { try { p.reconnect(); } catch (e) { /* */ } });
+        p.on('open', () => { clearTimeout(tm); aberto = true; ok(); });
+        p.on('error', (e) => { if (aberto) return; clearTimeout(tm); const er = new Error(e.type === 'unavailable-id' ? 'Este código de sala já está em uso.' : 'Falha no PeerJS: ' + e.type); er.tipo = e.type; try { p.destroy(); } catch (x) { /* */ } falha(er); });
+        vigiaServidor(this, p, 'host');
         p.on('connection', (conn) => {
           conn.on('open', () => {
             const c = canal('peerjs', (txt) => conn.send(txt), () => conn.close());
@@ -10406,16 +10432,18 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     }
     async conectar(ms = 5000) {
       await this.prepara(ms);
+      // cliente: id aleatório por sessão; preso fora do servidor há várias tentativas, troca de peer (id novo) em vez de insistir
+      if (this.peer && !this.peer.destroyed && this.peer.disconnected && (this._tentRel || 0) >= 2) { diag('cliente: troca de peer (id novo)'); try { this.peer.destroy(); } catch (e) { /* */ } if (this._religa) clearTimeout(this._religa); this._religa = null; this._tentRel = 0; }
       if (!this.peer || this.peer.destroyed) {
-        this.peer = new raiz.Peer({ debug: 0 });
+        const p = this.peer = new raiz.Peer({ debug: 0 });
         await new Promise((ok, falha) => {
           const tm = setTimeout(() => falha(new Error('O servidor de encontro não respondeu.')), ms);
-          this.peer.on('open', () => { clearTimeout(tm); ok(); });
-          this.peer.on('error', (e) => { clearTimeout(tm); falha(new Error('Falha no PeerJS: ' + e.type)); });
+          p.on('open', () => { clearTimeout(tm); ok(); });
+          p.on('error', (e) => { clearTimeout(tm); falha(new Error('Falha no PeerJS: ' + e.type)); });
         });
-        this.peer.on('disconnected', () => { try { if (!this.peer.destroyed) this.peer.reconnect(); } catch (e) { /* */ } }); // servidor de encontro caiu: volta (as conexões abertas seguem)
+        vigiaServidor(this, p, 'cliente');
       }
-      if (this.peer.disconnected && !this.peer.destroyed) { try { this.peer.reconnect(); } catch (e) { /* */ } await new Promise((r) => setTimeout(r, 800)); }
+      if (this.peer.disconnected) throw new Error('Sem o servidor de encontro agora.'); // o vigia religa com espera; esta tentativa espera a próxima
       return new Promise((ok, falha) => {
         const conn = this.peer.connect(idSala(this.codigo), { reliable: true, serialization: 'raw' });
         let desistiu = false;
@@ -10431,8 +10459,9 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         conn.on('error', () => { clearTimeout(tm); falha(new Error('Não deu para entrar na sala.')); });
       });
     }
-    fechar() { if (this.peer) this.peer.destroy(); }
+    fechar() { if (this._religa) clearTimeout(this._religa); if (this.peer) this.peer.destroy(); }
   };
+  T.ESPERA_ID = 4;
 
   // ======================================================================
   // Manual: WebRTC sem servidor (sem STUN), convite e resposta por código
@@ -10671,7 +10700,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 (function (raiz) {
   'use strict';
   const DF = raiz.DF, B = DF.B;
-  const VERSAO = 'df3';
+  // versão do PROTOCOLO (inteiro próprio; sobe quando as mensagens mudam). O número exibido do jogo (6.5, 7...) só aparece
+  // na mensagem de versões diferentes.
+  const PROTOCOLO = 4, VERSAO = 'df' + PROTOCOLO;
+  const numeroJogo = () => (raiz.DF_VERSAO && raiz.DF_VERSAO.n) || '?';
+  // limitador de reconexão: no máximo 1 tentativa a cada 2 s, espera crescente até 15 s, para depois de 10 falhas seguidas
+  // (uma conexão que cai antes de 20 s também conta como falha: evita o laço "entra e cai")
+  const LIM = { min: 2, max: 15, falhas: 10, estavel: 20 };
   // queda percebida em até 4 s (o design pede ~3 s; 1 s a mais tolera um soluço do Wi-Fi). Não usa B.rede.quedaApos (8 s)
   // para não depender do balanço; se ele ficar menor, vale o menor.
   // o host marca o parceiro desconectado em 4 s (o design pede ~3 s); o cliente só derruba o canal em 6 s (tolera um engasgo
@@ -10717,7 +10752,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     ola(canal, m) {
       const M = this.mundo;
       {
-        if (m.v !== VERSAO) return this.envia(canal, { k: 'cheio', txt: 'Versões diferentes do jogo. Recarregue as duas telas.' });
+        if (m.v !== VERSAO) { // versões diferentes: avisa os dois e o cliente para de tentar
+          const info = { host: numeroJogo(), cliente: m.jogo || (m.v === 'df3' ? 'antiga' : '?') };
+          DF.U.diag('host', `versão diferente: host ${info.host}/${VERSAO}, cliente ${info.cliente}/${m.v}`);
+          this.envia(canal, { k: 'versao', host: info.host, cliente: info.cliente, p: PROTOCOLO });
+          this.envia(canal, { k: 'cheio', txt: `Versões diferentes: o seu jogo é ${info.cliente}, o do parceiro é ${info.host}. Toquem em Atualizar nos dois aparelhos.` });
+          this.aoMudar('versao', info);
+          return;
+        }
         // o MESMO parceiro voltando (mesmo token ou mesmo aparelho) sempre assume a vaga: o canal antigo pode nunca avisar que fechou (WebRTC)
         const mesmo = (m.token && M.jogadores[2] && M.jogadores[2].token === m.token) || (m.aparelho && M.ident && M.ident.aparelhos[m.aparelho] === 2);
         if (!mesmo && this.cli && this.cli.canal !== canal && this.cli.canal.aberto && agora() - this.cli.visto < QUEDA_HOST) {
@@ -10808,7 +10850,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       canal.onmensagem = (t) => { if (this.canal === canal) this.recebe(t); };
       canal.onfechar = () => { if (this.canal === canal) this.queda(); };
       this.ultimoMsg = agora();
-      this.envia({ k: 'ola', nome: this.nome, v: VERSAO, token: this.token, retomar: retomar ? 1 : 0, aparelho: this.aparelho, mundo: this.mundoInfo });
+      this.envia({ k: 'ola', nome: this.nome, v: VERSAO, jogo: numeroJogo(), token: this.token, retomar: retomar ? 1 : 0, aparelho: this.aparelho, mundo: this.mundoInfo });
       if (!this._intervalo) this._intervalo = setInterval(() => this.vigia(), 500);
       return canal;
     }
@@ -10822,14 +10864,21 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     }
     trata(m) {
       switch (m.k) {
+        case 'versao': // o host tem outra versão do protocolo: para de reconectar e mostra a tela de atualizar
+          this.estado = 'versao'; this._reconectando = false;
+          if (this.o.versao) this.o.versao({ meu: numeroJogo(), parceiro: m.host });
+          break;
         case 'bemvindo':
+          this._conectouEm = agora();
           this.pid = m.pid; this.token = m.token; DF.U.ls.set('df-token-cliente', m.token);
           this.estado = 'jogando'; this.snaps = []; this.mapa.clear(); this.pausado = false; this.mudo = false; this.inicioQueda = 0;
           if (this.o.terreno) this.o.terreno(m.terreno);
           if (this.o.conectou) this.o.conectou(m.retomou);
           break;
         case 'cheio': // voltando de uma queda, a recusa costuma ser o host ainda segurando o canal velho: o laço tenta de novo
-          if (this._reconectando && !/Versões/.test(m.txt)) { this._recusado = true; break; }
+          if (this.estado === 'versao') break;
+          if (/Versões/.test(m.txt)) { this.estado = 'versao'; this._reconectando = false; if (this.o.versao) this.o.versao({ meu: numeroJogo(), parceiro: 'outra' }); if (this.o.recusado) this.o.recusado(m.txt); break; } // host antigo
+          if (this._reconectando) { this._recusado = true; break; }
           this.estado = 'recusado'; if (this.o.recusado) this.o.recusado(m.txt); break;
         case 'terreno': this.snaps = []; this.mapa.clear(); if (this.o.terreno) this.o.terreno(m.terreno); break;
         case 'estado': this.estadoRecebido(m); break;
@@ -10888,30 +10937,42 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         if (!this._ping || t - this._ping > B.rede.pingCada) { this._ping = t; this.envia({ k: 'ping', t }); }
         // 2 s sem nada do host: só avisa (a entrada continua indo: se o host voltar, o jogo segue na hora)
         const sil = t - this.ultimoMsg;
-        if (sil > AVISO && !this.pausado) { const n = Math.floor(sil); if (!this.mudo || n !== this._mudoN) { this.mudo = true; this._mudoN = n; if (this.o.mudo) this.o.mudo(true, n); } }
-        else if (sil < 1 && this.mudo) { this.mudo = false; if (this.o.mudo) this.o.mudo(false); }
+        // histerese: o aviso aparece depois de 2,5 s de silêncio e só some depois de 2 s de mensagens chegando normalmente
+        if (sil > AVISO && !this.pausado) { this._fluxo = 0; const n = Math.floor(sil); if (!this.mudo || n !== this._mudoN) { this.mudo = true; this._mudoN = n; if (this.o.mudo) this.o.mudo(true, n); } }
+        else if (this.mudo) { this._fluxo = sil < 1 ? (this._fluxo || 0) + 0.5 : 0; if (this._fluxo >= 2) { this.mudo = false; this._fluxo = 0; if (this.o.mudo) this.o.mudo(false); } }
         if (sil > QUEDA && !this.pausado) { try { this.canal.fechar(); } catch (e) { /* */ } this.queda(); }
       }
     }
     // conexão caiu: UMA tentativa por vez; cada tentativa espera o "bem-vindo" (que traz o terreno inteiro e pode demorar
     // no celular) antes de desistir dela; entre tentativas, espera 1, 2, 4 e no máximo 8 s; desiste depois de 2 min
     queda() {
-      if (this.estado === 'desistiu' || this._reconectando) return;
-      this._reconectando = true; this.estado = 'reconectando'; this.inicioQueda = agora(); this.mudo = false;
+      if (['desistiu', 'versao', 'recusado'].includes(this.estado) || this._reconectando) return;
+      const t = agora();
+      // incidente novo só se a última conexão ficou de pé por um tempo; senão continua contando falhas e a espera
+      if (!this._conectouEm || t - this._conectouEm > LIM.estavel) { this._falhas = 0; this._espera = LIM.min; }
+      this._reconectando = true; this.estado = 'reconectando'; this.inicioQueda = t; this.mudo = false;
+      DF.U.diag('cliente', `queda (falhas seguidas ${this._falhas || 0}, espera ${this._espera || LIM.min} s)`);
       if (this.o.queda) this.o.queda();
-      let espera = 1;
       const tenta = async () => {
         if (this.estado === 'jogando') { this._reconectando = false; return; }
-        if (agora() - this.inicioQueda > B.rede.reconectarMax) { this._reconectando = false; this.estado = 'desistiu'; if (this.o.desistiu) this.o.desistiu(); return; }
-        if (this.o.tentando) this.o.tentando(Math.round(agora() - this.inicioQueda), Math.round(B.rede.reconectarMax));
+        if (this.estado === 'versao' || this.estado === 'desistiu') { this._reconectando = false; return; }
+        if ((this._falhas || 0) >= LIM.falhas) { this._reconectando = false; this.estado = 'desistiu'; DF.U.diag('cliente', `desistiu depois de ${this._falhas} falhas seguidas`); if (this.o.desistiu) this.o.desistiu(); return; }
+        const desde = agora() - (this._ultimaTent || -1e9); // limitador global
+        if (desde < LIM.min) { setTimeout(tenta, (LIM.min - desde) * 1000 + 20); return; }
+        this._ultimaTent = agora(); this._falhas = (this._falhas || 0) + 1;
+        if (this.o.tentando) this.o.tentando(this._falhas, LIM.falhas);
         let entrou = false;
-        try { this._recusado = false; const c = await this.conecta(true); entrou = await this.esperaBemvindo(c, 20000); } catch (e) { /* falhou: tenta de novo */ }
+        try { this._recusado = false; const c = await this.conecta(true); entrou = await this.esperaBemvindo(c, 20000); } catch (e) { DF.U.diag('cliente', 'tentativa falhou: ' + (e && e.message)); }
         if (entrou || this.estado === 'jogando') { this._reconectando = false; return; }
+        if (this.estado === 'versao') { this._reconectando = false; return; }
         this.estado = 'reconectando';
-        setTimeout(tenta, espera * 1000); espera = Math.min(8, espera * 2);
+        const e = this._espera || LIM.min; this._espera = Math.min(LIM.max, e * 2);
+        setTimeout(tenta, e * 1000);
       };
-      setTimeout(tenta, 1000);
+      setTimeout(tenta, (this._espera || LIM.min) * 1000);
     }
+    // "Tentar de novo" depois de desistir: zera a contagem
+    tentaDeNovo() { if (this.estado !== 'desistiu') return; this._falhas = 0; this._espera = LIM.min; this._conectouEm = 0; this._reconectando = false; this.estado = 'reconectando'; this.queda(); }
     // espera o "bem-vindo" neste canal: enquanto chegam pedaços (terreno), continua esperando; recusa ou canal fechado = não
     esperaBemvindo(c, ms) {
       return new Promise((ok) => {
@@ -10928,7 +10989,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     fecha() { this.estado = 'desistiu'; clearInterval(this._intervalo); if (this.canal) this.canal.fechar(); }
   }
 
-  DF.Rede = { Host, Cliente, decodifica, VERSAO };
+  DF.Rede = { Host, Cliente, decodifica, VERSAO, PROTOCOLO, LIM };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -12208,6 +12269,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.dormeParceiro(this.mundo);
       this.tCarga = this.mundo.t; this._tMarca = this.mundo.t; this.marcasSessao = 0; this.salvoEm = salvo ? salvo.salvoEm : 0;
       this.host = new DF.Rede.Host(this.mundo, (ev, canal) => {
+        if (ev === 'versao') { const v = canal; if (this.ui.salaEl) this.ui.salaEstado(`Versões diferentes: o seu jogo é ${v.host}, o do parceiro é ${v.cliente}.`, 'erro'); this.telaVersao(v.host, v.cliente); return; }
         this.ui.atualizaSala();
         if (ev === 'conectou') {
           if (this.ui.salaEl) this.ui.salaEstado('Parceiro conectado!', 'ok');
@@ -12302,10 +12364,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           this.mudo = false; ui.avisoRede = 'Conexão com o host caiu. Reconectando…';
           if (this.manual && !q.get('transporte')) this.ui.sobreposicao('A conexão caiu', 'No modo manual é preciso um convite novo: peça ao host (Pausa > Convite manual) e cole aqui.', [this.campoNovoConvite()]);
         },
-        desistiu: () => { ui.sobreposicao('Não deu para reconectar', 'O host fechou o jogo ou saiu do Wi-Fi.', [DF.UI && this.botao('Voltar ao início', () => this.sair())]); },
+        desistiu: () => { ui.avisoRede = ''; ui.sobreposicao('Não foi possível reconectar', `Foram ${DF.Rede.LIM.falhas} tentativas seguidas. O host pode ter fechado o jogo ou saído do Wi-Fi.`, [this.botao('Tentar de novo', () => { ui.tiraSobreposicao(); if (this.cli) this.cli.tentaDeNovo(); }), this.botao('Voltar ao início', () => this.sair())]); },
+        versao: (v) => { ui.avisoRede = ''; this.telaVersao(v.meu, v.parceiro); },
         pausa: (sim) => { ui.avisoRede = sim ? 'O host pausou o jogo (app em segundo plano).' : ''; },
         mudo: (sim, s) => { if (this.cli && this.cli.estado === 'jogando') ui.avisoRede = sim ? `Sem resposta do host há ${s} s. Esperando…` : ''; },
-        tentando: (s, max) => { ui.avisoRede = `Conexão com o host caiu. Reconectando (${s} s de ${max} s)…`; },
+        tentando: (n, max) => { ui.avisoRede = `Conexão com o host caiu. Reconectando (tentativa ${n} de ${max})…`; },
         recusado: (txt) => { ui.entrarEstado(txt, 'erro'); },
         // mundo compartilhado: o host pede o nosso mundo, espera a escolha do host ou manda uma cópia para guardar
         sinc: (m) => {
@@ -12564,11 +12627,26 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const S = M.locais.sitio, R = S.renasce || S.spawn;
       for (const j of Object.values(M.jogadores)) if (j.pid !== 1 && !j.conectado) { j.local = 'sitio'; j.x = R.x + 0.8; j.y = R.y + 0.2; j.caido = 0; }
     },
-    // host: o cliente chegou com a cópia dele; decide quem leva o progresso antes do "bem-vindo"
-    sincroniza(canal, m, segue) {
+    // versões diferentes nos dois aparelhos: tela clara com Atualizar (e o cliente para de tentar reconectar)
+    telaVersao(meu, parceiro) {
+      if (this._telaVersao) return; this._telaVersao = true;
+      this.ui.sobreposicao('Versões diferentes', `O seu jogo é ${meu}, o do parceiro é ${parceiro}. Toquem em Atualizar nos dois aparelhos.`, [
+        this.botao('Atualizar', () => this.atualizarJogo()), this.botao('Fechar', () => { this._telaVersao = false; this.ui.tiraSobreposicao(); })]);
+    },
+    async atualizarJogo() {
+      if (this.papel === 'host') try { await this.salvar(); } catch (e) { /* */ }
+      try { if (navigator.serviceWorker) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((r) => r.update().catch(() => {}))); } } catch (e) { /* */ }
+      location.reload();
+    },
+    // host: o cliente chegou com a cópia dele; decide quem leva o progresso antes do "bem-vindo".
+    // Uma vez por aparelho por sessão: numa reconexão não pede nem adota de novo (as duas pontas já convergiram).
+    sincroniza(canal, m, segue0) {
       const C = DF.Compartilha, M = this.mundo;
       const meu = C.infoMundo(M, this.salvoEm), dele = m.mundo || null, c = C.compara(meu, dele);
       DF.U.diag('sinc', `host ${meu.id}/${meu.marca} cliente ${dele ? dele.id + '/' + dele.marca : '-'} -> ${c}`);
+      this._sincFeito = this._sincFeito || {};
+      const ap = m.aparelho || 'sem-id', segue = () => { this._sincFeito[ap] = true; segue0(); };
+      if (this._sincFeito[ap]) { canal._copiar = c === 'a' || c === 'outro'; DF.U.diag('sinc', 'reconexão: sem nova sincronização'); return segue0(); }
       canal._copiar = c !== 'igual';
       const progrediu = M.t - (this.tCarga || 0) > DF.Compartilha.DESPREZIVEL;
       if (c === 'b' && !progrediu) return this.pedeMundo(canal, segue);
