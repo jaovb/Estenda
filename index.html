@@ -21,9 +21,13 @@
     --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0d; color: var(--texto); font-family: var(--fonte); -webkit-user-select: none; user-select: none; touch-action: manipulation; overscroll-behavior: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0d; color: var(--texto); font-family: var(--fonte); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior: none; }
   #c3d, #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; display: block; }
   :fullscreen, :-webkit-full-screen { background: #0b0c0d; }
+  /* nada decorativo pega toque (o jogo e os botões ficam livres por baixo) */
+  .joyZona, #pilhaTopo, #pilhaTopo *, #municao, #barras, #barras *, #vinheta, #df-versao, #caido, #chefe, #aviso, #toasts, .toast, #dica { pointer-events: none !important; }
+  #caido button { pointer-events: auto !important; }
+  .bt, #b-acao { touch-action: none; }
   /* HUD personalizável */
   .joyZona { position: absolute; width: 150px; height: 150px; border-radius: 50%; border: 2px dashed rgba(236,230,218,0.5); background: rgba(236,230,218,0.06); display: flex; visibility: hidden; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: rgba(236,230,218,0.8); pointer-events: none; }
   #joyMov { left: calc(18% - 75px); top: calc(68% - 75px); } #joyMir { left: calc(72% - 75px); top: calc(52% - 75px); }
@@ -186,8 +190,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "2", "build": "20261222191511"};</script>
-<div id="df-versao">2</div>
+<script>window.DF_VERSAO = {"n": "3", "build": "20261222230500"};</script>
+<div id="df-versao">3</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -232,11 +236,22 @@
 
   U.limita = (v, a, b) => (v < a ? a : v > b ? b : v);
   U.lerp = (a, b, t) => a + (b - a) * t;
+  // ---- diagnóstico: últimos 200 eventos (entrada, estado do jogador, rede e erros) para "Copiar diagnóstico" ----
+  U.diagLista = [];
+  U.diag = function (tipo, dados) {
+    const t = (typeof performance !== 'undefined' ? performance.now() / 1000 : 0).toFixed(2);
+    let d = ''; try { d = typeof dados === 'string' ? dados : JSON.stringify(dados); } catch (e) { d = String(dados); }
+    U.diagLista.push(`${t} ${tipo} ${d || ''}`.trim()); if (U.diagLista.length > 200) U.diagLista.shift();
+  };
+  U.diagTexto = function (extra) {
+    const cab = [`Dois Faróis ${typeof window !== 'undefined' && window.DF_VERSAO ? 'v' + window.DF_VERSAO.n + ' (' + window.DF_VERSAO.build + ')' : '(dev)'}`, typeof navigator !== 'undefined' ? navigator.userAgent : ''];
+    return cab.concat(extra ? [extra] : [], ['--- eventos ---'], U.diagLista, ['--- erros ---'], U.erros).join('\n');
+  };
   // ---- erros: registra e mostra um aviso pequeno com "Copiar erro", sem parar o jogo ----
   U.erros = [];
   U.erro = function (e, onde) {
     const txt = `${onde || ''} ${e && e.message ? e.message : e}\n${(e && e.stack) || ''}`.trim();
-    U.erros.push(txt); if (U.erros.length > 20) U.erros.shift();
+    U.erros.push(txt); if (U.erros.length > 20) U.erros.shift(); U.diag('ERRO', txt.split('\n').slice(0, 3).join(' | '));
     try { console.error('[Dois Faróis]', txt); } catch (x) { /* */ }
     try { if (U.aoErro) U.aoErro(txt); } catch (x) { /* */ }
   };
@@ -333,6 +348,10 @@
     // ---------- dia e noite (um dia inteiro = 15 min) ----------
     diaNoite: { dia: 600, noite: 300, transicao: 45, inicio: 60, sorteNoite: 1 },
 
+    // ---------- locais que se renovam ----------
+    // local (fora a base) que ficou sem ninguém esse tempo de jogo é gerado de novo com outra semente ao voltar
+    renovacao: { aposMinutos: 20 },
+
     // ---------- jogador ----------
     jogador: {
       raio: 0.35, velocidade: 3.4, vidaBase: 100, alcance: 0.75, mochila: 12,
@@ -367,7 +386,8 @@
     xp: {
       // XP do nível n para n+1 = fixo + base · n^expoente. O "fixo" segura o começo (Pátio em 3 a 5 h com a dupla
       // caçando e abrindo baús a ~3 mil XP/h) sem deixar o fim impossível (a parte n^1,85 manda depois do nível 25).
-      fixo: 1200, base: 50, expoente: 1.85, pontosPorNivel: 1, vidaPorNivel: 4, craftPorSegundo: 1.5,
+      // rampaFixo: o "fixo" cresce aos poucos até o nível 6 (nível 1→2 rápido; o Pátio fica ~25% mais cedo)
+      fixo: 1200, rampaFixo: 6, base: 50, expoente: 1.85, pontosPorNivel: 1, vidaPorNivel: 4, craftPorSegundo: 1.5,
       inimigoPorPerigo: 6, porUnidade: 0.6, coleta: { arvore: 2, pedra: 2, capim: 1, arbusto: 1, feno: 1, junco: 1, sucata: 3, entulho: 2 },
       escavar: 4, bauAberto: 4, bauPorPerigo: 2, construir: 4, hordaPorZumbi: 3, chefe: 400, chefePorNivel: 120, levantar: 15,
     },
@@ -845,7 +865,7 @@
     },
   };
 
-  B.xpPara = (n) => Math.round((B.xp.fixo || 0) + B.xp.base * Math.pow(n, B.xp.expoente));
+  B.xpPara = (n) => Math.round((B.xp.fixo || 0) * Math.min(1, n / (B.xp.rampaFixo || 1)) + B.xp.base * Math.pow(n, B.xp.expoente));
   // 0 = dia pleno, 1 = noite plena
   B.fatorNoite = function (t) {
     const D = B.diaNoite, ciclo = D.dia + D.noite;
@@ -1075,10 +1095,24 @@
       roupa: ROUPAS[def.roupa] || 3,
     };
     L.grid = new Uint8Array(L.gw * L.gh);
-    const r = U.rng(U.hash(mundo.semente, id));
+    const ver = (mundo.renov && mundo.renov[id] && mundo.renov[id].v) || 0; // renovado: outra semente, outro layout
+    const r = U.rng(ver ? U.hash(mundo.semente, id, 'renova', ver) : U.hash(mundo.semente, id));
     GERADORES[def.gerador](mundo, L, r);
+    afastaDasCopas(L);
     if (!def.base) garanteAcesso(L);
     return L;
+  }
+  // fibra (capim) longe das copas: a árvore esconderia a touceira vista de cima; tenta um lugar livre perto, senão some
+  function afastaDasCopas(L) {
+    const copas = [...L.ents.values()].filter((e) => e.k === 'N' && e.t === 'arvore');
+    const perto = (x, y) => copas.some((c) => (c.x - x) ** 2 + (c.y - y) ** 2 < 2.6 * 2.6);
+    for (const e of [...L.ents.values()]) {
+      if (e.k !== 'N' || e.t !== 'capim' || !perto(e.x, e.y)) continue;
+      L.ents.delete(e.id); let ok = false;
+      for (let k = 1; k < 40 && !ok; k++) { const a = k * 2.4, d = 1 + k * 0.15, x = e.x + Math.cos(a) * d, y = e.y + Math.sin(a) * d;
+        if (!perto(x, y) && livre(L, x, y, e.raio, 0.3, true)) { e.x = x; e.y = y; ok = true; } }
+      if (ok) L.ents.set(e.id, e);
+    }
   }
   // rede de segurança: baús que o jogador (raio real) não alcança a partir da chegada vão para o ponto aberto
   // alcançável mais próximo (ou somem). Grade fina de 0,25 m; obstáculos da grade e círculos sólidos.
@@ -1392,6 +1426,7 @@
       this.estat = { inicio: Date.now(), hordas: 0, hordasVencidas: 0, chefes: {}, maxArrasada: 0 };
       this.fluxo = null; this.fluxoT = -99; this.fluxoSujo = false;
       this.chefesVolta = {};    // local -> instante em que o chefe volta
+      this.renov = {};          // local -> { v: versão do layout, saiu: instante em que ficou vazio (null = alguém lá) }
       this.marcos = {};         // ganchos de simulação: pid -> { objetivo/marco: t }
       this.reinicio = false;
       this.local('sitio');
@@ -1504,6 +1539,32 @@
       // acertos de tiro no tempo de voo
       for (let i = this.tiros.length - 1; i >= 0; i--) { const s = this.tiros[i]; if (this.t >= s.em) { this.tiros.splice(i, 1); this.aplicaTiro(s); } }
       this.verificaQuedaDupla();
+      if (this.tick % 60 === 0) this.marcaSaidas();
+    }
+    // ---------- locais que se renovam ----------
+    marcaSaidas() {
+      for (const id in this.locais) {
+        if (this.locais[id].def.base) continue;
+        const r = this.renov[id] || (this.renov[id] = { v: 0, saiu: null });
+        const alguem = Object.values(this.jogadores).some((j) => j.local === id);
+        if (alguem) r.saiu = null; else if (r.saiu == null) r.saiu = this.t;
+      }
+      const k = Object.keys(this.renov).filter((id) => this.podeRenovar(id)).join(','); if (k !== this._renovK) { this._renovK = k; this.mudouPub(); } // o mapa mostra "renovado"
+    }
+    podeRenovar(id) {
+      const r = this.renov[id], L = this.locais[id];
+      return !!(L && !L.def.base && r && r.saiu != null && this.t - r.saiu >= ((B.renovacao && B.renovacao.aposMinutos) || 20) * 60
+        && !Object.values(this.jogadores).some((j) => j.local === id));
+    }
+    renova(id) {
+      const L = this.locais[id]; let perdidos = 0;
+      for (const e of L.ents.values()) if (e.k === 'L' || (e.k === 'B' && e.t === 'sacola')) perdidos++;
+      const r = this.renov[id]; r.v++; r.saiu = null;
+      delete this.locais[id];
+      const N = this.local(id), nome = B.local(id).nome;
+      this.evento(0, { t: 'msg', txt: `${nome} mudou desde a última visita: tudo cheio de novo${perdidos ? ', e o que ficou largado lá se perdeu' : ''}.` });
+      this.evento(0, { t: 'renovado', id });
+      return N;
     }
     atualizaLocal(L, dt) {
       const t = this.t, noite = this.noite(), jogs = this.jogadoresEm(L.id);
@@ -2522,6 +2583,7 @@
       if (j.local === id && !gratis) return;
       const custo = gratis ? 0 : def.energia;
       if (j.energia < custo) return this.msg(j.pid, `Sem energia: precisa de ${custo}.`);
+      if (j.local !== id && this.podeRenovar(id)) this.renova(id);
       const L = this.local(id); if (!L) return this.msg(j.pid, 'Local indisponível.');
       j.energia -= custo; j.craft = null; j.abrindo = null; j.levantando = null; j.preso = 0;
       j.local = id; j.x = L.spawn.x + this.rng.ent(-0.4, 0.4); j.y = L.spawn.y + this.rng.ent(-0.4, 0.4);
@@ -2713,7 +2775,7 @@
       const estr = {}; for (const e of this.locais.sitio.ents.values()) if (e.k === 'C') estr[e.t] = (estr[e.t] || 0) + 1;
       const torreSemMun = [...this.locais.sitio.ents.values()].some((e) => e.k === 'C' && e.semMun);
       const nn = B.numeroNoite(this.t), ph = Math.max(B.horda.primeiraNoite || 1, nn + B.horda.cadaNoites - (nn % B.horda.cadaNoites));
-      return { v: this.versaoPub, liberadas: [...this.liberadas], baus, estr, noite: nn, proximaHorda: ph - nn, torreSemMun, maxArrasada: this.estat.maxArrasada || 0 };
+      return { v: this.versaoPub, liberadas: [...this.liberadas], baus, estr, noite: nn, proximaHorda: ph - nn, torreSemMun, maxArrasada: this.estat.maxArrasada || 0, renovados: Object.keys(this.renov).filter((id) => this.podeRenovar(id)) };
     }
     // terreno estático (vai uma vez por troca de local): formas, paredes, props e a grade (para a névoa de visão)
     terreno(id) {
@@ -2749,13 +2811,13 @@
         locais[id] = s;
       }
       return { v: B.versao, jogo: 'dois-farois', salvoEm: Date.now(), semente: this.semente, t: this.t, liberadas: [...this.liberadas],
-        jogadores: jog, locais, idSeq: this.idSeq, estat: this.estat, ultimaHorda: this.horda ? this.ultimaHorda - 1 : this.ultimaHorda, chefesVolta: this.chefesVolta, marcos: this.marcos }; // horda em andamento recomeça na mesma noite
+        jogadores: jog, locais, idSeq: this.idSeq, estat: this.estat, ultimaHorda: this.horda ? this.ultimaHorda - 1 : this.ultimaHorda, chefesVolta: this.chefesVolta, renov: this.renov, marcos: this.marcos }; // horda em andamento recomeça na mesma noite
     }
     static carrega(o, opc) {
       if (!o || o.jogo !== 'dois-farois') throw new Error('Este arquivo não é um mundo de Dois Faróis.');
       if (o.v !== B.versao) throw new Error('Este salvamento é de uma versão antiga do jogo.');
       const M = new Mundo(Object.assign({ semente: o.semente }, opc || {}));
-      Object.assign(M, { t: o.t || 0, idSeq: Math.max(o.idSeq || 0, 900000000), ultimaHorda: o.ultimaHorda || 0, chefesVolta: o.chefesVolta || {}, marcos: o.marcos || {} });
+      Object.assign(M, { t: o.t || 0, idSeq: Math.max(o.idSeq || 0, 900000000), ultimaHorda: o.ultimaHorda || 0, chefesVolta: o.chefesVolta || {}, marcos: o.marcos || {}, renov: o.renov || {} });
       M.estat = Object.assign(M.estat, o.estat || {});
       for (const r of o.liberadas || []) M.liberadas.add(r);
       for (const id in o.locais) M.local(id);
@@ -5989,25 +6051,44 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     for (const nome of at) { const arr = []; for (const p of partes) arr.push(...p.geo.attributes[nome].array); out.setAttribute(nome, new THREE.Float32BufferAttribute(arr, nome === 'uv' ? 2 : 3)); }
     partes.forEach((p) => p.geo.dispose()); out.computeBoundingSphere(); return out;
   }
-  // ---- fibra (sisal/capim alto): folhas longas em leque, claras na ponta; balançam no shader ----
-  function fibraGeo(sem) {
-    const r = U.rng(sem), pos = [], cor = [], c = new THREE.Color(), base = new THREE.Color('#46661e'), ponta = new THREE.Color('#c8d468');
-    const n = 30;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * 6.28 + r() * 0.3, inc = 0.25 + r() * 0.75, alt = 0.8 + r() * 0.6, larg = 0.06 + r() * 0.035, seg = 4;
-      const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx;
-      let prev = null;
-      for (let k = 0; k <= seg; k++) {
-        const t = k / seg, h = alt * t, sai = Math.sin(inc) * alt * t * t * 0.9, w = larg * (1 - t * 0.92);
-        const cx = dx * (sai + 0.03), cz = dz * (sai + 0.03), y = h * Math.cos(inc * t * 0.8);
-        const L = [cx - px * w, y, cz - pz * w], R = [cx + px * w, y, cz + pz * w];
-        c.copy(base).lerp(ponta, Math.pow(t, 0.8));
-        if (prev) { const [pL, pR, pc] = prev; for (const v of [pL, pR, L, pR, R, L]) pos.push(...v); for (const cc of [pc, pc, c, pc, c, c]) cor.push(cc.r, cc.g, cc.b); }
-        prev = [L, R, c.clone()];
-      }
+  // ---- fibra (sisal/capim alto): rosetas de folhas largas vistas de cima + leques cruzados (textura com alfa e contorno) ----
+  function texFibra() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+    const folha = (x0, y0, ang, comp, larg, seca) => { // lâmina larga com nervura, base verde e ponta clara/seca
+      g.save(); g.translate(x0, y0); g.rotate(ang);
+      const gr = g.createLinearGradient(0, 0, comp, 0); gr.addColorStop(0, '#86b03a'); gr.addColorStop(0.5, '#cfe060'); gr.addColorStop(1, seca ? '#f4e6a8' : '#eef4a0');
+      g.beginPath(); g.moveTo(0, -larg * 0.35); g.quadraticCurveTo(comp * 0.45, -larg, comp, 0); g.quadraticCurveTo(comp * 0.45, larg, 0, larg * 0.35); g.closePath();
+      g.fillStyle = gr; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#3a4614'; g.stroke();
+      g.strokeStyle = 'rgba(60,80,20,0.7)'; g.lineWidth = 1; g.beginPath(); g.moveTo(2, 0); g.lineTo(comp * 0.92, 0); g.stroke();
+      g.restore();
+    };
+    // roseta (esquerda): folhas saindo do centro em todas as direções, em 2 camadas
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2 + k * 0.29; folha(128, 128, a, k ? 92 : 122, k ? 20 : 24, i % 4 === 0); }
+    g.fillStyle = '#3a5418'; g.beginPath(); g.arc(128, 128, 14, 0, 7); g.fill();
+    // leque (direita): folhas saindo da base e abrindo para cima
+    for (let i = 0; i < 11; i++) { const a = -Math.PI / 2 + (i - 5) * 0.2; folha(384, 250, a, 170 + (5 - Math.abs(i - 5)) * 10, 16, i % 3 === 0); }
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+  }
+  function fibraGeo() {
+    const pos = [], uv = [], nor = [];
+    const quad = (pts, uvs, n) => { for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...pts[k]); uv.push(...uvs[k]); nor.push(...n); } };
+    const ros = [[0, 0], [0.5, 0], [0.5, 1], [0, 1]], leq = [[0.5, 0], [1, 0], [1, 1], [0.5, 1]];
+    // duas rosetas em alturas diferentes (de cima é o que se vê)
+    for (const [h, r, a] of [[0.28, 0.85, 0], [0.5, 0.6, 0.4]]) { const c = Math.cos(a) * r, s2 = Math.sin(a) * r; quad([[-c + s2, h, -s2 - c], [c + s2, h, s2 - c], [c - s2, h, s2 + c], [-c - s2, h, -s2 + c]], ros, [0, 1, 0]); }
+    // três leques cruzados, inclinados para fora
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI, dx = Math.cos(a) * 0.8, dz = Math.sin(a) * 0.8; quad([[-dx, 0, -dz], [dx, 0, dz], [dx, 1.05, dz], [-dx, 1.05, -dz]], leq, [-Math.sin(a), 0.3, Math.cos(a)]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return g;
+  }
+  // ---- arbusto de frutas: moita baixa verde-escura + dezenas de frutinhas vermelhas em cachos ----
+  function frutasGeo(sem) {
+    const r = U.rng(sem), partes = [];
+    for (let c = 0; c < 14; c++) {
+      const a = r() * 6.28, d = 0.25 + r() * 0.75, cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = 0.62 * Math.sqrt(Math.max(0.05, 1 - (d / 1.15) ** 2)) + 0.05;
+      const n = 3 + Math.floor(r() * 3);
+      for (let k = 0; k < n; k++) { const g = new THREE.SphereGeometry(0.075 + r() * 0.03, 7, 5); g.translate(cx + (r() - 0.5) * 0.16, cy + r() * 0.08, cz + (r() - 0.5) * 0.16); partes.push({ geo: g.index ? g.toNonIndexed() : g }); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
-    g.computeVertexNormals(); return g;
+    return junta(partes);
   }
   function materialBalanca(cfg) { // balanço suave do vento: desloca pela altura do vértice e pela posição da instância
     const m = new THREE.MeshStandardMaterial(cfg), U2 = { tempo: { value: 0 } };
@@ -6098,7 +6179,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       for (const o of [...this.estatico.children]) { this.estatico.remove(o); o.traverse(libera); }
       for (const [id, d] of this.dyn) this.tira(id, d);
       this.dyn.clear(); this.mortos.forEach((m) => m.d && tira3d(m.d.obj)); this.mortos.clear(); this.saltos.clear();
-      this.fx.limpa();
+      this.fx.limpa(); for (const q of this.quedas || []) tira3d(q.g); this.quedas = [];
       this.ter = ter; this.nos = null; this.cameraPos = null; this.postes = []; this.tetos = [];
       const M = this.mats, Lt = new Lote();
       const tex = DF.Tex.chao(ter, Math.min(12, 1024 / Math.max(ter.w, ter.h)));
@@ -6293,16 +6374,22 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         const somb = mk('pedraSombra', new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2).translate(0, 0.02, 0), sm, grupos.pedra.length, false); somb.receiveShadow = false;
         grupos.pedra.forEach((e, i) => { this.nos.idxSombra = this.nos.idxSombra || new Map(); this.nos.idxSombra.set(e.id, i); });
       }
-      if (grupos.capim) { // fibra: touceira alta, clara e balançando
-        const mf = this._matFibra || (this._matFibra = materialBalanca({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
-        mf.userData.fixo = true;
-        mk('capim', fibraGeo(9), mf, grupos.capim.length, true); grupos.capim.forEach((e, i) => this.nos.idx.set(e.id, i));
+      if (grupos.capim) { // fibra: rosetas de folhas largas verde-amareladas com contorno, balançando
+        const mf = this._matFibra || (this._matFibra = (() => { const t = texFibra(); return materialBalanca({ map: t, emissiveMap: t, emissive: '#5a5a48', alphaTest: 0.45, roughness: 0.8, side: THREE.DoubleSide }); })());
+        mf.userData.fixo = true; mf.map.userData = { fixo: true }; mf.emissiveMap.userData = { fixo: true };
+        mk('capim', fibraGeo(), mf, grupos.capim.length, true); grupos.capim.forEach((e, i) => this.nos.idx.set(e.id, i));
         // brilho de coletável perto do jogador (um só, no capim mais próximo)
         if (!this.brilhoFibra) { this.brilhoFibra = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f0e090', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); this.brilhoFibra.material.userData.fixo = true; }
         this.cena.add(this.brilhoFibra);
       }
       if (grupos.junco) { mk('junco', tufoGeo(1.2, 16, 13), new THREE.MeshStandardMaterial({ color: '#6e7040', roughness: 1, side: THREE.DoubleSide }), grupos.junco.length, false); grupos.junco.forEach((e, i) => this.nos.idx.set(e.id, i)); }
-      if (grupos.arbusto) { mk('arbusto', copaGeo(23), new THREE.MeshStandardMaterial({ map: M.folhas.map, color: '#3e4a2c', roughness: 1 }), grupos.arbusto.length); grupos.arbusto.forEach((e, i) => this.nos.idx.set(e.id, i)); }
+      if (grupos.arbusto) {
+        const ga = copaGeo(23); ga.scale(1, 0.75, 1);
+        mk('arbusto', ga, new THREE.MeshStandardMaterial({ map: M.folhas.map, color: '#24361a', roughness: 1 }), grupos.arbusto.length);
+        const mfr = this._matFruta || (this._matFruta = new THREE.MeshStandardMaterial({ color: '#e0141a', emissive: '#8a0408', emissiveIntensity: 0.55, roughness: 0.35, metalness: 0 })); mfr.userData.fixo = true;
+        mk('frutas', frutasGeo(5), mfr, grupos.arbusto.length, false);
+        grupos.arbusto.forEach((e, i) => this.nos.idx.set(e.id, i));
+      }
       if (grupos.feno) { const g = new THREE.CylinderGeometry(0.65, 0.65, 1.1, 14); g.rotateZ(Math.PI / 2); mk('feno', g, M.feno, grupos.feno.length); grupos.feno.forEach((e, i) => this.nos.idx.set(e.id, i)); }
       if (grupos.sucata) { mk('sucata', sucataGeo(7), new THREE.MeshStandardMaterial({ map: M.chapa.map, vertexColors: true, metalness: 0.35, roughness: 0.7 }), grupos.sucata.length); grupos.sucata.forEach((e, i) => this.nos.idx.set(e.id, i)); }
       if (grupos.entulho) { mk('entulho', pedraGeo(17, 0.5), new THREE.MeshStandardMaterial({ map: M.concreto.map, color: '#8a867c', roughness: 1 }), grupos.entulho.length); grupos.entulho.forEach((e, i) => this.nos.idx.set(e.id, i)); }
@@ -6315,7 +6402,9 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const i = this.nos.idx.get(e.id); if (i == null) return;
       if (e.t === 'pedra' && !this.nos.var.has(e.id)) return;
       if (!forca && this.nosEstado.get(e.id) === e.s) return;
+      const antes = this.nosEstado.get(e.id);
       this.nosEstado.set(e.id, e.s);
+      if (!forca && antes === 1 && e.s !== 1) this.esgotou(e); // árvore tomba; pedras e outros soltam poeira
       const m = this.nos.malhas, cheio = e.s === 1, vr = (e.c || 0) / 10;
       const set = (nome, mat) => { const im = m[nome]; if (!im) return; im.setMatrixAt(i, mat); im.instanceMatrix.needsUpdate = true; };
       if (e.t === 'arvore') {
@@ -6328,10 +6417,49 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         const is = this.nos.idxSombra && this.nos.idxSombra.get(e.id), ms = m.pedraSombra; if (ms && is != null) { ms.setMatrixAt(is, comp(e.x, 0, e.y, 0, k, 1, k)); ms.instanceMatrix.needsUpdate = true; }
       } else if (e.t === 'capim') set('capim', comp(e.x, 0, e.y, vr * 6, cheio ? 1 + vr * 0.3 : 0.35, cheio ? 1 + vr * 0.25 : 0.2, cheio ? 1 + vr * 0.3 : 0.35));
       else if (e.t === 'junco') set('junco', comp(e.x, 0, e.y, vr * 6, cheio ? 1.1 : 0.4, cheio ? 1 : 0.25, cheio ? 1.1 : 0.4));
-      else if (e.t === 'arbusto') set('arbusto', comp(e.x, 0.35, e.y, vr * 6, cheio ? 0.75 : 0.35, cheio ? 0.75 : 0.3, cheio ? 0.75 : 0.35));
+      else if (e.t === 'arbusto') { // colhido: a moita fica (um pouco menor), as frutas somem até renascer
+        set('arbusto', comp(e.x, 0.3, e.y, vr * 6, cheio ? 0.8 : 0.65, cheio ? 0.8 : 0.6, cheio ? 0.8 : 0.65));
+        set('frutas', comp(e.x, cheio ? 0.3 : -50, e.y, vr * 6, 0.8, 0.8, 0.8));
+      }
       else if (e.t === 'feno') set('feno', comp(e.x, cheio ? 0.65 : -5, e.y, vr * 6));
       else if (e.t === 'sucata') set('sucata', comp(e.x, 0, e.y, vr * 6, cheio ? 1.1 : 0.5, cheio ? 1 : 0.35, cheio ? 1.1 : 0.5));
       else if (e.t === 'entulho') set('entulho', comp(e.x, 0.1, e.y, vr * 6, cheio ? 1.5 + vr * 0.4 : 0.6, cheio ? 1.1 : 0.4, cheio ? 1.4 : 0.6));
+    }
+
+    // árvore cortada: uma cópia tomba a partir da base, para o lado oposto ao jogador mais perto, quica, solta poeira e
+    // afunda depois de ~2,5 s (o toco fica no lugar pelo instanciado)
+    esgotou(e) {
+      if (e.t !== 'arvore') { this.fx.poeira(e.x, e.y); return; }
+      const vr = (e.c || 0) / 10, alt = 3.2 + vr * 1.6, esc = 1.5 + vr * 0.9, M = this.mats, m = this.nos.malhas;
+      const g = new THREE.Group(); g.position.set(e.x, 0, e.y);
+      const piv = new THREE.Group(); g.add(piv);
+      const casca = this._cascaQueda || (this._cascaQueda = new THREE.MeshStandardMaterial({ map: M.casca.map, color: V.arvore.tronco, roughness: 0.95 })); casca.userData.fixo = true;
+      const tr = new THREE.Mesh(m.tronco.geometry, casca); tr.scale.set(1 + vr * 0.3, alt, 1 + vr * 0.3); tr.position.y = 0.45; tr.castShadow = true; piv.add(tr); // começa acima do toco
+      const cp = new THREE.Mesh(m.copa.geometry, M.folhas.clone()); cp.material.userData = {}; const ci = this.nos.idx.get(e.id), cc = new THREE.Color();
+      if (m.copa.instanceColor && ci != null) { m.copa.getColorAt(ci, cc); cp.material.color.copy(cc); }
+      cp.scale.setScalar(esc); cp.position.y = alt + 0.2; cp.castShadow = true; piv.add(cp);
+      let ox = 1, oz = 0; // direção da queda: para longe do jogador mais perto
+      const eu = this.eu; if (eu) { const dx = e.x - eu.x, dz = e.y - eu.y, l = Math.hypot(dx, dz); if (l > 0.01) { ox = dx / l; oz = dz / l; } }
+      g.rotation.y = Math.atan2(-oz, ox) ; // eixo local x aponta para a queda; tomba girando em z
+      this.cena.add(g);
+      const fim = Math.PI / 2 - Math.asin(Math.min(0.6, esc * 0.42 / (alt + 0.2))); // a copa encosta no chão e segura o tronco um pouco inclinado
+      this.quedas = this.quedas || []; this.quedas.push({ g, piv, t: 0, bateu: false, x: e.x, y: e.y, ox, oz, alt, fim });
+      this.fx.lascas(e.x, e.y, 'arvore');
+    }
+    animaQuedas(dt) {
+      if (!this.quedas || !this.quedas.length) return;
+      if (this._congelaQuedas) dt = 0; // (testes: quadro exato)
+      for (let i = this.quedas.length - 1; i >= 0; i--) {
+        const q = this.quedas[i]; q.t += dt;
+        const T = 1.05; // tempo da queda: acelera como um corpo girando no pé
+        let a;
+        if (q.t < T) { const k = q.t / T; a = q.fim * k * k * k; }
+        else { const k = q.t - T; a = q.fim - 0.09 * Math.exp(-k * 7) * Math.abs(Math.sin(k * 18)); // quique pequeno no chão
+          if (!q.bateu) { q.bateu = true; for (let s = 0.3; s <= 1; s += 0.17) this.fx.poeira(q.x + q.ox * q.alt * s, q.y + q.oz * q.alt * s); this.treme = Math.max(this.treme, U.dist2(q.x, q.y, this.eu ? this.eu.x : q.x, this.eu ? this.eu.y : q.y) < 100 ? 0.15 : 0); } }
+        q.piv.rotation.z = -a;
+        if (q.t > 2.4) q.g.position.y = -(q.t - 2.4) * 0.9; // afunda no chão
+        if (q.t > 3.3) { tira3d(q.g); q.piv.children[1].material.dispose(); this.quedas.splice(i, 1); }
+      }
     }
 
     // ---------------- entidades dinâmicas ----------------
@@ -6365,7 +6493,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       // copa semitransparente quando alguém passa embaixo
       if (this.nos && this.nos.malhas.copa) {
         const copa = this.nos.malhas.copa; let k = 0;
-        if (this._copaEsc) for (const [i, mtx] of this._copaEsc) copa.setMatrixAt(i, mtx);
+        // devolve as copas escondidas — só das árvores que continuam em pé (a cortada já tem a copa fora: não pode voltar a flutuar)
+        if (this._copaEsc) for (const [i, mtx, id] of this._copaEsc) if (this.nosEstado.get(id) === 1) copa.setMatrixAt(i, mtx);
         if (this._copaEsc && this._copaEsc.length) copa.instanceMatrix.needsUpdate = true;
         this._copaEsc = [];
         for (const t of this.transp) t.visible = false;
@@ -6374,7 +6503,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           if (U.dist2(n.x, n.y, j.x, j.y) > 2.4 * 2.4) continue;
           const i = this.nos.idx.get(n.id), mtx = new THREE.Matrix4(); copa.getMatrixAt(i, mtx);
           if (mtx.elements[13] < -10) continue;
-          this._copaEsc.push([i, mtx.clone()]);
+          this._copaEsc.push([i, mtx.clone(), n.id]);
           this.transp[k].matrix.copy(mtx); this.transp[k].visible = true; k++;
           copa.setMatrixAt(i, comp(0, -60, 0, 0)); copa.instanceMatrix.needsUpdate = true;
         }
@@ -6848,6 +6977,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     quadro(dt, ctx) {
       this.t += dt; this.pid = ctx.pid;
       if (this._matFibra) this._matFibra.userData.tempo.value = this.t;
+      this.animaQuedas(dt);
       if (this.brilhoFibra) { // brilho sutil na fibra coletável mais perto (até 3 m)
         let melhor = null, md = 9;
         if (this.eu && this.nosLista) for (const n of this.nosLista) { if (n.t !== 'capim' || this.nosEstado.get(n.id) !== 1) continue; const d2 = U.dist2(n.x, n.y, this.eu.x, this.eu.y); if (d2 < md) { md = d2; melhor = n; } }
@@ -7380,7 +7510,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 (function (raiz) {
   'use strict';
   const DF = raiz.DF;
-  const T = {};
+  const T = { _seqCanal: 0 };
 
   // ---------- utilidades ----------
   T.carregaScript = function (url, ms = 6000) {
@@ -7418,10 +7548,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 
   // canal genérico em cima de algo que tem send/close
   function canal(tipo, enviar, fechar) {
-    const c = { tipo, aberto: true, onmensagem: null, onfechar: null, mudo: false };
+    const c = { tipo, aberto: true, onmensagem: null, onfechar: null, mudo: false, id: ++T._seqCanal };
+    // testes: atraso de rede (ordem preservada, como um canal confiável) e travadas; T.simula = { min, max, extra, pExtra }
+    let ultimaEntrega = 0;
+    const atrasa = (fn) => { const S = T.simula; if (!S) return fn(); const agora = performance.now(), d = S.min + Math.random() * (S.max - S.min) + (Math.random() < (S.pExtra || 0) ? S.extra || 0 : 0);
+      const quando = Math.max(ultimaEntrega, agora + d); ultimaEntrega = quando; setTimeout(fn, quando - agora); };
     // mensagens grandes (terreno das cidades) vão em pedaços: alguns navegadores limitam o tamanho no WebRTC
     const PEDACO = 15000; let seqP = 0; const partes = new Map();
-    const manda = (txt) => { if (c.aberto && !c.mudo) try { enviar(txt); } catch (e) { /* canal caindo */ } };
+    const manda = (txt) => { if (c.aberto && !c.mudo) atrasa(() => { if (c.aberto) try { enviar(txt); } catch (e) { /* canal caindo */ } }); };
     c.enviar = (txt) => {
       if (txt.length <= PEDACO) return manda(txt);
       const id = ++seqP, n = Math.ceil(txt.length / PEDACO);
@@ -7519,11 +7653,15 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           this.peer.on('open', () => { clearTimeout(tm); ok(); });
           this.peer.on('error', (e) => { clearTimeout(tm); falha(new Error('Falha no PeerJS: ' + e.type)); });
         });
+        this.peer.on('disconnected', () => { try { if (!this.peer.destroyed) this.peer.reconnect(); } catch (e) { /* */ } }); // servidor de encontro caiu: volta (as conexões abertas seguem)
       }
+      if (this.peer.disconnected && !this.peer.destroyed) { try { this.peer.reconnect(); } catch (e) { /* */ } await new Promise((r) => setTimeout(r, 800)); }
       return new Promise((ok, falha) => {
         const conn = this.peer.connect(idSala(this.codigo), { reliable: true, serialization: 'raw' });
-        const tm = setTimeout(() => falha(new Error('A sala não respondeu.')), ms);
+        let desistiu = false;
+        const tm = setTimeout(() => { desistiu = true; falha(new Error('A sala não respondeu.')); }, ms);
         conn.on('open', () => {
+          if (desistiu) { try { conn.close(); } catch (e) { /* */ } return; } // abriu tarde: esta tentativa já foi dada como perdida
           clearTimeout(tm);
           const c = canal('peerjs', (txt) => conn.send(txt), () => conn.close());
           conn.on('data', (d) => c._recebe(typeof d === 'string' ? d : String(d)));
@@ -7624,7 +7762,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   // para não depender do balanço; se ele ficar menor, vale o menor.
   // o host marca o parceiro desconectado em 4 s (o design pede ~3 s); o cliente só derruba o canal em 6 s (tolera um engasgo
   // do iPhone do host). Como o mesmo token sempre retoma a vaga, os dois lados se reencontram sozinhos.
-  const QUEDA_HOST = 4, QUEDA = Math.min(6, (B.rede && B.rede.quedaApos) || 6);
+  // Queda só depois de N s sem NENHUMA mensagem (qualquer uma conta). O cliente desiste do canal antes (8 s) e o host
+  // depois (10 s): assim quem decide reconectar é o cliente, e o host aceita a retomada sem derrubar ninguém.
+  // O aviso na tela aparece já aos 2,5 s de silêncio (sem derrubar nada).
+  const QUEDA_HOST = 10, QUEDA = 8, AVISO = 2.5;
   const agora = () => performance.now() / 1000;
 
   // decodifica o array da visão num objeto para a cena
@@ -7662,7 +7803,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         if (!mesmo && this.cli && this.cli.canal !== canal && this.cli.canal.aberto && agora() - this.cli.visto < QUEDA_HOST) {
           return this.envia(canal, { k: 'cheio', txt: 'A sala já tem dois jogadores.' });
         }
-        if (this.cli && this.cli.canal !== canal) { const velho = this.cli.canal; velho.onmensagem = null; velho.onfechar = null; try { velho.fechar(); } catch (e) { /* */ } }
+        if (this.cli && this.cli.canal !== canal) { const velho = this.cli.canal; DF.U.diag('host', `retomada: canal ${velho.id} -> ${canal.id}`); velho.onmensagem = null; velho.onfechar = null; try { velho.fechar(); } catch (e) { /* */ } } // fechar o velho não é queda
         const token = m.token || DF.U.token(); // mesmo token = volta exatamente onde estava
         M.adicionaJogador(2, m.nome || 'Irmão', token);
         const j = M.jogadores[2];
@@ -7683,6 +7824,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     }
     cai(motivo) {
       if (!this.cli) return;
+      DF.U.diag('host', 'parceiro caiu: ' + motivo);
       this.mundo.desconecta(2);
       this.mundo.msg(1, 'Conexão com o parceiro caiu. O mundo segue; ele volta de onde parou ao reconectar.');
       this.cli.canal.onmensagem = null;
@@ -7723,10 +7865,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.ultimoMsg = 0; this.seq = 0; this.rtt = 0; this.pausado = false;
       this.nome = DF.U.ls.get('df-nome') || 'Irmão';
     }
+    set estado(v) { if (v !== this._estado) DF.U.diag('cliente', `${this._estado || '-'} -> ${v}`); this._estado = v; }
+    get estado() { return this._estado; }
     async conecta(retomar) {
       this.estado = retomar ? 'reconectando' : 'conectando';
       const canal = await this.fabrica();
-      this.canal = canal;
+      const velho = this.canal; if (velho && velho !== canal) { velho.onmensagem = null; velho.onfechar = null; } // o canal velho não fala mais nada
+      this.canal = canal; DF.U.diag('cliente', `canal ${canal.id} (${canal.tipo})`);
       // só o canal ATUAL conta: um canal velho que ainda recebe estado não pode manter o cliente "vendo o mundo" sem entrada
       canal.onmensagem = (t) => { if (this.canal === canal) this.recebe(t); };
       canal.onfechar = () => { if (this.canal === canal) this.queda(); };
@@ -7739,6 +7884,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     recebe(txt) {
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
       this.ultimoMsg = agora();
+      if (m.k !== 'estado' && m.k !== 'pong') DF.U.diag('rede<', m.k + (m.k === 'evento' ? ':' + m.l.map((x) => x.t).join(',') : ''));
+      else if (m.k === 'estado' && (this._nEst = (this._nEst || 0) + 1) % 40 === 0) DF.U.diag('rede<', `estado x40 eu=${m.eu ? JSON.stringify({ v: m.eu.vida, c: m.eu.caido, p: m.eu.preso, l: m.eu.local }) : '-'}`);
       try { this.trata(m); } catch (e) { DF.U.erro && DF.U.erro(e, 'cliente.recebe ' + m.k); }
     }
     trata(m) {
@@ -7749,8 +7896,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           if (this.o.terreno) this.o.terreno(m.terreno);
           if (this.o.conectou) this.o.conectou(m.retomou);
           break;
-        case 'cheio': // voltando de uma queda, a recusa costuma ser o host ainda segurando o canal velho: tenta de novo
-          if (this.inicioQueda && agora() - this.inicioQueda < B.rede.reconectarMax && !/Versões/.test(m.txt)) { this.estado = 'reconectando'; break; } // o laço de queda() tenta de novo
+        case 'cheio': // voltando de uma queda, a recusa costuma ser o host ainda segurando o canal velho: o laço tenta de novo
+          if (this._reconectando && !/Versões/.test(m.txt)) { this._recusado = true; break; }
           this.estado = 'recusado'; if (this.o.recusado) this.o.recusado(m.txt); break;
         case 'terreno': this.snaps = []; this.mapa.clear(); if (this.o.terreno) this.o.terreno(m.terreno); break;
         case 'estado': this.estadoRecebido(m); break;
@@ -7802,24 +7949,42 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         if (!this._ping || t - this._ping > B.rede.pingCada) { this._ping = t; this.envia({ k: 'ping', t }); }
         // 2 s sem nada do host: só avisa (a entrada continua indo: se o host voltar, o jogo segue na hora)
         const sil = t - this.ultimoMsg;
-        if (sil > 1.5 && !this.pausado) { const n = Math.floor(sil); if (!this.mudo || n !== this._mudoN) { this.mudo = true; this._mudoN = n; if (this.o.mudo) this.o.mudo(true, n); } }
+        if (sil > AVISO && !this.pausado) { const n = Math.floor(sil); if (!this.mudo || n !== this._mudoN) { this.mudo = true; this._mudoN = n; if (this.o.mudo) this.o.mudo(true, n); } }
         else if (sil < 1 && this.mudo) { this.mudo = false; if (this.o.mudo) this.o.mudo(false); }
         if (sil > QUEDA && !this.pausado) { try { this.canal.fechar(); } catch (e) { /* */ } this.queda(); }
       }
     }
-    // conexão caiu: tenta de novo a cada 2 s por até 2 min
+    // conexão caiu: UMA tentativa por vez; cada tentativa espera o "bem-vindo" (que traz o terreno inteiro e pode demorar
+    // no celular) antes de desistir dela; entre tentativas, espera 1, 2, 4 e no máximo 8 s; desiste depois de 2 min
     queda() {
-      if (this.estado === 'reconectando' || this.estado === 'desistiu') return;
-      this.estado = 'reconectando'; this.inicioQueda = agora();
+      if (this.estado === 'desistiu' || this._reconectando) return;
+      this._reconectando = true; this.estado = 'reconectando'; this.inicioQueda = agora(); this.mudo = false;
       if (this.o.queda) this.o.queda();
+      let espera = 1;
       const tenta = async () => {
-        if (this.estado !== 'reconectando') return;
-        if (agora() - this.inicioQueda > B.rede.reconectarMax) { this.estado = 'desistiu'; if (this.o.desistiu) this.o.desistiu(); return; }
+        if (this.estado === 'jogando') { this._reconectando = false; return; }
+        if (agora() - this.inicioQueda > B.rede.reconectarMax) { this._reconectando = false; this.estado = 'desistiu'; if (this.o.desistiu) this.o.desistiu(); return; }
         if (this.o.tentando) this.o.tentando(Math.round(agora() - this.inicioQueda), Math.round(B.rede.reconectarMax));
-        try { await this.conecta(true); } catch (e) { setTimeout(tenta, B.rede.reconectarCada * 1000); return; }
-        setTimeout(() => { if (this.estado === 'reconectando') tenta(); }, B.rede.reconectarCada * 1000);
+        let entrou = false;
+        try { this._recusado = false; const c = await this.conecta(true); entrou = await this.esperaBemvindo(c, 20000); } catch (e) { /* falhou: tenta de novo */ }
+        if (entrou || this.estado === 'jogando') { this._reconectando = false; return; }
+        this.estado = 'reconectando';
+        setTimeout(tenta, espera * 1000); espera = Math.min(8, espera * 2);
       };
-      setTimeout(tenta, B.rede.reconectarCada * 1000);
+      setTimeout(tenta, 1000);
+    }
+    // espera o "bem-vindo" neste canal: enquanto chegam pedaços (terreno), continua esperando; recusa ou canal fechado = não
+    esperaBemvindo(c, ms) {
+      return new Promise((ok) => {
+        const t0 = agora();
+        const olha = () => {
+          if (this.estado === 'jogando') return ok(true);
+          if (this._recusado || this.canal !== c || !c.aberto) return ok(false);
+          if (agora() - Math.max(t0, this.ultimoMsg) > Math.min(ms / 1000, 8) || agora() - t0 > ms / 1000) return ok(false);
+          setTimeout(olha, 100);
+        };
+        olha();
+      });
     }
     fecha() { this.estado = 'desistiu'; clearInterval(this._intervalo); if (this.canal) this.canal.fechar(); }
   }
@@ -7900,14 +8065,39 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.mov = { id: null, ox: 0, oy: 0, x: 0, y: 0 }; this.mir = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
       this.botoes = 0; this.teclas = new Set(); this.mouse = null; this.ativo = true; this.forcado = null;
       const pe = (n, f) => alvo.addEventListener(n, f, { passive: false });
-      pe('pointerdown', (e) => this.baixa(e)); pe('pointermove', (e) => this.move(e));
-      pe('pointerup', (e) => this.sobe(e)); pe('pointercancel', (e) => this.sobe(e)); pe('lostpointercapture', (e) => this.sobe(e));
-      document.addEventListener('visibilitychange', () => { if (document.hidden) this.solta(); });
+      // toque: touch events com identifier (no iOS, só pointer events deixa o sistema roubar o gesto — lupa, borda,
+      // toque longo — e o joystick fica preso). Os pointer events de toque são ignorados quando há touch events.
+      this.temToque = 'ontouchstart' in raiz;
+      if (this.temToque) {
+        const te = (n, f) => alvo.addEventListener(n, f, { passive: false });
+        te('touchstart', (e) => { e.preventDefault(); for (const t of e.changedTouches) this.baixa({ pointerId: 't' + t.identifier, pointerType: 'touch', clientX: t.clientX, clientY: t.clientY, preventDefault() {} }); DF.U.diag && DF.U.diag('toque+', e.touches.length); });
+        te('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) this.move({ pointerId: 't' + t.identifier, pointerType: 'touch', clientX: t.clientX, clientY: t.clientY }); });
+        const fim = (e) => { for (const t of e.changedTouches) this.sobe({ pointerId: 't' + t.identifier, pointerType: 'touch' }); this.confere(e.touches); DF.U.diag && DF.U.diag(e.type === 'touchcancel' ? 'toque cancelado' : 'toque-', e.touches.length); };
+        te('touchend', fim); te('touchcancel', fim);
+        // qualquer toque que termina em qualquer lugar da página confere se sobrou algum dedo de verdade
+        addEventListener('touchend', (e) => this.confere(e.touches), { capture: true }); addEventListener('touchcancel', (e) => this.confere(e.touches), { capture: true });
+      }
+      pe('pointerdown', (e) => { if (!(this.temToque && e.pointerType === 'touch')) this.baixa(e); }); pe('pointermove', (e) => { if (!(this.temToque && e.pointerType === 'touch')) this.move(e); });
+      const sp = (e) => { if (!(this.temToque && e.pointerType === 'touch')) this.sobe(e); };
+      pe('pointerup', sp); pe('pointercancel', sp); pe('lostpointercapture', sp);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.solta(true); });
+      addEventListener('pagehide', () => this.solta(true));
       addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; this.teclas.add(e.code); if (this.aoTecla) this.aoTecla(e.code); });
       addEventListener('keyup', (e) => this.teclas.delete(e.code));
-      addEventListener('blur', () => { this.teclas.clear(); this.solta(); });
+      addEventListener('blur', () => { this.teclas.clear(); this.solta(true); });
     }
-    solta() { this.mov.id = this.mir.id = null; this.mov.x = this.mov.y = this.mir.x = this.mir.y = 0; this.mouse = null; }
+    // solta os joysticks (e, com tudo=true, também os botões seguros: ação etc.)
+    solta(tudo) {
+      this.mov.id = this.mir.id = null; this.mov.x = this.mov.y = this.mir.x = this.mir.y = 0; this.mouse = null;
+      if (tudo) { this.botoes = 0; if (this.aoSoltarTudo) try { this.aoSoltarTudo(); } catch (e) { /* */ } }
+    }
+    // dedos que realmente seguem na tela (TouchList): joystick cujo dedo sumiu é solto; nenhum dedo = solta tudo
+    confere(toques) {
+      if (!toques) return;
+      const vivos = new Set(); for (const t of toques) vivos.add('t' + t.identifier);
+      for (const j of [this.mov, this.mir]) if (j.id != null && String(j.id)[0] === 't' && !vivos.has(j.id)) { j.id = null; j.x = j.y = 0; }
+      if (!toques.length && (this.botoes || this.mov.id != null || this.mir.id != null)) this.solta(true);
+    }
     baixa(e) {
       if (!this.ativo) return;
       e.preventDefault();
@@ -7919,9 +8109,9 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       }
       const j = esq ? this.mov : this.mir;
       // dedo novo do mesmo lado assume o joystick (se um pointerup/cancel se perdeu, o joystick nunca fica preso)
-      if (j.id !== null && j.id !== e.pointerId) { try { this.alvo.releasePointerCapture(j.id); } catch (er) { /* */ } }
+      if (j.id !== null && j.id !== e.pointerId && typeof j.id === 'number') { try { this.alvo.releasePointerCapture(j.id); } catch (er) { /* */ } }
       j.id = e.pointerId; j.ox = e.clientX; j.oy = e.clientY; j.x = 0; j.y = 0; j.raio = this.raio * (Z ? (esq ? Z.mov.s : Z.mir.s) : 1);
-      try { this.alvo.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+      if (typeof e.pointerId === 'number') try { this.alvo.setPointerCapture(e.pointerId); } catch (er) { /* */ }
     }
     move(e) {
       if (e.pointerType === 'mouse') { if (!this.mouse) this.mouse = { x: e.clientX, y: e.clientY, atira: false }; this.mouse.x = e.clientX; this.mouse.y = e.clientY; return; }
@@ -8174,6 +8364,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.acaoAnel = h.acao.querySelector('circle');
       h.acao.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (J.construir.ativo) { J.construcaoColoca(); h.acao.classList.add('ativo'); return; } J.entrada.botoes |= 1; h.acao.classList.add('ativo'); });
       const solta = () => { J.entrada.botoes &= ~1; h.acao.classList.remove('ativo'); };
+      J.entrada.aoSoltarTudo = () => { h.acao.classList.remove('ativo'); if (this._segurando) this._segurando = null; };
       h.acao.addEventListener('pointerup', solta); h.acao.addEventListener('pointercancel', solta); h.acao.addEventListener('pointerleave', solta);
       h.recarga = bt('b-recarga', 'recarregar', () => J.acao({ t: 'recarregar' }), 'Recarregar');
       h.troca = bt('b-troca', 'trocar', () => J.acao({ t: 'troca_arma' }), 'Trocar arma');
@@ -8460,6 +8651,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           const np = Math.min(10, d.perigo);
           if (np) for (let k = 0; k < np; k++) { g.beginPath(); g.arc(x - (np - 1) * 3.6 + k * 7.2, y + (aberto ? 42 : 37), 2.4, 0, TAU); g.fillStyle = '#b8483a'; g.fill(); }
           if (d.chefe) { g.font = `700 9px ${fonte}`; g.fillStyle = '#d0806a'; g.fillText('CHEFE', x, y - (aberto ? 24 : 19)); }
+          if (J.pub && (J.pub.renovados || []).includes(d.id)) { g.font = `700 9px ${fonte}`; g.fillStyle = '#9ad07a'; g.fillText('RENOVADO', x, y + (aberto ? 52 : 47) + (Math.min(10, d.perigo) ? 4 : -6)); }
           const P = eu.parceiro;
           if (P && P.local === d.id) { g.beginPath(); g.arc(x + 18, y - 16, 8, 0, TAU); g.fillStyle = V.jogadores[P.pid]; g.fill(); }
         }
@@ -8497,6 +8689,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       corpo.appendChild(this.botaoTelaCheia());
       B2('Personalizar HUD', () => DF.HudLayout.edita(this));
       B2('Destravar (controles ou conexão presos)', () => J.destravar());
+      B2('Copiar diagnóstico', async () => {
+        const ex = `papel ${J.papel} pid ${J.pid} cliente ${J.cli ? J.cli.estado : '-'} entrada ativa ${J.entrada.ativo} painel ${!!this.painel} sobre ${!!this.sobre} HUD ${DF.U.ls.get('df-hud') || '{}'}`;
+        const txt = DF.U.diagTexto(ex);
+        try { await navigator.clipboard.writeText(txt); this.toast('Diagnóstico copiado: cole na conversa.'); } catch (e) { this.fecha(); this.copiaTexto(txt); }
+      });
       if (J.papel === 'host') {
         B2('Salvar agora', async () => { const r = await J.salvar(); this.toast(r ? 'Mundo salvo.' : 'Não deu para salvar aqui; exporte uma cópia.'); });
         B2('Exportar cópia (arquivo)', () => { try { this.toast('Cópia gerada: ' + J.exportar()); } catch (e) { this.toast('Baixar arquivo não é permitido aqui.'); } });
@@ -9090,6 +9287,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const p0 = performance.now();
       if (this.construir.ativo) { if ((e.b & 1) && !this._bAnt && this.entrada.forcado) this.construcaoColoca(); this._bAnt = e.b & 1; e.b &= ~1; }
       this.ultimaEntrada = e;
+      { const k = `${Math.round(e.jx * 2)},${Math.round(e.jy * 2)},${e.b},${this.entrada.mov.id != null ? 1 : 0}${this.entrada.mir.id != null ? 1 : 0},${this.entrada.ativo ? 1 : 0}`; if (k !== this._diagE) { this._diagE = k; U.diag('entrada', k); } }
       if (this.papel === 'host') {
         const M = this.mundo;
         M.entrada(1, e);
@@ -9111,6 +9309,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         this.noite = B.fatorNoite(this.cli.tempoMundo());
       }
       this.euEnt = (this.ents || []).find((x) => x.k === 'J' && x.id === this.pid) || null;
+      if (this.eu) { const k = `vida ${Math.round(this.eu.vida)} caido ${this.eu.caido || 0} preso ${this.eu.preso || 0} local ${this.eu.local} anim ${this.euEnt ? this.euEnt.s : '-'}`; if (k !== this._diagEu && (!this._diagEuT || t - this._diagEuT > 0.5)) { this._diagEu = k; this._diagEuT = t; U.diag('eu', k); } }
       if (!this.ter || !this.ents) return;
       this.atualizaFantasma();
       const ctx = { pid: this.pid, dt, noite: this.noite };
