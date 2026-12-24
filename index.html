@@ -253,8 +253,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.3", "build": "20261224124707"};</script>
-<div id="df-versao">7.3</div>
+<script>window.DF_VERSAO = {"n": "7.4", "build": "20261224133306"};</script>
+<div id="df-versao">7.4</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -5164,6 +5164,8 @@
       if (c.tipo === 'atacar' && c.alvo) return c; // Mofado perto: lutar vem antes
       if (c.tipo !== 'atacar' && !['cortar', 'minerar', 'colher', 'cavar', 'agua'].includes(c.tipo)) return c;
       const L = this.locais[j.local], alc = B.jogador.alcance + B.jogador.raio + 0.3, dAlvo = c.alvo ? U.dist(c.alvo.x, c.alvo.y, j.x, j.y) : Infinity;
+      // o SEU corpo ao alcance vem antes de árvore, pedra e capim colados nele (senão o botão só dizia "Cortar")
+      for (const e of L.ents.values()) if (e.k === 'B' && e.t === 'cadaver' && e.dono === j.pid && U.dist(e.x, e.y, j.x, j.y) <= alc && this.lootFechado(e, j.pid)) return { tipo: 'abrir', alvo: e };
       for (const e of L.ents.values()) if (e.k === 'B' && e.t === 'cadaver' && e.dono !== j.pid) { const d = U.dist(e.x, e.y, j.x, j.y); if (d <= alc && d < dAlvo) return { tipo: 'corpo', alvo: e }; }
       return c;
     },
@@ -14130,7 +14132,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     constructor(alvo) {
       this.alvo = alvo; this.raio = 52; this.zona = 0.28;
       this.mov = { id: null, ox: 0, oy: 0, x: 0, y: 0 }; this.mir = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
-      this.botoes = 0; this.agachado = false; this.teclas = new Set(); this.mouse = null; this.ativo = true; this.forcado = null; this.autoTiro = false;
+      this.botoes = 0; this.pend = 0; this.ate = { 1: 0, 2: 0 }; this.agachado = false; this.teclas = new Set(); this.mouse = null; this.ativo = true; this.forcado = null; this.autoTiro = false;
       const pe = (n, f) => alvo.addEventListener(n, f, { passive: false });
       // toque: touch events com identifier (no iOS, só pointer events deixa o sistema roubar o gesto — lupa, borda,
       // toque longo — e o joystick fica preso). Os pointer events de toque são ignorados quando há touch events.
@@ -14153,6 +14155,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       addEventListener('keyup', (e) => this.teclas.delete(e.code));
       addEventListener('blur', () => { this.teclas.clear(); this.solta(true); });
     }
+    // aperta um botão de segurar (1 ação, 2 atirar). O toque mais curto que um quadro não se perde: fica guardado até a
+    // próxima leitura e vale por 110 ms a partir dela (o cliente só manda a entrada algumas vezes por segundo)
+    aperta(bit) { this.botoes |= bit; this.pend |= bit; }
+    guardado(bit) { const t = performance.now(); if (this.pend & bit) { this.pend &= ~bit; this.ate[bit] = t + 110; } return t < this.ate[bit]; }
     // solta os joysticks (e, com tudo=true, também os botões seguros: ação etc.)
     solta(tudo) {
       this.mov.id = this.mir.id = null; this.mov.x = this.mov.y = this.mir.x = this.mir.y = 0; this.mouse = null;
@@ -14202,10 +14208,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const ky = (T.has('KeyS') || T.has('ArrowDown') ? 1 : 0) - (T.has('KeyW') || T.has('ArrowUp') ? 1 : 0);
       if (kx || ky) { const m = Math.hypot(kx, ky); jx = kx / m; jy = ky / m; }
       const mira = Math.hypot(ax, ay) > this.zona;
-      let atira = !!(this.botoes & 2) || (this.autoTiro && mira) || T.has('KeyF');
+      const tapA = this.guardado(1), tapT = this.guardado(2);
+      let atira = !!(this.botoes & 2) || tapT || (this.autoTiro && mira) || T.has('KeyF');
       if (this.mouse && centro) { const dx = this.mouse.x - centro.x, dy = this.mouse.y - centro.y, m = Math.hypot(dx, dy) || 1; ax = dx / m; ay = dy / m; atira = atira || this.mouse.atira; }
       if (!this.ativo) { jx = jy = 0; atira = false; }
-      const b = (this.botoes & 1) | (T.has('KeyE') || T.has('Space') ? 1 : 0) | (atira ? 2 : 0) | (this.agachado ? 4 : 0) | (T.has('KeyC') || T.has('ControlLeft') ? 4 : 0); // 4 = agachado
+      const b = (this.botoes & 1) | (tapA ? 1 : 0) | (T.has('KeyE') || T.has('Space') ? 1 : 0) | (atira ? 2 : 0) | (this.agachado ? 4 : 0) | (T.has('KeyC') || T.has('ControlLeft') ? 4 : 0); // 4 = agachado
       return { jx, jy, ax, ay, b };
     }
     // para desenhar os joysticks
@@ -14477,13 +14484,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.acao = el('button', { class: 'bt', id: 'b-acao', 'aria-label': 'Ação' }, [icone('soco', 88, '#1a1408'), h.acaoRot = el('span', { class: 'rot', text: 'Atacar' })]);
       h.acao.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="45" fill="none" stroke="rgba(236,230,218,0.75)" stroke-width="3" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="283" transform="rotate(-90 48 48)"/></svg>');
       h.acaoAnel = h.acao.querySelector('circle');
-      h.acao.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (J.construir.ativo) { J.construcaoColoca(); h.acao.classList.add('ativo'); return; } J.entrada.botoes |= 1; h.acao.classList.add('ativo'); });
+      h.acao.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (J.construir.ativo) { J.construcaoColoca(); h.acao.classList.add('ativo'); return; } J.entrada.aperta(1); h.acao.classList.add('ativo'); });
       const solta = () => { J.entrada.botoes &= ~1; h.acao.classList.remove('ativo'); };
       J.entrada.aoSoltarTudo = () => { h.acao.classList.remove('ativo'); h.atirar.classList.remove('ativo'); if (this._segurando) this._segurando = null; };
       h.acao.addEventListener('pointerup', solta); h.acao.addEventListener('pointercancel', solta); h.acao.addEventListener('pointerleave', solta);
       // versão 7: ATIRAR (segurar) — o joystick direito só mira; AGACHAR (alternar) — furtividade
       h.atirar = el('button', { class: 'bt oculto', id: 'b-atirar', 'aria-label': 'Atirar' }, [icone('atirar', 64, '#ece6da'), el('span', { class: 'rot', text: 'Atirar' })]);
-      h.atirar.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); J.entrada.botoes |= 2; h.atirar.classList.add('ativo'); });
+      h.atirar.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); J.entrada.aperta(2); h.atirar.classList.add('ativo'); });
       const soltaTiro = () => { J.entrada.botoes &= ~2; h.atirar.classList.remove('ativo'); };
       h.atirar.addEventListener('pointerup', soltaTiro); h.atirar.addEventListener('pointercancel', soltaTiro); h.atirar.addEventListener('pointerleave', soltaTiro);
       h.agachar = bt('b-agachar', 'agachar', () => { const t = performance.now(); if (t - (this._agT || -1e9) < 180) return; this._agT = t; J.entrada.agachado = !J.entrada.agachado; h.agachar.classList.toggle('ativo', J.entrada.agachado); }, 'Agachar');
