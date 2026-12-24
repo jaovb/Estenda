@@ -252,8 +252,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.1", "build": "20261224123823"};</script>
-<div id="df-versao">7.1</div>
+<script>window.DF_VERSAO = {"n": "7.2", "build": "20261224124107"};</script>
+<div id="df-versao">7.2</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -14133,14 +14133,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // solta os joysticks (e, com tudo=true, também os botões seguros: ação etc.)
     solta(tudo) {
       this.mov.id = this.mir.id = null; this.mov.x = this.mov.y = this.mir.x = this.mir.y = 0; this.mouse = null;
-      if (tudo) { this.botoes = 0; if (this.aoSoltarTudo) try { this.aoSoltarTudo(); } catch (e) { /* */ } }
+      if (tudo) { this.botoes &= 4; /* agachado é liga/desliga: tirar os dedos da tela não levanta */ if (this.aoSoltarTudo) try { this.aoSoltarTudo(); } catch (e) { /* */ } }
     }
     // dedos que realmente seguem na tela (TouchList): joystick cujo dedo sumiu é solto; nenhum dedo = solta tudo
     confere(toques) {
       if (!toques) return;
       const vivos = new Set(); for (const t of toques) vivos.add('t' + t.identifier);
       for (const j of [this.mov, this.mir]) if (j.id != null && String(j.id)[0] === 't' && !vivos.has(j.id)) { j.id = null; j.x = j.y = 0; }
-      if (!toques.length && (this.botoes || this.mov.id != null || this.mir.id != null)) this.solta(true);
+      if (!toques.length && ((this.botoes & ~4) || this.mov.id != null || this.mir.id != null)) this.solta(true);
     }
     baixa(e) {
       if (!this.ativo) return;
@@ -14456,7 +14456,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.acaoAnel = h.acao.querySelector('circle');
       h.acao.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (J.construir.ativo) { J.construcaoColoca(); h.acao.classList.add('ativo'); return; } J.entrada.botoes |= 1; h.acao.classList.add('ativo'); });
       const solta = () => { J.entrada.botoes &= ~1; h.acao.classList.remove('ativo'); };
-      J.entrada.aoSoltarTudo = () => { h.acao.classList.remove('ativo'); h.atirar.classList.remove('ativo'); h.agachar.classList.remove('ativo'); if (this._segurando) this._segurando = null; };
+      J.entrada.aoSoltarTudo = () => { h.acao.classList.remove('ativo'); h.atirar.classList.remove('ativo'); if (this._segurando) this._segurando = null; };
       h.acao.addEventListener('pointerup', solta); h.acao.addEventListener('pointercancel', solta); h.acao.addEventListener('pointerleave', solta);
       // versão 7: ATIRAR (segurar) — o joystick direito só mira; AGACHAR (alternar) — furtividade
       h.atirar = el('button', { class: 'bt oculto', id: 'b-atirar', 'aria-label': 'Atirar' }, [icone('atirar', 64, '#ece6da'), el('span', { class: 'rot', text: 'Atirar' })]);
