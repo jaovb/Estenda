@@ -253,8 +253,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.4", "build": "20261224133306"};</script>
-<div id="df-versao">7.4</div>
+<script>window.DF_VERSAO = {"n": "7.5", "build": "20261224170000"};</script>
+<div id="df-versao">7.5</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -2870,7 +2870,7 @@
       if (P) {
         if (noite < 0.2 && this.t - P.ini > 30) { // amanheceu e ninguém voltou: a horda passou pela base vazia
           const H = B.horda, L = this.locais.sitio;
-          for (const e of [...L.ents.values()]) if (e.k === 'C' && e.vidaMax) { e.vida -= e.vidaMax * H.danoAusente; if (e.vida <= 0) this.tiraPeca(L, e); }
+          for (const e of [...L.ents.values()]) if (e.k === 'C' && e.vidaMax && B.construcao.pecas[e.t].lugar === 'borda') { e.vida -= e.vidaMax * H.danoAusente; if (e.vida <= 0) this.tiraPeca(L, e); }
           this.evento(0, { t: 'msg', txt: 'Amanheceu: a horda passou pela base vazia e castigou as paredes.' });
           this.evento(0, { t: 'horda_ausente' });
           this.hordaPendente = null; this.mudouPub(); return;
