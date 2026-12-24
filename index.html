@@ -14,6 +14,7 @@
 <link rel="icon" href="icones/icone-192.png">
 <style>
   :root {
+    --vw: 1vw; --vh: 1vh; --vh: 1dvh; /* com o celular em pé, js/util.js troca pelos valores da tela deitada */
     --texto: #ece6da; --texto2: #a49d90; --vidro: rgba(14,16,18,0.72); --vidro2: rgba(24,26,28,0.86); --linha: rgba(236,230,218,0.16);
     --vida: #d0473f; --alerta: #e0563f; --p1: #d9962b; --p2: #4f9fc0; --ok: #5fbf7a;
     --r0: #B4BCC4; --r1: #3DD47A; --r2: #3D8BFF; --r3: #B05CFF; --r4: #FF8A1F;
@@ -23,7 +24,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   * { scrollbar-width: none; } *::-webkit-scrollbar { width: 0; height: 0; display: none; } /* rola com o dedo, sem barras */
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0c0d; color: var(--texto); font-family: var(--fonte); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior: none; }
-  #c3d, #hud { position: fixed; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; display: block; }
+  #c3d, #hud { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   :fullscreen, :-webkit-full-screen { background: #0b0c0d; }
   /* nada decorativo pega toque (o jogo e os botões ficam livres por baixo) */
   .joyZona, #pilhaTopo, #pilhaTopo *, #municao, #barras, #barras *, #vinheta, #df-versao, #caido, #chefe, #aviso, #toasts, .toast, #dica { pointer-events: none !important; }
@@ -63,7 +64,7 @@
   .telaMorte h2 { margin: 0; font-size: 34px; color: #e06a50; letter-spacing: 1px; } .telaMorte p { margin: 0; font-size: 15px; max-width: 520px; } .telaMorte .sub { font-size: 12px; color: var(--texto2); } .telaMorte.some { opacity: 0; }
   .rot3d strong { display: block; font-size: 10px; font-weight: 700; } .rot3d strong.horda { color: #ff7a5a; }
   .bt2.continuar { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 68px; } .bt2.continuar b { font-size: 20px; } .bt2.continuar small { font-size: 11px; opacity: 0.8; font-weight: 500; }
-  .cartao.largo { width: min(760px, 96vw); }
+  .cartao.largo { width: min(760px, calc(96 * var(--vw))); }
   .slots { display: flex; flex-direction: column; gap: 8px; }
   .slot { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--linha); }
   .slot.ultimo { border-color: rgba(217,150,43,0.6); } .slot.vazio { opacity: 0.85; }
@@ -82,7 +83,7 @@
   #hudEdicao { position: fixed; inset: 0; z-index: 60; touch-action: none; }
   #hudEdicao .grade { position: absolute; inset: 0; background-image: linear-gradient(rgba(236,230,218,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(236,230,218,0.05) 1px, transparent 1px); background-size: 24px 24px; pointer-events: none; }
   #hudEdicao .selecao { position: absolute; border: 2px solid #d9962b; border-radius: 12px; pointer-events: none; display: none; }
-  #hudPainel { position: absolute; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); width: min(430px, 56vw); padding: 10px 14px; border-radius: 16px; background: rgba(16,18,20,0.94); border: 1px solid var(--linha); display: flex; flex-direction: column; gap: 6px; font-size: 13px; touch-action: manipulation; }
+  #hudPainel { position: absolute; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); width: min(430px, calc(56 * var(--vw))); padding: 10px 14px; border-radius: 16px; background: rgba(16,18,20,0.94); border: 1px solid var(--linha); display: flex; flex-direction: column; gap: 6px; font-size: 13px; touch-action: manipulation; }
   #hudPainel.embaixo { top: auto; bottom: calc(8px + var(--sb)); }
   #hudPainel .tit { font-weight: 700; } #hudPainel .tit .nome { color: #d9962b; margin-left: 6px; }
   #hudPainel label { display: flex; align-items: center; gap: 10px; } #hudPainel input[type=range] { flex: 1; height: 28px; } #hudPainel b { width: 42px; text-align: right; }
@@ -147,10 +148,10 @@
   #fileira .bt { position: static; }
   #municao { position: absolute; right: calc(186px + var(--sr)); bottom: calc(90px + var(--sb)); font-size: 15px; font-weight: 700; text-align: right; text-shadow: 0 1px 3px #000; pointer-events: none; }
   #municao small { color: var(--texto2); font-weight: 500; font-size: 12px; }
-  #toasts { position: absolute; left: 50%; top: calc(12px + var(--st)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; width: 46vw; }
+  #toasts { position: absolute; left: 50%; top: calc(12px + var(--st)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; width: calc(46 * var(--vw)); }
   .toast { padding: 6px 12px; border-radius: 14px; background: var(--vidro); border: 1px solid var(--linha); font-size: 13px; line-height: 1.3; font-weight: 550; animation: aparece 0.18s ease-out; white-space: normal; text-align: center; overflow-wrap: anywhere; max-width: 100%; } /* sem corte: o texto inteiro quebra em linhas */
   /* uma coluna só no topo: chefe → aviso → toasts → dica (nada se sobrepõe) */
-  #pilhaTopo { position: absolute; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); width: min(440px, 42vw); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  #pilhaTopo { position: absolute; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); width: min(440px, calc(42 * var(--vw))); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
   #pilhaTopo > #chefe, #pilhaTopo > #aviso, #pilhaTopo > #toasts, #pilhaTopo > #dica { position: static; transform: none; left: auto; top: auto; bottom: auto; }
   #pilhaTopo > #toasts, #pilhaTopo > #chefe { width: 100%; }
   #pilhaTopo.caido > #aviso, #pilhaTopo.caido > #toasts, #pilhaTopo.caido > #dica { display: none; }
@@ -166,9 +167,9 @@
   .corpo { flex: 1; display: flex; gap: 16px; padding: 4px 18px 14px; min-height: 0; }
   /* tudo que tem texto ou lista rola com o dedo; só o jogo (canvas) bloqueia gestos */
   #c3d, #hud { touch-action: none; }
-  .painel { max-height: calc(100dvh - 20px - var(--st) - var(--sb)); }
+  .painel { max-height: calc(calc(100 * var(--vh)) - 20px - var(--st) - var(--sb)); }
   .painel .corpo, .cartao, .rola { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-  .cartao { max-height: calc(100dvh - 16px - var(--st) - var(--sb)) !important; }
+  .cartao { max-height: calc(calc(100 * var(--vh)) - 16px - var(--st) - var(--sb)) !important; }
   .grade { display: grid; grid-template-columns: repeat(4, 56px); grid-auto-rows: 56px; gap: 7px; align-content: start; }
   .slot { position: relative; width: 56px; height: 56px; border-radius: 11px; background: rgba(236,230,218,0.06); border: 2px solid rgba(236,230,218,0.1); display: grid; place-items: center; padding: 0; }
   .slot.vazio { border-style: dashed; }
@@ -191,7 +192,7 @@
   .segura { position: relative; overflow: hidden; } .segura .prog { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,255,255,0.22); }
   /* telas iniciais */
   .tela { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, rgba(40,36,30,0.55), rgba(8,9,10,0.96)); }
-  .cartao { width: min(560px, 92vw); max-height: 94vh; overflow: auto; padding: 18px 22px; border-radius: 20px; background: rgba(16,18,20,0.9); border: 1px solid var(--linha); display: flex; flex-direction: column; gap: 10px; }
+  .cartao { width: min(560px, calc(92 * var(--vw))); max-height: calc(94 * var(--vh)); overflow: auto; padding: 18px 22px; border-radius: 20px; background: rgba(16,18,20,0.9); border: 1px solid var(--linha); display: flex; flex-direction: column; gap: 10px; }
   .cartao > * { flex-shrink: 0; }
   .titulo { font-size: 30px; font-weight: 800; letter-spacing: 0.5px; margin: 0; } .titulo span { color: var(--p1); }
   .cartao p { margin: 0; color: var(--texto2); font-size: 14px; line-height: 1.35; }
@@ -222,12 +223,12 @@
   #dica { max-width: 100%; padding: 8px 14px; border-radius: 14px; background: rgba(20,22,24,0.9); border: 1px solid rgba(217,150,43,0.55); font-size: 13px; line-height: 1.35; text-align: center; pointer-events: none; animation: aparece 0.25s ease-out; }
   #dica b { color: var(--p1); }
   /* chefe */
-  #chefe { position: absolute; left: 50%; top: calc(46px + var(--st)); transform: translateX(-50%); width: min(380px, 44vw); text-align: center; pointer-events: none; }
+  #chefe { position: absolute; left: 50%; top: calc(46px + var(--st)); transform: translateX(-50%); width: min(380px, calc(44 * var(--vw))); text-align: center; pointer-events: none; }
   #chefe .nome { font-size: 13px; font-weight: 700; letter-spacing: 0.5px; text-shadow: 0 1px 3px #000; } #chefe .nome small { color: var(--texto2); font-weight: 600; margin-left: 6px; }
   #chefe .trilho { height: 7px; border-radius: 4px; background: rgba(0,0,0,0.55); border: 1px solid rgba(236,230,218,0.2); overflow: hidden; margin-top: 3px; } #chefe .trilho div { height: 100%; background: linear-gradient(90deg, #8a2a20, #c0482e); transition: width 0.2s; }
   #chefe.imune .trilho div { background: #5a5a52; }
   /* caído */
-  #caido { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 16vh; gap: 8px; background: radial-gradient(ellipse at 50% 50%, rgba(60,8,6,0.25), rgba(20,4,4,0.65)); pointer-events: none; }
+  #caido { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: calc(16 * var(--vh)); gap: 8px; background: radial-gradient(ellipse at 50% 50%, rgba(60,8,6,0.25), rgba(20,4,4,0.65)); pointer-events: none; }
   #caido h2 { margin: 0; font-size: 26px; letter-spacing: 1px; } #caido p { margin: 0; color: var(--texto2); font-size: 14px; } #caido button { pointer-events: auto; }
   /* mochila: equipamento e retrato */
   .equipcol { display: flex; flex-direction: column; gap: 6px; align-items: center; overflow-y: auto; min-height: 0; padding-bottom: 6px; }
@@ -235,10 +236,14 @@
   .retrato { flex: none; width: 96px; height: 128px; border-radius: 12px; background: radial-gradient(ellipse at 50% 35%, rgba(70,62,50,0.6), rgba(10,10,10,0.2)); border: 1px solid var(--linha); }
   /* sobreposições */
   .sobre { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(6,7,8,0.55); }
-  .sobre .cartao { width: min(420px, 90vw); text-align: center; align-items: center; }
+  .sobre .cartao { width: min(420px, calc(90 * var(--vw))); text-align: center; align-items: center; }
   /* mapa */
   #mapaCv { width: 100%; height: 100%; display: block; }
   .info { position: absolute; right: 16px; bottom: 14px; width: 260px; padding: 12px; border-radius: 14px; background: rgba(10,12,14,0.94); border: 1px solid var(--linha); display: flex; flex-direction: column; gap: 6px; }
+  /* celular em pé: o jogo inteiro deita (90 graus); toques e medidas são convertidos em js/util.js */
+  html.girado body { position: fixed; inset: auto; top: 0; left: var(--larg-tela); width: calc(100 * var(--vw)); height: calc(100 * var(--vh)); transform-origin: 0 0; transform: rotate(90deg); }
+  html.girado { --sl: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-left, 0px); }
+  html.girado .painel .corpo, html.girado .cartao, html.girado .rola { touch-action: none !important; }
 </style>
 </head>
 <body>
@@ -247,8 +252,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7", "build": "20261224122735"};</script>
-<div id="df-versao">7</div>
+<script>window.DF_VERSAO = {"n": "7.1", "build": "20261224123823"};</script>
+<div id="df-versao">7.1</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -318,6 +323,38 @@
     window.addEventListener('error', (ev) => U.erro(ev.error || ev.message, 'janela'));
     window.addEventListener('unhandledrejection', (ev) => U.erro(ev.reason, 'promessa'));
   }
+  // ---- sempre deitado: o iPhone não deixa a página travar a orientação; com o celular em pé, a página inteira gira 90 graus
+  // (classe html.girado). U.larg/U.alt = tamanho da tela já deitada; clientX/Y e getBoundingClientRect passam a responder
+  // nas coordenadas do jogo, então o resto do código não precisa saber do giro.
+  U.girado = false; U.larg = () => (U.girado ? raiz.innerHeight : raiz.innerWidth); U.alt = () => (U.girado ? raiz.innerWidth : raiz.innerHeight);
+  if (typeof document !== 'undefined' && raiz.addEventListener) try {
+    const el = document.documentElement, toque = 'ontouchstart' in raiz || (raiz.navigator && navigator.maxTouchPoints > 0);
+    const confere = () => {
+      const a = document.activeElement, digitando = a && /^(INPUT|TEXTAREA)$/.test(a.tagName);
+      if (!digitando) U.girado = toque && raiz.innerHeight > raiz.innerWidth; // o teclado aberto muda a altura: não troca no meio da digitação
+      el.classList.toggle('girado', U.girado);
+      const p = (k, v) => (U.girado ? el.style.setProperty(k, v) : el.style.removeProperty(k));
+      p('--vw', raiz.innerHeight / 100 + 'px'); p('--vh', raiz.innerWidth / 100 + 'px'); p('--larg-tela', raiz.innerWidth + 'px');
+    };
+    confere(); raiz.addEventListener('resize', confere); raiz.addEventListener('orientationchange', confere);
+    const troca = (proto) => {
+      const dx = Object.getOwnPropertyDescriptor(proto, 'clientX'), dy = Object.getOwnPropertyDescriptor(proto, 'clientY'); if (!dx || !dx.get || !dy || !dy.get) return;
+      Object.defineProperty(proto, 'clientX', { configurable: true, enumerable: true, get() { return U.girado ? dy.get.call(this) : dx.get.call(this); } });
+      Object.defineProperty(proto, 'clientY', { configurable: true, enumerable: true, get() { return U.girado ? raiz.innerWidth - dx.get.call(this) : dy.get.call(this); } });
+    };
+    if (raiz.MouseEvent) troca(raiz.MouseEvent.prototype); if (raiz.PointerEvent) troca(raiz.PointerEvent.prototype); if (raiz.Touch) troca(raiz.Touch.prototype);
+    const ret = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () { const r = ret.call(this); return U.girado ? new DOMRect(r.top, raiz.innerWidth - r.right, r.height, r.width) : r; };
+    // com a página girada, a rolagem das listas é feita aqui (a nativa pode seguir o eixo errado da tela)
+    let rl = null, inercia = 0; const parar = () => { cancelAnimationFrame(inercia); inercia = 0; };
+    document.addEventListener('touchstart', (e) => { parar(); rl = null; if (!U.girado || e.touches.length !== 1 || !e.target.closest || e.target.closest('input,textarea')) return;
+      let c = e.target; while (c && c !== document.body && !(c.scrollHeight > c.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(c).overflowY))) c = c.parentElement;
+      if (c && c !== document.body) rl = { c, y: e.touches[0].clientY, y0: e.touches[0].clientY, v: 0, t: performance.now(), anda: false }; }, { passive: true });
+    document.addEventListener('touchmove', (e) => { if (!rl) return; const y = e.touches[0].clientY, t = performance.now(), d = rl.y - y; if (!rl.anda && Math.abs(y - rl.y0) < 6) return;
+      if (e.cancelable) e.preventDefault(); rl.anda = true; rl.c.scrollTop += d; rl.v = 0.7 * (d / Math.max(4, t - rl.t)) + 0.3 * rl.v; rl.y = y; rl.t = t; }, { passive: false });
+    document.addEventListener('touchend', () => { const r = rl; rl = null; if (!r || !r.anda || performance.now() - r.t > 80) return; let v = r.v * 16; const passo = () => { r.c.scrollTop += v; v *= 0.95; if (Math.abs(v) > 0.4) inercia = requestAnimationFrame(passo); }; passo(); }, { passive: true });
+  } catch (e) { /* sem giro: joga do jeito que o aparelho estiver */ }
+
   // ---- tela cheia (cada API em try/catch; no app do Claude no iPhone costuma não existir) ----
   U.telaCheia = {
     ativa() { try { return !!(document.fullscreenElement || document.webkitFullscreenElement); } catch (e) { return false; } },
@@ -9502,7 +9539,7 @@
     if (O.capacete && O.capacete !== 'capuz') { O.careca = true; O.chanel = false; }
     const h = monta(`h:${tipo}:${va | 0}`, O, r); h.tipo = 'humano'; return h;
   }
-  function setNoite(f) { const k = DF.V.mofoDia + (DF.V.mofoNoite - DF.V.mofoDia) * f; material().emissiveIntensity = k; if (MATO) MATO.opacity = 0.7 + 0.3 * f; CONTORNO.value.setRGB(0.16 - 0.03 * f, 0.18 + 0.01 * f, 0.2 + 0.07 * f); if (MATZ) { MATZ.emissiveIntensity = k; MATZ.color.setRGB(1.05 - 0.05 * f, 1.0 - 0.04 * f, 0.95); } } 
+  function setNoite(f) { const k = DF.V.mofoDia + (DF.V.mofoNoite - DF.V.mofoDia) * f; material().emissiveIntensity = k; if (MATO) MATO.opacity = 0.7 + 0.3 * f; CONTORNO.value.setRGB(0.16 - 0.07 * f, 0.18 - 0.08 * f, 0.2 - 0.08 * f); if (MATZ) { MATZ.emissiveIntensity = k; MATZ.color.setRGB(1.05 - 0.05 * f, 1.0 - 0.04 * f, 0.95); } } 
 
   DF.Z3 = { criaZumbi, criaSobrevivente, criaHumano, setNoite, material, TIPOS_COM_MODELO: Object.keys(TIPOS) };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -14109,7 +14146,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (!this.ativo) return;
       e.preventDefault();
       // com HUD personalizado: o joystick é o da zona mais perto (distância relativa ao tamanho da zona)
-      const Z = this.zonas, esq = Z ? Math.hypot(e.clientX - Z.mov.x, e.clientY - Z.mov.y) / Z.mov.s < Math.hypot(e.clientX - Z.mir.x, e.clientY - Z.mir.y) / Z.mir.s : e.clientX < innerWidth * 0.45;
+      const Z = this.zonas, esq = Z ? Math.hypot(e.clientX - Z.mov.x, e.clientY - Z.mov.y) / Z.mov.s < Math.hypot(e.clientX - Z.mir.x, e.clientY - Z.mir.y) / Z.mir.s : e.clientX < DF.U.larg() * 0.45;
       if (e.pointerType === 'mouse') { // no computador: botão esquerdo atira na direção do mouse
         this.mouse = { x: e.clientX, y: e.clientY, atira: e.button === 0 };
         return;
@@ -14567,6 +14604,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const cab = el('div', { class: 'cab' }, [el('h2', { text: titulo }), el('div', { class: 'sub', text: sub || '' }), extra.abas || null,
         el('button', { class: 'fechar', 'aria-label': 'Fechar', onclick: () => this.fecha() }, [icone('fechar', 48)])]);
       const p = el('div', { class: 'painel' }, [cab, corpo]);
+      // o toque que abriu o painel ainda vai gerar um clique: sem esta espera, ele cai no X (que nasce embaixo do dedo na pausa) e fecha na hora
+      p.style.pointerEvents = 'none'; setTimeout(() => { p.style.pointerEvents = ''; }, 350);
       this.raiz.appendChild(p);
       this.painel = Object.assign({ el: p, sub: cab.querySelector('.sub') }, extra);
       return this.painel;
@@ -15200,7 +15239,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   // aplica uma configuração aos elementos (sem nada: volta ao CSS padrão)
   function aplica(cfg) {
     cfg = cfg || le();
-    const W = innerWidth, H = innerHeight;
+    const W = DF.U.larg(), H = DF.U.alt();
     for (const [id] of ITENS) {
       const e = document.getElementById(id); if (!e) continue;
       const c = cfg[id];
@@ -15233,9 +15272,9 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     const rs = st.getBoundingClientRect();
     for (const [id] of ITENS) {
       const c = cfg[id], e = document.getElementById(id); if (!e || id === 'barras' || ZONAS.has(id) || !c || c.x == null || c.oculto) continue;
-      e.style.top = (c.y * innerHeight) + 'px';
+      e.style.top = (c.y * DF.U.alt()) + 'px';
       const r = e.getBoundingClientRect();
-      if (r.left < rs.right && rs.left < r.right && r.top < rs.bottom + 4 && rs.top < r.bottom) e.style.top = (c.y * innerHeight + (rs.bottom + 5 - r.top)) + 'px';
+      if (r.left < rs.right && rs.left < r.right && r.top < rs.bottom + 4 && rs.top < r.bottom) e.style.top = (c.y * DF.U.alt() + (rs.bottom + 5 - r.top)) + 'px';
     }
   }
   if (typeof ResizeObserver !== 'undefined') {
@@ -15299,21 +15338,21 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       painel.querySelector('[data-k=o]').value = Math.round((c.o != null ? c.o : 1) * 100); painel.querySelector('[data-v=o]').textContent = Math.round((c.o != null ? c.o : 1) * 100) + '%';
       const esc = painel.querySelector('.esc'); esc.style.display = ROT[sel].o ? '' : 'none'; esc.querySelector('input').checked = !!c.oculto;
       // painel do lado oposto ao elemento selecionado
-      painel.classList.toggle('embaixo', r.top + r.height / 2 < innerHeight / 2);
+      painel.classList.toggle('embaixo', r.top + r.height / 2 < DF.U.alt() / 2);
     };
     // fixa o elemento na posição atual (centro em fração da tela) antes de mexer
     const fixa = (id) => {
       const e = document.getElementById(id), c = cfg[id] = cfg[id] || {};
-      if (c.x == null) { const r = e.getBoundingClientRect(); c.x = (r.left + r.width / 2) / innerWidth; c.y = (r.top + r.height / 2) / innerHeight; }
+      if (c.x == null) { const r = e.getBoundingClientRect(); c.x = (r.left + r.width / 2) / DF.U.larg(); c.y = (r.top + r.height / 2) / DF.U.alt(); }
       return c;
     };
     const limita = (id) => { // dentro da safe-area, com o tamanho atual
       const e = document.getElementById(id), c = cfg[id]; if (!e || !c || c.x == null) return;
       const S = seguro(), r = e.getBoundingClientRect(), hw = r.width / 2, hh = r.height / 2;
-      let cx = c.x * innerWidth, cy = c.y * innerHeight;
+      let cx = c.x * DF.U.larg(), cy = c.y * DF.U.alt();
       cx = Math.round(cx / GRADE) * GRADE; cy = Math.round(cy / GRADE) * GRADE;
       cx = Math.min(S.r - hw, Math.max(S.l + hw, cx)); cy = Math.min(S.b - hh, Math.max(S.t + hh, cy));
-      c.x = cx / innerWidth; c.y = cy / innerHeight;
+      c.x = cx / DF.U.larg(); c.y = cy / DF.U.alt();
     };
     const acha = (x, y) => { // elemento sob o dedo (o menor que contém o ponto)
       let melhor = null, area = 1e9;
@@ -15331,7 +15370,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     });
     camada.addEventListener('pointermove', (ev) => {
       if (!arr || ev.pointerId !== arr.pid) return;
-      const c = cfg[arr.id]; c.x = arr.x0 + (ev.clientX - arr.px) / innerWidth; c.y = arr.y0 + (ev.clientY - arr.py) / innerHeight;
+      const c = cfg[arr.id]; c.x = arr.x0 + (ev.clientX - arr.px) / DF.U.larg(); c.y = arr.y0 + (ev.clientY - arr.py) / DF.U.alt();
       aplica(cfg); marca();
     });
     // soltou em cima de outro controle: empurra para o lado livre mais perto; se não couber, avisa
@@ -15350,7 +15389,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         const d = Math.hypot(dx, dy); if (d < md) { md = d; melhor = [dx, dy]; }
       }
       if (!melhor) return false;
-      c.x += melhor[0] / innerWidth; c.y += melhor[1] / innerHeight; aplica(cfg);
+      c.x += melhor[0] / DF.U.larg(); c.y += melhor[1] / DF.U.alt(); aplica(cfg);
       return !sobrepostos(id).length;
     };
     // o status pode crescer enquanto edita (texto do local): quem foi posto à mão e ficou por baixo é empurrado de novo
@@ -15530,7 +15569,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.cli.conecta(false).catch((e) => { this.ui.aviso(e.message); });
     },
     redimensiona() {
-      const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      const w = DF.U.larg(), h = DF.U.alt(), dpr = Math.min(2, devicePixelRatio || 1);
       this.cena.tamanho(w, h);
       this.hudCv.width = w * dpr; this.hudCv.height = h * dpr; this.hudG.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.W = w; this.H = h;
