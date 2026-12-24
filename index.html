@@ -60,6 +60,7 @@
   .rot3d em { display: block; font-style: normal; font-size: 10px; color: #c8b88a; }
   .rot3d.ev { border-color: rgba(232,160,64,0.8); } .rot3d.ev b { color: #ffdca0; } .rot3d.hostil { border-color: rgba(200,90,70,0.6); } .rot3d.paz { border-color: rgba(140,200,120,0.6); }
   .rot3d.nevoa { opacity: 0.7; } .rot3d.sel { border-color: #ffe8a0; background: rgba(30,26,18,0.9); }
+  .rot3d small { display: none; } .rot3d small:not(:empty) { display: inline; font-size: 9.5px; color: #c8b88a; margin-left: 4px; } .rot3d.longe { padding: 1px 6px; } .rot3d.longe span, .rot3d.longe em { display: none !important; } .rot3d.longe b { display: inline; font-size: 10.5px; }
   .telaMorte { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(ellipse at center, rgba(60,6,4,0.82), rgba(6,4,4,0.95)); color: #ece6da; text-align: center; padding: 24px; transition: opacity 0.8s; }
   .telaMorte h2 { margin: 0; font-size: 34px; color: #e06a50; letter-spacing: 1px; } .telaMorte p { margin: 0; font-size: 15px; max-width: 520px; } .telaMorte .sub { font-size: 12px; color: var(--texto2); } .telaMorte.some { opacity: 0; }
   .rot3d strong { display: block; font-size: 10px; font-weight: 700; } .rot3d strong.horda { color: #ff7a5a; }
@@ -252,8 +253,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.2", "build": "20261224124107"};</script>
-<div id="df-versao">7.2</div>
+<script>window.DF_VERSAO = {"n": "7.3", "build": "20261224124707"};</script>
+<div id="df-versao">7.3</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -1978,7 +1979,7 @@
           else if (e.k === 'P') circCirc(ent, raio, e, e.raio);
           else if (e.k === 'D') { const q = this.colidePorta(L, ent, e, ehJogador); if (q && circRet(ent, raio, e.x - e.w / 2, e.y - e.h / 2, e.w, e.h) && q === 2) bateu = e; }
           else if (e.k === 'C' && e.solido) {
-            if (e.passa && ehJogador) continue;
+            if (e.passa && this.passaPortaBase(ent, e, ehJogador)) continue; // porta da base: aberta passa; fechada segura todo mundo (js/portas.js)
             if (circRet(ent, raio, e.x - e.w / 2, e.y - e.h / 2, e.w, e.h)) bateu = e;
           } else if (e.k === 'I') {
             if (ehJogador) { if (e.chefe || e.parte) circCirc(ent, raio, e, e.raio * 0.9); }
@@ -2160,6 +2161,7 @@
         else if (e.k === 'B') { if (this.lootFechado(e, j.pid)) considera('abrir', e, d, 1); }
         else if (e.k === 'P') considera('agua', e, d, 1);
         else if (e.k === 'D') { if (!e.quebrada) considera(e.aberta ? 'fechar_porta' : 'abrir_porta', e, d, 2); }
+        else if (e.k === 'C' && e.passa) considera(e.aberta ? 'fechar_porta' : 'abrir_porta', e, d, 2);
         else if (e.k === 'C' && (B.construcao.pecas[e.t].estacao || e.t === 'bau')) considera('usar', e, d, 1);
       }
       return melhor || { tipo: 'atacar', alvo: null };
@@ -2243,7 +2245,7 @@
         if (d.atravessa && t < dParede) atrav.push([t, e]);
       }
       if (d.classe !== 'chama') for (const e of L.ents.values()) { // construções e baús seguram tiro (janela não)
-        if ((e.k === 'C' && e.solido && !e.janela) || (e.k === 'B' && e.t !== 'sacola')) {
+        if ((e.k === 'C' && e.solido && !e.janela && !e.aberta) || (e.k === 'B' && e.t !== 'sacola')) {
           const t = e.w ? raioCirculo(ox, oy, dx, dy, e.x, e.y, Math.min(e.w, e.h) / 2 + 0.1) : raioCirculo(ox, oy, dx, dy, e.x, e.y, e.raio);
           if (t < dAlvo) { dAlvo = t; alvo = null; }
         }
@@ -2759,7 +2761,7 @@
       L.ents.delete(e.id);
       if (e.solido) marca(L, e.x - e.w / 2, e.y - e.h / 2, e.w, e.h, G.LIVRE);
       // remarca vizinhas que dividiam células
-      for (const o of L.ents.values()) if (o.k === 'C' && o.solido) marca(L, o.x - o.w / 2, o.y - o.h / 2, o.w, o.h, o.cod, G.LIVRE);
+      for (const o of L.ents.values()) if (o.k === 'C' && o.solido && !o.aberta) marca(L, o.x - o.w / 2, o.y - o.h / 2, o.w, o.h, o.cod, G.LIVRE);
       this.fluxo = null; this.mudouPub();
     }
     desmontar(j, id) {
@@ -3014,7 +3016,7 @@
       if (this.t - e.fxT > 1.5) { // preso: se a parede está ao alcance do braço, bate nela por cima do ombro
         e.fxT = this.t; e.fxMelhor = aquiF;
         let alvoC = null, md = e.raio + d.alcance + 0.7;
-        for (const c of L.ents.values()) if (c.k === 'C' && c.solido && c.vida > 0 && Math.abs(c.x - e.x) < 3 && Math.abs(c.y - e.y) < 3) { const db = distBorda(c, e.x, e.y); if (db < md) { md = db; alvoC = c; } }
+        for (const c of L.ents.values()) if (c.k === 'C' && c.solido && !(c.aberta && !this.ehGrande(e)) && c.vida > 0 && Math.abs(c.x - e.x) < 3 && Math.abs(c.y - e.y) < 3) { const db = distBorda(c, e.x, e.y); if (db < md) { md = db; alvoC = c; } }
         if (alvoC && e.cd <= 0) { e.alvoC = alvoC.id; e.est = 2; e.timer = d.preparo; e.ang = Math.atan2(alvoC.y - e.y, alvoC.x - e.x); return; }
         e.desvioH = this.t + 2; // senão contorna por 2 s antes de tentar reto de novo
       }
@@ -3205,7 +3207,7 @@
           case 'G': out.push([e.id, 'G', e.t, q(e.x), q(e.y), 0, 0, 0, q(e.z)]); break;
           case 'F': out.push([e.id, 'F', e.t, q(e.x), q(e.y), 0, 0, 0, q(e.raio)]); break;
           case 'A': out.push([e.id, 'A', e.t, q(e.x), q(e.y), q(e.ang), Math.round(100 * U.limita((this.t - e.ini) / (e.fim - e.ini), 0, 1)), q(e.comp), q(e.larg)]); break;
-          case 'C': out.push([e.id, 'C', e.t, q(e.x), q(e.y), e.rot, e.ori === 'v' ? 2 : e.ori === 'h' ? 1 : 0, e.vidaMax ? Math.round(100 * e.vida / e.vidaMax) : 100, (e.ligado ? 1 : 0) | (e.semMun ? 2 : 0), e.gx, e.gy]); break;
+          case 'C': out.push([e.id, 'C', e.t, q(e.x), q(e.y), e.rot, e.ori === 'v' ? 2 : e.ori === 'h' ? 1 : 0, e.vidaMax ? Math.round(100 * e.vida / e.vidaMax) : 100, (e.ligado ? 1 : 0) | (e.semMun ? 2 : 0) | (e.aberta ? 4 : 0) | (e.lado < 0 ? 8 : 0), e.gx, e.gy]); break;
         }
       }
       for (const k in this.jogadores) {
@@ -3295,7 +3297,7 @@
           else if (e.k === 'B' && e.t !== 'horda' && e.t !== 'chefe' && Object.keys(e.loot).length) s.baus[e.id] = e.loot;
           else if (e.k === 'B' && e.t === 'horda') s.horda = [e.x, e.y, e.loot];
           else if (e.k === 'B' && e.t === 'chefe') (s.chefeBaus = s.chefeBaus || []).push([e.x, e.y, e.garante || [], e.loot]);
-          else if (e.k === 'C') s.constr.push([e.t, e.gx, e.gy, e.ori, e.rot, e.vida, e.inv || null]);
+          else if (e.k === 'C') s.constr.push([e.t, e.gx, e.gy, e.ori, e.rot, e.vida, e.inv || null, e.aberta ? (e.lado < 0 ? -1 : 1) : 0]);
           else if (e.k === 'L') s.chao.push([e.x, e.y, e.item, e.dono, e.someEm]);
         }
         if (L.chefe && L.chefe.ent && L.chefe.ent.dano > 0) s.chefe = { frac: L.chefe.ent.dano / L.chefe.ent.vidaMax, fase: L.chefe.ent.fase };
@@ -3319,7 +3321,7 @@
         const L = M.locais[id], s = o.locais[id]; if (!L) continue;
         for (const k in s.nos) { const e = L.ents.get(+k); if (e) [e.carga, e.vazioAte, e.acum] = s.nos[k]; }
         for (const k in s.baus) { const e = L.ents.get(+k); if (e) e.loot = s.baus[k]; }
-        for (const [t, gx, gy, ori, rot, vida, inv] of s.constr || []) { if (!B.construcao.pecas[t]) continue; const e = M.poePeca(L, t, gx, gy, ori, rot, vida); if (inv) e.inv = inv; }
+        for (const [t, gx, gy, ori, rot, vida, inv, aberta] of s.constr || []) { if (!B.construcao.pecas[t]) continue; const e = M.poePeca(L, t, gx, gy, ori, rot, vida); if (inv) e.inv = inv; if (aberta && e.passa) { M.mudaPorta(L, e, true, null); e.lado = aberta; } }
         for (const [x, y, item, dono, someEm] of s.chao || []) { const e = M.criaItemChao(L, x, y, item, dono); e.x = x; e.y = y; e.someEm = someEm; e.pousa = 0; }
         for (const [x, y, dono, itens, someEm] of s.sacolas || []) { const b = { id: M.idSeq++, k: 'B', t: 'sacola', x, y, raio: 0.4, rot: 0, loot: {}, dono, itens, someEm }; L.ents.set(b.id, b); }
         if (s.horda) { const b = novoBau(L, 'horda', s.horda[0], s.horda[1]); b.id = M.idSeq++; if (s.horda[2]) b.loot = s.horda[2]; L.ents.set(b.id, b); }
@@ -5250,7 +5252,16 @@
       cel(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, (q) => { if (L.grid[q] !== G.BAIXO || dono.has(q)) return; c.cels.push(q); (L.cercaCel.get(q) || L.cercaCel.set(q, []).get(q)).push(k); });
     });
   };
-  function marcaPorta(L, e) { for (const i of e.cels) L.grid[i] = e.aberta ? G.LIVRE : G.PORTA; }
+  // porta construída na base (k 'C' com passa): mesma regra e mesmo desenho; a grade é remarcada com as vizinhas
+  function marcaPortaBase(L, e) {
+    const x0 = Math.max(0, Math.floor((e.x - e.w / 2) / RES + 1e-6)), y0 = Math.max(0, Math.floor((e.y - e.h / 2) / RES + 1e-6)), x1 = Math.min(L.gw - 1, Math.ceil((e.x + e.w / 2) / RES - 1e-6) - 1), y1 = Math.min(L.gh - 1, Math.ceil((e.y + e.h / 2) / RES - 1e-6) - 1);
+    const de = e.aberta ? G.PORTA : G.LIVRE, para = e.aberta ? G.LIVRE : G.PORTA;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * L.gw + x; if (L.grid[i] !== de) continue;
+      if (e.aberta) { let outra = false; for (const o of L.ents.values()) if (o !== e && o.k === 'C' && o.passa && !o.aberta && Math.abs(o.x - (x + 0.5) * RES) < o.w / 2 && Math.abs(o.y - (y + 0.5) * RES) < o.h / 2) { outra = true; break; } if (outra) continue; }
+      L.grid[i] = para; }
+  }
+  const portasDe = (L) => (L.def && L.def.base ? [...L.ents.values()].filter((e) => e.k === 'C' && e.passa) : L.portas || []);
+  function marcaPorta(L, e) { if (e.k === 'C') return marcaPortaBase(L, e); for (const i of e.cels) L.grid[i] = e.aberta ? G.LIVRE : G.PORTA; }
   function sujaCampo(M, L) { L._bzT = -99; L._ca = {}; if (L.def.base) M.fluxoSujo = true; }
   const fechada = (e) => !e.aberta && !e.quebrada;
 
@@ -5266,7 +5277,7 @@
     if (x < r + 0.3 || y < r + 0.3 || x > L.w - r - 0.3 || y > L.h - r - 0.3) return false;
     for (const [ox, oy] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) { const i = H.celula(L, x + ox, y + oy); if (i < 0 || BLOQ_MOVE[L.grid[i]] || L.grid[i] === G.PORTA) return false; }
     for (const e of L.ents.values()) {
-      if (e.k === 'C' && e.solido) { if (Math.abs(e.x - x) < e.w / 2 + r && Math.abs(e.y - y) < e.h / 2 + r) return false; continue; }
+      if (e.k === 'C' && e.solido && !e.aberta) { if (Math.abs(e.x - x) < e.w / 2 + r && Math.abs(e.y - y) < e.h / 2 + r) return false; continue; }
       const er = e.k === 'N' ? (B.nos[e.t].solido && (e.carga > 0 || e.t === 'arvore') ? e.raio * 0.8 : 0) : (e.k === 'B' && e.t !== 'sacola') || e.k === 'P' ? e.raio : 0;
       if (er && U.dist2(e.x, e.y, x, y) < (er + r) ** 2) return false;
     }
@@ -5290,14 +5301,20 @@
     ehGrande: grande,
     // uma porta fechada corta a linha entre a e b?
     portaEntre(L, a, b) {
-      for (const p of L.portas || []) {
+      for (const p of portasDe(L)) {
         if (!fechada(p)) continue;
+        const larg = p.larg || Math.max(p.w, p.h);
         const v = p.ori === 'v', da = v ? a.x - p.x : a.y - p.y, db = v ? b.x - p.x : b.y - p.y;
         if (da * db >= 0 || Math.abs(da) > 6) continue;
         const f = da / (da - db), c = v ? a.y + (b.y - a.y) * f - p.y : a.x + (b.x - a.x) * f - p.x;
-        if (Math.abs(c) <= p.larg / 2 + 0.05) return p;
+        if (Math.abs(c) <= larg / 2 + 0.05) return p;
       }
       return null;
+    },
+    // porta da base dentro de move(): true = passa. Aberta, só os grandes esbarram (e quebram); fechada, segura todos
+    passaPortaBase(ent, e, ehJogador) {
+      if (ehJogador) return !!e.aberta || (this.sim && !this.portasNaMao); // robôs do simulador passam direto
+      return !!e.aberta && !(ent.k === 'I' && grande(ent));
     },
     // colisão com porta dentro de move(): 0 passa, 1 empurra, 2 empurra e o Mofado pode arrombar
     colidePorta(L, ent, e, ehJogador) {
@@ -10846,7 +10863,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         case 'G': o.position.set(e.x, (e.c || 0) / 100, e.y); break;
         case 'F': if (e.t === 'acido') this.fx.atualizaAcido(d, e, dt); else this.fx.atualizaFogo(d, e, dt); break;
         case 'D': this.atualizaPorta(d, e, ctx); break;
-        case 'C': o.position.set(e.x, 0, e.y); this.danoConstr(d, e); this.atualizaConstr(d, e, ctx); break;
+        case 'C': if (this.ehPortaBase(e.t)) { this.atualizaPorta(d, this.comoPorta(e), ctx); break; } o.position.set(e.x, 0, e.y); this.danoConstr(d, e); this.atualizaConstr(d, e, ctx); break;
         case 'A': this.atualizaAviso(d, e); break;
       }
     }
@@ -11044,6 +11061,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     }
     // peças de construção da base
     objConstr(e) {
+      if (this.ehPortaBase(e.t)) return this.objPorta(this.comoPorta(e));
       const g = new THREE.Group(), M = this.mats, t = e.t;
       const malha = (geo, mat, cor, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, Object.assign(mat.clone(), { color: new THREE.Color(cor), vertexColors: false })); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
       const vert = e.s === 2, c = B.construcao.cel;
@@ -11350,10 +11368,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.ultimo = null; this.pts = null; this.eu = null;
     }
     marcaConstrucoes(ents) {
-      const ch = ents.filter((e) => e.k === 'C' || e.k === 'D').map((e) => e.id + e.t + (e.k === 'D' && !e.s ? 'f' : '')).join();
+      const ch = ents.filter((e) => e.k === 'C' || e.k === 'D').map((e) => e.id + e.t + (e.k === 'D' && !e.s ? 'f' : e.k === 'C' && e.c & 4 ? 'a' : '')).join();
       if (ch === this._ch) return; this._ch = ch;
       this.grid = this.base.slice();
-      for (const e of ents) if (e.k === 'C' && (e.t.startsWith('parede') || e.t === 'porta' || e.t === 'portao' || e.t === 'porta_metal')) {
+      for (const e of ents) if (e.k === 'C' && !(e.c & 4 && this.C.ehPortaBase(e.t)) && (e.t.startsWith('parede') || e.t === 'porta' || e.t === 'portao' || e.t === 'porta_metal')) {
         const g = DF.Mundo.geomPeca(e.t, e.gx, e.gy, e.s === 2 ? 'v' : 'h');
         const x0 = Math.floor((g.x - g.w / 2) / this.res), x1 = Math.ceil((g.x + g.w / 2) / this.res) - 1, y0 = Math.floor((g.y - g.h / 2) / this.res), y1 = Math.ceil((g.y + g.h / 2) / this.res) - 1;
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < this.gw && y < this.gh) this.grid[y * this.gw + x] = 5;
@@ -11434,7 +11452,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
     }
     limpa() { for (const e of this.lista) { if (e.obj) tira3d(e.obj); if (e.luz) e.luz.intensity = 0; } this.lista = []; this.ps = []; for (const d of this.decais) tira3d(d); this.decais = []; }
-    particula(x, y, z, vx, vy, vz, vida, cor, tam, grav = 9, chao = true) { if (this.ps.length < 480) this.ps.push({ x, y, z, vx, vy, vz, vida, max: vida, cor: new THREE.Color(cor), tam, grav, chao, r: Math.random() * 3 }); }
+    particula(x, y, z, vx, vy, vz, vida, cor, tam, grav = 9, chao = true) { if (this.ps.length < 480) this.ps.push({ x, y, z, vx, vy, vz, vida, max: vida, cor: new THREE.Color(cor).convertSRGBToLinear(), tam, grav, chao, r: Math.random() * 3 }); }
     tiro(ev) {
       const C = this.C, a = ev.a, ca = Math.cos(a), sa = Math.sin(a), def = B.itens[ev.arma] || {}, z = ev.z || 1.2;
       if (def.classe !== 'chama' && ev.arma !== 'arco') {
@@ -11470,7 +11488,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       for (let i = 0; i < 6; i++) this.particula(x, 0.8, y, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.5, cor, 0.06, 10);
     }
     faiscas(x, y) { for (let i = 0; i < 6; i++) this.particula(x, 1.3, y, (Math.random() - 0.5) * 4, 1 + Math.random() * 2, (Math.random() - 0.5) * 4, 0.3, '#c8c0a0', 0.03, 9); }
-    poeira(x, y) { for (let i = 0; i < 14; i++) this.particula(x + (Math.random() - 0.5), 0.2, y + (Math.random() - 0.5), (Math.random() - 0.5) * 1.5, 0.8 + Math.random(), (Math.random() - 0.5) * 1.5, 0.9, '#8a7a64', 0.15, 1); }
+    poeira(x, y) { for (let i = 0; i < 14; i++) this.particula(x + (Math.random() - 0.5), 0.2, y + (Math.random() - 0.5), (Math.random() - 0.5) * 1.5, 0.8 + Math.random(), (Math.random() - 0.5) * 1.5, 0.9, '#8a7a64', 0.06 + Math.random() * 0.05, 1); }
     nuvem(x, y, alt, cor, n, esp) { for (let i = 0; i < n; i++) this.particula(x + (Math.random() - 0.5) * esp, alt + Math.random() * 0.4, y + (Math.random() - 0.5) * esp, (Math.random() - 0.5) * 1.2, 0.3 + Math.random() * 0.8, (Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 0.5, cor, 0.1 + Math.random() * 0.08, -0.3, false); }
     brilho(x, y, cor) { for (let i = 0; i < 18; i++) { const a = Math.random() * TAU; this.particula(x + Math.cos(a) * 0.5, 0.3, y + Math.sin(a) * 0.5, 0, 1 + Math.random() * 1.2, 0, 0.9, cor, 0.05, -0.4, false); } }
     onda(x, y, r, cor) {
@@ -12094,6 +12112,9 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       return (this._mPorta = { madeira: folha('#ffffff'), metal: folha('#c4ccd2'), batente: fixo(new THREE.MeshStandardMaterial({ map: this.mats.madeira.map, vertexColors: true, roughness: 0.95 })),
         ferro: fixo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.6 })) });
     },
+    // porta construída na base (k 'C'): vira os mesmos campos de uma porta da cidade
+    ehPortaBase(t) { return t === 'porta' || t === 'porta_metal'; },
+    comoPorta(e) { return { id: e.id, t: e.t === 'porta' ? 'porta_madeira' : e.t, x: e.x || 0, y: e.y || 0, ori: e.s === 2 ? 1 : 0, larg: B.construcao.cel, s: (e.c | 0) & 4 ? 1 : 0, lado: (e.c | 0) & 8 ? -1 : 1, v: e.v == null ? 100 : e.v }; },
     objPorta(e) {
       const M = this.matsPorta(), metal = e.t === 'porta_metal', gr = new THREE.Group(), larg = e.larg, esp = 0.3;
       const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; return o; };
@@ -12962,11 +12983,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const e = document.createElement('div'), nev = !descoberto[d.id];
       e.className = 'rot3d' + (d.ev ? ' ev' : '') + (d.reiniciaDiaReal ? ' hostil' : '') + (d.pacifico ? ' paz' : '') + (nev ? ' nevoa' : '');
       const rec = d.recomendado ? ` <i style="color:${o.corRec(d.recomendado)}">E${d.recomendado}</i>` : '';
-      e.innerHTML = `<b></b><span>${d.base ? 'Base' : d.pacifico ? 'Trocas' : `<u>${'●'.repeat(Math.min(10, d.perigo || 0))}</u>`}${rec}</span><em></em>`;
+      e.innerHTML = `<b></b><span>${d.base ? 'Base' : d.pacifico ? 'Trocas' : `<u>${'●'.repeat(Math.min(10, d.perigo || 0))}</u>`}${rec}</span><em></em><small></small>`;
       e.querySelector('b').textContent = nev ? '???' : d.nome;
       if (d.base && o.horda) { const h = document.createElement('strong'); h.className = 'horda'; h.textContent = o.horda; e.appendChild(h); }
       for (const c of o.corpos || []) if (c.local === d.id) { const h = document.createElement('strong'); h.className = 'corpo'; h.style.color = V.jogadores[c.pid]; h.textContent = c.pid === J.pid ? '☠ seu corpo' : `☠ corpo do ${c.nome || 'Irmão'}`; e.appendChild(h); }
-      rotulos.appendChild(e); return { d, e, em: e.querySelector('em') };
+      rotulos.appendChild(e); return { d, e, em: e.querySelector('em'), mais: e.querySelector('small'), n: 0 };
     });
     // ---------- câmera ----------
     const cam = new THREE.PerspectiveCamera(36, 1, 0.5, 400), alvo = new THREE.Vector3(), INC = 0.95; // ~54° a partir do chão
@@ -12984,22 +13005,24 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (arte.atualiza) try { arte.atualiza(dt, t); } catch (e) { U.erro(e, 'mapa3d_arte'); arte = Object.assign({}, arte, { atualiza: null }); }
       REN.render(cena, cam);
       const prio = (r) => (r.d === sel ? 0 : r.d.id === eu.local ? 1 : r.d.ev ? 2 : r.d.base ? 3 : 4);
-      const feitos = [];
+      // de longe, o rótulo encolhe para só o nome; quem ficaria colado some, e o vizinho mostra quantos escondeu (+N)
+      const feitos = [], longe = dist > 42, mx = longe ? 14 : 8, my = longe ? 9 : 5;
       for (const r of [...els].sort((a, b) => prio(a) - prio(b))) {
         const p = P(r.d);
         _v.set(p.x, topo(r.d) + 1.9, p.z).project(cam); // acima do alfinete
         const x = (_v.x * 0.5 + 0.5) * w, y = (-_v.y * 0.5 + 0.5) * h, atras = _v.z > 1;
         const extra = o.contagem(r.d) || '';
         if (r.em.textContent !== extra) { r.em.textContent = extra; r.em.style.display = extra ? '' : 'none'; }
-        r.e.classList.toggle('sel', r.d === sel);
+        r.e.classList.toggle('sel', r.d === sel); r.e.classList.toggle('longe', longe && r.d !== sel);
         const bw = r.e.offsetWidth || 90, bh = r.e.offsetHeight || 30, cx = { l: x - bw / 2, r: x + bw / 2, t: y - bh - 4, b: y - 4 };
-        const choca = feitos.some((q) => cx.l < q.r + 4 && q.l < cx.r + 4 && cx.t < q.b + 3 && q.t < cx.b + 3);
+        const choca = feitos.find((q) => cx.l < q.r + mx && q.l < cx.r + mx && cx.t < q.b + my && q.t < cx.b + my);
         const mostra = !atras && x > -bw && x < w + bw && y > -bh && y < h + bh && !choca;
         r.e.style.visibility = mostra ? 'visible' : 'hidden';
-        if (mostra) { r.e.style.transform = `translate(${Math.round(cx.l)}px, ${Math.round(cx.t)}px)`; feitos.push(cx); }
+        if (mostra) { r.e.style.transform = `translate(${Math.round(cx.l)}px, ${Math.round(cx.t)}px)`; cx.r0 = r; cx.n = 0; feitos.push(cx); } else if (choca && !atras) choca.n++;
         _v.set(p.x, altura(p.x, p.z) + 0.6, p.z).project(cam);
         r.tela = { x: (_v.x * 0.5 + 0.5) * w, y: (-_v.y * 0.5 + 0.5) * h, ok: _v.z <= 1, rot: mostra ? cx : null };
       }
+      for (const q of feitos) if (q.r0.n !== q.n) { q.r0.n = q.n; q.r0.mais.textContent = q.n ? `+${q.n}` : ''; }
     };
     const centra = (d, z) => { const p = d.id ? P(d) : { x: d.x * ESC, z: d.y * ESC }; alvo.set(p.x, 0, p.z); if (z) dist = z; };
     const seleciona = (d) => {
@@ -14107,7 +14130,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     constructor(alvo) {
       this.alvo = alvo; this.raio = 52; this.zona = 0.28;
       this.mov = { id: null, ox: 0, oy: 0, x: 0, y: 0 }; this.mir = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
-      this.botoes = 0; this.teclas = new Set(); this.mouse = null; this.ativo = true; this.forcado = null; this.autoTiro = false;
+      this.botoes = 0; this.agachado = false; this.teclas = new Set(); this.mouse = null; this.ativo = true; this.forcado = null; this.autoTiro = false;
       const pe = (n, f) => alvo.addEventListener(n, f, { passive: false });
       // toque: touch events com identifier (no iOS, só pointer events deixa o sistema roubar o gesto — lupa, borda,
       // toque longo — e o joystick fica preso). Os pointer events de toque são ignorados quando há touch events.
@@ -14133,14 +14156,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // solta os joysticks (e, com tudo=true, também os botões seguros: ação etc.)
     solta(tudo) {
       this.mov.id = this.mir.id = null; this.mov.x = this.mov.y = this.mir.x = this.mir.y = 0; this.mouse = null;
-      if (tudo) { this.botoes &= 4; /* agachado é liga/desliga: tirar os dedos da tela não levanta */ if (this.aoSoltarTudo) try { this.aoSoltarTudo(); } catch (e) { /* */ } }
+      if (tudo) { this.botoes = 0; /* this.agachado fica de fora: é liga/desliga, só o botão muda */ if (this.aoSoltarTudo) try { this.aoSoltarTudo(); } catch (e) { /* */ } }
     }
     // dedos que realmente seguem na tela (TouchList): joystick cujo dedo sumiu é solto; nenhum dedo = solta tudo
     confere(toques) {
       if (!toques) return;
       const vivos = new Set(); for (const t of toques) vivos.add('t' + t.identifier);
       for (const j of [this.mov, this.mir]) if (j.id != null && String(j.id)[0] === 't' && !vivos.has(j.id)) { j.id = null; j.x = j.y = 0; }
-      if (!toques.length && ((this.botoes & ~4) || this.mov.id != null || this.mir.id != null)) this.solta(true);
+      if (!toques.length && (this.botoes || this.mov.id != null || this.mir.id != null)) this.solta(true);
     }
     baixa(e) {
       if (!this.ativo) return;
@@ -14182,7 +14205,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       let atira = !!(this.botoes & 2) || (this.autoTiro && mira) || T.has('KeyF');
       if (this.mouse && centro) { const dx = this.mouse.x - centro.x, dy = this.mouse.y - centro.y, m = Math.hypot(dx, dy) || 1; ax = dx / m; ay = dy / m; atira = atira || this.mouse.atira; }
       if (!this.ativo) { jx = jy = 0; atira = false; }
-      const b = (this.botoes & 1) | (T.has('KeyE') || T.has('Space') ? 1 : 0) | (atira ? 2 : 0) | (this.botoes & 4) | (T.has('KeyC') || T.has('ControlLeft') ? 4 : 0); // 4 = agachado
+      const b = (this.botoes & 1) | (T.has('KeyE') || T.has('Space') ? 1 : 0) | (atira ? 2 : 0) | (this.agachado ? 4 : 0) | (T.has('KeyC') || T.has('ControlLeft') ? 4 : 0); // 4 = agachado
       return { jx, jy, ax, ay, b };
     }
     // para desenhar os joysticks
@@ -14463,7 +14486,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.atirar.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); J.entrada.botoes |= 2; h.atirar.classList.add('ativo'); });
       const soltaTiro = () => { J.entrada.botoes &= ~2; h.atirar.classList.remove('ativo'); };
       h.atirar.addEventListener('pointerup', soltaTiro); h.atirar.addEventListener('pointercancel', soltaTiro); h.atirar.addEventListener('pointerleave', soltaTiro);
-      h.agachar = bt('b-agachar', 'agachar', () => { J.entrada.botoes ^= 4; h.agachar.classList.toggle('ativo', !!(J.entrada.botoes & 4)); }, 'Agachar');
+      h.agachar = bt('b-agachar', 'agachar', () => { const t = performance.now(); if (t - (this._agT || -1e9) < 180) return; this._agT = t; J.entrada.agachado = !J.entrada.agachado; h.agachar.classList.toggle('ativo', J.entrada.agachado); }, 'Agachar');
       h.furtivo = el('div', { id: 'furtivo', class: 'oculto' }, [h.furtivoIc = el('span'), h.furtivoTxt = el('b')]);
       h.recarga = bt('b-recarga', 'recarregar', () => J.acao({ t: 'recarregar' }), 'Recarregar');
       h.troca = bt('b-troca', 'trocar', () => J.acao({ t: 'troca_arma' }), 'Trocar arma');
@@ -14553,7 +14576,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       // mapa aberto num local: o Viajar liga e desliga na hora em que você é visto ou despista
       if (this.painel && this._mapaSel && this._mapa && document.querySelector('.mapaInfo:not(.oculto)') && (eu.furtivo || 0) >= 2 !== this._mapaPers) this._mapa.mostra(this._mapaSel);
       { const fv = eu.furtivo || 0, mostra = fv > 0, k = fv === 1 ? 'escondido' : fv >= 2 ? 'detectado' : '';
-        h.furtivo.classList.toggle('oculto', !mostra); h.agachar.classList.toggle('ativo', !!(J.entrada.botoes & 4));
+        h.furtivo.classList.toggle('oculto', !mostra); h.agachar.classList.toggle('ativo', J.entrada.agachado);
         if (mostra && this._ic.furt !== k) { this._ic.furt = k; h.furtivo.className = k; h.furtivoIc.innerHTML = ''; h.furtivoIc.appendChild(icone(fv === 1 ? 'olhoFechado' : 'olho', 18, fv === 1 ? '#9ad07a' : '#ff7a5a')); h.furtivoTxt.textContent = fv === 1 ? 'Escondido' : 'Detectado'; }
         h.furtivo.classList.toggle('pisca', mostra && fv >= 2 && performance.now() < (this._piscaFurtivo || 0)); }
       // avisos
