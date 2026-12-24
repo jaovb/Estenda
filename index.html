@@ -168,6 +168,9 @@
   .corpo { flex: 1; display: flex; gap: 16px; padding: 4px 18px 14px; min-height: 0; }
   /* tudo que tem texto ou lista rola com o dedo; só o jogo (canvas) bloqueia gestos */
   #c3d, #hud { touch-action: none; }
+  .painel.cheio { inset: 0; border-radius: 0; border: none; background: #101214; backdrop-filter: none; -webkit-backdrop-filter: none; max-height: none !important; padding: var(--st) 0 0; } .painel.cheio .cab { padding-left: calc(18px + var(--sl)); padding-right: calc(14px + var(--sr)); }
+  .mapaBts { display: flex; gap: 8px; margin-left: auto; align-items: center; } .bt2.voltaMapa { background: rgba(70,140,80,0.9); border-color: #7fd08a; font-weight: 700; white-space: nowrap; } b.verde { color: #7fe08a !important; }
+  body.noMapa #pilhaTopo { z-index: 45; top: calc(62px + var(--st)); } body.noMapa #pilhaTopo > #dica, body.noMapa #pilhaTopo > #chefe { display: none; }
   .painel { max-height: calc(calc(100 * var(--vh)) - 20px - var(--st) - var(--sb)); }
   .painel .corpo, .cartao, .rola { overflow-y: auto; overflow-x: hidden; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .cartao { max-height: calc(calc(100 * var(--vh)) - 16px - var(--st) - var(--sb)) !important; }
@@ -253,8 +256,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.5", "build": "20261224170000"};</script>
-<div id="df-versao">7.5</div>
+<script>window.DF_VERSAO = {"n": "7.6", "build": "20261224180053"};</script>
+<div id="df-versao">7.6</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -480,16 +483,24 @@
 
     // ---------- portas dos prédios e cercas dos locais (js/portas.js) ----------
     // Fechar a porta é um atraso, não um abrigo: um andarilho (13 de dano por ~1,95 s) arromba a de madeira em ~11 s e a
-    // de metal em ~23 s; dois, na metade. Ele continua atrás de você, então a porta não serve para poder viajar.
+    // de metal em ~23 s; dois, na metade. Os grandes (inchado, bombado e chefes) quebram a folha e depois o batente: um
+    // bombado (48 por golpe) leva ~9 s na de madeira e ~16 s na de metal; um inchado (34), ~13 s e ~22 s.
     portas: {
       vida: 70, vidaMetal: 150,     // padrão do código: 160 e 320
       danoMofado: 1,                // multiplica o dano do Mofado na porta
       barulho: 5,                   // raio (m) em que abrir ou fechar é ouvido (padrão 3)
       larguraMax: 2.7,              // vão maior que isso fica sem porta
       fechadas: 0.6, quebradas: 0.1, fechadasDentro: 0.4, quebradasDentro: 0.1, quebradasRuina: 0.5, // como elas nascem
-      grandes: ['inchado', 'brutamontes'], // com os chefes: não passam por porta e quebram cerca
+      grandes: ['inchado', 'brutamontes'], // com os chefes: só passam depois de quebrar o batente, e quebram cerca
+      batente: 220, batenteMetal: 380,     // vida do batente, depois da folha
+      golpeGrande: 1.3, danoGrande: 1,     // s entre golpes e multiplicador do dano dos grandes na porta
+      barulhoGrande: 14,                   // raio (m) em que cada golpe deles é ouvido pelos outros
     },
     cercas: { tombo: 1.6, espera: 0.3 }, // s para tombar por cima da cerca e até poder tombar de novo
+
+    // ---------- borda verde (js/borda.js): única saída de um local, vale até perseguido ----------
+    // largura (m); quem chega só pode sair depois de se afastar `afasta` m da faixa ou de `espera` s
+    borda: { largura: 2, espera: 2, afasta: 1 },
 
     // ---------- morte e cooperação ----------
     morte: {
@@ -1405,7 +1416,8 @@
     const r = U.rng(ver ? U.hash(mundo.semente, id, 'renova', ver) : U.hash(mundo.semente, id));
     GERADORES[def.gerador](mundo, L, r);
     afastaDasCopas(L);
-    if (!def.base) garanteAcesso(L);
+    if (Mundo.H.ajustaBorda) Mundo.H.ajustaBorda(L); // faixa verde de saída livre e chegada fora dela (js/borda.js)
+    for (let k = 0; k < 5 && garanteAcesso(L); k++) { /* um baú movido pode fechar o caminho de outro: repete até ninguém mudar */ }
     if (Mundo.H.finaliza) Mundo.H.finaliza(mundo, L, ver); // portas e cercas (js/portas.js)
     return L;
   }
@@ -1424,7 +1436,7 @@
   // rede de segurança: baús que o jogador (raio real) não alcança a partir da chegada vão para o ponto aberto
   // alcançável mais próximo (ou somem). Grade fina de 0,25 m; obstáculos da grade e círculos sólidos.
   function garanteAcesso(L) {
-    const P = 0.25, R = B.jogador.raio * 0.9, ALC = B.jogador.alcance + B.jogador.raio, nx = Math.floor(L.w / P), ny = Math.floor(L.h / P);
+    const P = 0.25, R = B.jogador.raio * 0.95, ALC = B.jogador.alcance + B.jogador.raio, nx = Math.floor(L.w / P), ny = Math.floor(L.h / P);
     const bloq = new Uint8Array(nx * ny);
     const marcaRet = (x0, y0, x1, y1, r) => {
       const a = Math.max(0, Math.floor((x0 - r) / P)), b = Math.min(nx - 1, Math.floor((x1 + r) / P)), c = Math.max(0, Math.floor((y0 - r) / P)), d = Math.min(ny - 1, Math.floor((y1 + r) / P));
@@ -1436,15 +1448,17 @@
     for (let gy = 0; gy < L.gh; gy++) for (let gx = 0; gx < L.gw; gx++) if (BLOQ_MOVE[L.grid[gy * L.gw + gx]]) marcaRet(gx * RES, gy * RES, gx * RES + RES, gy * RES + RES, R);
     for (const e of L.ents.values()) {
       const cr = e.k === 'N' && B.nos[e.t] && B.nos[e.t].solido ? e.raio * 0.8 : e.k === 'B' && e.t !== 'sacola' ? e.raio : e.k === 'P' ? e.raio : 0;
-      if (cr) marcaRet(e.x, e.y, e.x, e.y, (cr + B.jogador.raio) * 0.9);
+      if (cr) marcaRet(e.x, e.y, e.x, e.y, cr + R);
     }
     for (let ix = 0; ix < nx; ix++) { bloq[ix] = bloq[(ny - 1) * nx + ix] = 1; } for (let iy = 0; iy < ny; iy++) { bloq[iy * nx] = bloq[iy * nx + nx - 1] = 1; }
+    if (Mundo.H.distFaixa) for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) if (Mundo.H.distFaixa(L, (ix + 0.5) * P, (iy + 0.5) * P) < 0.1) bloq[iy * nx + ix] = 1; // a faixa verde tira do local: nenhum caminho pode passar por ela
     // flood fill a partir da chegada
     const vis = new Uint8Array(nx * ny), fila = [];
     const sx = Math.floor(L.spawn.x / P), sy = Math.floor(L.spawn.y / P);
     let ini = -1, md = 1e9;
     for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) { const X = sx + dx, Y = sy + dy; if (X < 0 || Y < 0 || X >= nx || Y >= ny) continue; const i = Y * nx + X; if (!bloq[i] && dx * dx + dy * dy < md) { md = dx * dx + dy * dy; ini = i; } }
-    if (ini < 0) return;
+    if (ini < 0) return 0;
+    let mexidos = 0;
     vis[ini] = 1; fila.push(ini);
     while (fila.length) {
       const i = fila.pop(), x = i % nx, y = (i / nx) | 0;
@@ -1453,6 +1467,7 @@
       if (y > 0 && !bloq[i - nx] && !vis[i - nx]) { vis[i - nx] = 1; fila.push(i - nx); }
       if (y < ny - 1 && !bloq[i + nx] && !vis[i + nx]) { vis[i + nx] = 1; fila.push(i + nx); }
     }
+    L._vis = { P, nx, ny, vis }; // usado por js/borda.js: onde o jogador chega sem pisar na faixa
     const perto = (e, raio, teste) => {
       const rr = Math.ceil(raio / P), cx = Math.floor(e.x / P), cy = Math.floor(e.y / P); let melhor = null, bd = 1e9;
       for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
@@ -1467,10 +1482,11 @@
       if (e.k !== 'B' || e.t === 'sacola') continue;
       const alcanca = perto(e, ALC + e.raio + 0.3, (i, X, Y) => U.dist((X + 0.5) * P, (Y + 0.5) * P, e.x, e.y) - e.raio <= ALC);
       if (alcanca) continue;
-      const novo = perto(e, 7, aberto);
-      if (novo) { e.x = novo[0]; e.y = novo[1]; marcaRet(e.x, e.y, e.x, e.y, (e.raio + B.jogador.raio) * 0.9); }
+      const novo = perto(e, 7, aberto) || perto(e, 16, aberto); mexidos++;
+      if (novo) { e.x = novo[0]; e.y = novo[1]; marcaRet(e.x, e.y, e.x, e.y, e.raio + R); }
       else L.ents.delete(e.id);
     }
+    return mexidos;
   }
   const novoId = (L) => L.base + ++L.seq;
   const poe = (L, e) => { L.ents.set(e.id, e); return e; };
@@ -1877,7 +1893,7 @@
     // ---------- laço ----------
     passo(dt) {
       this.t += dt; this.tick++;
-      const ocupados = new Set(Object.values(this.jogadores).filter((j) => j.conectado).map((j) => j.local));
+      const ocupados = new Set(Object.values(this.jogadores).filter((j) => j.conectado && !j.mapa).map((j) => j.local)); // quem está no mapa não ocupa local nenhum
       this.verificaHorda(ocupados);
       for (const id of ocupados) this.atualizaLocal(this.locais[id], dt);
       for (const pid in this.jogadores) this.atualizaJogador(this.jogadores[pid], dt);
@@ -1980,7 +1996,7 @@
           else if (e.k === 'D') { const q = this.colidePorta(L, ent, e, ehJogador); if (q && circRet(ent, raio, e.x - e.w / 2, e.y - e.h / 2, e.w, e.h) && q === 2) bateu = e; }
           else if (e.k === 'C' && e.solido) {
             if (e.passa && this.passaPortaBase(ent, e, ehJogador)) continue; // porta da base: aberta passa; fechada segura todo mundo (js/portas.js)
-            if (circRet(ent, raio, e.x - e.w / 2, e.y - e.h / 2, e.w, e.h)) bateu = e;
+            if (circRet(ent, raio, e.x - e.w / 2, e.y - e.h / 2, e.w, e.h)) { if (e.passa && ent.k === 'I' && this.ehGrande(ent)) { ent.portaG = e; ent.portaGT = this.t; } else bateu = e; } // porta da base: os grandes batem no batente (js/portas.js)
           } else if (e.k === 'I') {
             if (ehJogador) { if (e.chefe || e.parte) circCirc(ent, raio, e, e.raio * 0.9); }
             else if (ent.k === 'I' && !ent.chefe) circCirc(ent, raio, e, e.raio * 0.85);
@@ -1998,6 +2014,21 @@
     }
 
     // ---------- jogador ----------
+    // fome, sede, energia e regeneração (também no mapa)
+    necessidades(j, dt, L) {
+      const S = B.sobrevivencia;
+      const base = !!L.def.base, fator = base ? S.fatorBase : 1;
+      const fomeF = fator * (1 - Math.min(0.6, this.bonusTotal(j, 'fome')));
+      j.acc.fome += dt * fomeF; while (j.acc.fome >= S.fomeCada) { j.acc.fome -= S.fomeCada; j.fome = Math.max(0, j.fome - 1); }
+      j.acc.sede += dt * fator; while (j.acc.sede >= S.sedeCada) { j.acc.sede -= S.sedeCada; j.sede = Math.max(0, j.sede - 1); }
+      if (j.fome <= 0) { j.acc.danoF += dt; while (j.acc.danoF >= S.danoFomeCada) { j.acc.danoF -= S.danoFomeCada; this.feriJogador(j, 1, true); } }
+      if (j.sede <= 0) { j.acc.danoS += dt; while (j.acc.danoS >= S.danoSedeCada) { j.acc.danoS -= S.danoSedeCada; this.feriJogador(j, 1, true); } }
+      if (j.energia < S.energiaMax) {
+        const k = base ? S.energiaFatorBase * (this.camaCoberta() ? S.energiaCamaTelhado : 1) : 1;
+        j.acc.energia += dt * k; while (j.acc.energia >= S.energiaVoltaCada) { j.acc.energia -= S.energiaVoltaCada; j.energia = Math.min(S.energiaMax, j.energia + 1); }
+      }
+      if (j.fome > S.regenLimite && j.sede > S.regenLimite && j.vida < this.vidaMax(j)) { j.acc.regen += dt; while (j.acc.regen >= S.regenVidaCada) { j.acc.regen -= S.regenVidaCada; j.vida = Math.min(this.vidaMax(j), j.vida + 1); } }
+    }
     atualizaJogador(j, dt) {
       if (!j.conectado) { if (j.caido > 0) { j.caido -= dt; if (j.caido <= 0) this.morre(j); } return; } // parado e protegido enquanto está fora (mas caído segue caído)
       const L = this.locais[j.local], S = B.sobrevivencia;
@@ -2014,22 +2045,12 @@
         if (!j.atira && !(j.mirando && j.equip.fogo)) j.ang = Math.atan2(j.jy, j.jx);
         if (j.craft && mv > 0.3) this.cancelaCraft(j);
       }
+      if (this.confereBorda(j)) return; // pisou na faixa verde: foi para o mapa
       if (j.atira || (j.mirando && j.equip.fogo)) j.ang = j.mira;
       j.anim = j.animT > 0 ? 2 : j.movendo ? 1 : 0;
       if (j.animT <= 0) j.usando = '';
 
-      // necessidades
-      const base = !!L.def.base, fator = base ? S.fatorBase : 1;
-      const fomeF = fator * (1 - Math.min(0.6, this.bonusTotal(j, 'fome')));
-      j.acc.fome += dt * fomeF; while (j.acc.fome >= S.fomeCada) { j.acc.fome -= S.fomeCada; j.fome = Math.max(0, j.fome - 1); }
-      j.acc.sede += dt * fator; while (j.acc.sede >= S.sedeCada) { j.acc.sede -= S.sedeCada; j.sede = Math.max(0, j.sede - 1); }
-      if (j.fome <= 0) { j.acc.danoF += dt; while (j.acc.danoF >= S.danoFomeCada) { j.acc.danoF -= S.danoFomeCada; this.feriJogador(j, 1, true); } }
-      if (j.sede <= 0) { j.acc.danoS += dt; while (j.acc.danoS >= S.danoSedeCada) { j.acc.danoS -= S.danoSedeCada; this.feriJogador(j, 1, true); } }
-      if (j.energia < S.energiaMax) {
-        const k = base ? S.energiaFatorBase * (this.camaCoberta() ? S.energiaCamaTelhado : 1) : 1;
-        j.acc.energia += dt * k; while (j.acc.energia >= S.energiaVoltaCada) { j.acc.energia -= S.energiaVoltaCada; j.energia = Math.min(S.energiaMax, j.energia + 1); }
-      }
-      if (j.fome > S.regenLimite && j.sede > S.regenLimite && j.vida < this.vidaMax(j)) { j.acc.regen += dt; while (j.acc.regen >= S.regenVidaCada) { j.acc.regen -= S.regenVidaCada; j.vida = Math.min(this.vidaMax(j), j.vida + 1); } }
+      this.necessidades(j, dt, L);
       // gás (Zona química): com máscara ela se desgasta; sem máscara, dano contínuo
       if (L.def.gas && !this.conjunto(j).imuneGas) {
         const m = j.equip.cabeca;
@@ -2859,20 +2880,28 @@
       if (!tipos) { const tab = H.tiposPorPerigo || H.tipos, chave = H.tiposPorPerigo ? 'perigo' : 'noite', v = H.tiposPorPerigo ? perigo : n; tipos = tab[0].t; for (const t of tab) if (v >= t[chave]) tipos = t.t; }
       return { eq, rec, perigo, deficit: f.deficit != null ? f.deficit : degrau, qtd: Math.max(1, Math.round(qtd)), tipos, vida: f.vida || 1, dano: f.dano || 1 };
     }
+    // base vazia ao amanhecer: paredes, portas, janelas e cercas (peças de borda) perdem B.horda.danoAusente da vida (× a
+    // parte da horda que sobrou). Baús, estações, telhado e o resto não sofrem: antes, na 4ª noite fora, o baú sumia com os itens
+    danoAusente(parte) {
+      const L = this.locais.sitio;
+      for (const e of [...L.ents.values()]) if (e.k === 'C' && e.vidaMax && B.construcao.pecas[e.t].lugar === 'borda') { e.vida -= e.vidaMax * B.horda.danoAusente * parte; if (e.vida <= 0) this.tiraPeca(L, e); }
+      this.evento(0, { t: 'msg', txt: 'Amanheceu: a horda passou pela base vazia e castigou as paredes.' });
+      this.evento(0, { t: 'horda_ausente' });
+    }
     verificaHorda(ocupados) {
       const n = B.numeroNoite(this.t), noite = this.noite();
       if (this.horda) {
         if (this.horda.vivos <= 0) this.fimHorda(true);
-        else if (noite < 0.2 && this.t - this.horda.ini > 60) this.fimHorda(false);
+        else if (noite < 0.2 && this.t - this.horda.ini > 60) {
+          if (!ocupados.has('sitio')) this.danoAusente(this.horda.vivos / Math.max(1, this.horda.total)); // fugiram no meio: o que sobrou da horda castiga as paredes
+          this.fimHorda(false);
+        }
         return;
       }
       const P = this.hordaPendente;
       if (P) {
         if (noite < 0.2 && this.t - P.ini > 30) { // amanheceu e ninguém voltou: a horda passou pela base vazia
-          const H = B.horda, L = this.locais.sitio;
-          for (const e of [...L.ents.values()]) if (e.k === 'C' && e.vidaMax && B.construcao.pecas[e.t].lugar === 'borda') { e.vida -= e.vidaMax * H.danoAusente; if (e.vida <= 0) this.tiraPeca(L, e); }
-          this.evento(0, { t: 'msg', txt: 'Amanheceu: a horda passou pela base vazia e castigou as paredes.' });
-          this.evento(0, { t: 'horda_ausente' });
+          this.danoAusente(1);
           this.hordaPendente = null; this.mudouPub(); return;
         }
         if (ocupados.has('sitio')) { this.hordaPendente = null; this.soltaHorda(P.noite); this.mudouPub(); }
@@ -2948,13 +2977,14 @@
       return (this.fluxo = dist);
     }
     // ---------- perseguição: campo de passos (BFS na grade de 0,5 m, até ~25 m) até cada jogador ----------
-    // grande (inchado, brutamontes, chefes): vão de porta é parede. Para todos, cerca é passagem que custa (tombam ou quebram)
-    bloqueioZ(L, grande) {
-      if (L._bz && this.t - L._bzT < 8) return grande ? L._bzG : L._bz;
+    // cerca e porta são passagens que custam: os comuns tombam por cima e arrombam; os grandes quebram cerca, folha e batente
+    bloqueioZ(L) {
+      if (L._bz && this.t - L._bzT < 8) return L._bz;
       const W = L.gw, N = W * L.gh, b = new Uint8Array(N), custo = new Uint8Array(N).fill(1);
       for (let i = 0; i < N; i++) if (BLOQ_MOVE[L.grid[i]]) b[i] = 1;
       if (L.cercaCel) for (const i of L.cercaCel.keys()) if (L.grid[i] === G.BAIXO) { b[i] = 0; custo[i] = 4; }
-      for (const e of L.portas || []) if (!e.aberta) for (const i of e.cels) custo[i] = 8;
+      const custoG = new Uint8Array(custo); // grandes: a porta é obstáculo que eles quebram (folha e batente), por isso custa mais
+      for (const e of L.portas || []) for (const i of e.cels) { if (!e.aberta) custo[i] = 8; if (!e.largo) custoG[i] = e.aberta ? 10 : 14; }
       for (const e of L.ents.values()) {
         const r = e.k === 'N' && B.nos[e.t] && B.nos[e.t].solido && (e.carga > 0 || e.t === 'arvore') ? e.raio * 0.8 : e.k === 'B' && e.t !== 'sacola' ? e.raio : e.k === 'P' ? e.raio : 0;
         if (!r) continue;
@@ -2963,17 +2993,16 @@
       }
       const folga = (b) => { const c = new Uint8Array(b); // célula espremida entre dois bloqueios opostos fica fechada
         for (let y = 1; y < L.gh - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!b[i] && ((b[i - 1] && b[i + 1]) || (b[i - W] && b[i + W]))) c[i] = 1; } return c; };
-      const bg = new Uint8Array(b); for (const e of L.portas || []) for (const i of e.cels) bg[i] = 1;
-      L._bz = folga(b); L._bzBruto = b; L._bzG = folga(bg); L._bzGBruto = bg; L._custo = custo; L._bzT = this.t; return grande ? L._bzG : L._bz;
+      L._bz = folga(b); L._bzBruto = b; L._custo = custo; L._custoG = custoG; L._bzT = this.t; return L._bz;
     }
     campoAlvo(L, j, grande) {
       const W = L.gw, cx = Math.floor(j.x / RES), cy = Math.floor(j.y / RES), chave = cy * W + cx, nome = j.pid + (grande ? 'g' : '');
       L._ca = L._ca || {}; const v = L._ca[nome];
       if (v && (v.chave === chave || this.t - v.t < 0.5) && this.t - v.t < 2) return v;
-      const bz = this.bloqueioZ(L, grande), bruto = grande ? L._bzGBruto : L._bzBruto, custo = L._custo, dist = new Int16Array(W * L.gh).fill(-1), RAIO = 50, MAX = RAIO * 2;
+      const bz = this.bloqueioZ(L), bruto = L._bzBruto, custo = grande ? L._custoG : L._custo, dist = new Int16Array(W * L.gh).fill(-1), RAIO = 50, MAX = RAIO * 2;
       // filas por distância (cercas e portas fechadas custam mais que 1 passo)
       // perto do jogador (até 1 m) vale só o bloqueio bruto: ele pode estar encostado num móvel, num vão estreito
-      const filas = Array.from({ length: MAX + 9 }, () => []); dist[chave] = 0; filas[0].push(chave);
+      const filas = Array.from({ length: MAX + 15 }, () => []); dist[chave] = 0; filas[0].push(chave);
       for (let d = 0; d < MAX; d++) for (const i of filas[d]) {
         if (dist[i] !== d) continue;
         const x = i % W, y = (i / W) | 0;
@@ -3041,8 +3070,6 @@
     viajar(j, id, gratis) {
       const def = B.local(id); if (!def) return this.msg(j.pid, 'Local desconhecido.');
       if (!gratis) { const falta = this.requisitoFalta(j, id); if (falta) return this.msg(j.pid, falta); }
-      // versão 7: com algum Mofado (ou hostil) atrás de você, não dá para sair do local (morte, fim de evento e base não contam)
-      if (!gratis && j.local !== id && this.detectado(j)) { this.evento(j.pid, { t: 'perseguido' }); return this.msg(j.pid, 'Você está sendo perseguido! Despiste os Mofados para sair.'); }
       if (j.local === id && !gratis) return;
       const custo = gratis ? 0 : def.energia;
       if (j.energia < custo) return this.msg(j.pid, `Sem energia: precisa de ${custo}.`);
@@ -3336,11 +3363,11 @@
   function codGrade(L) { let s = ''; for (let i = 0; i < L.grid.length; i++) s += L.grid[i]; return s; }
 
   // ajudantes para os geradores de cidades e para os chefes (cidades.js, chefes.js)
-  Mundo.H = { G, RES, marca, cod, celula, parede, predio, prop, capimAlto, cerca, espalha, livre, novoNo, novoBau, novoId, poe, candidatosEscav, spawnsInimigos, manchas, trilha, enxerga, raioGrade, distSeg, dentroPoligono, COR_MAT, ROUPAS };
+  Mundo.H = { G, RES, marca, cod, celula, parede, predio, prop, capimAlto, cerca, espalha, livre, garanteAcesso, novoNo, novoBau, novoId, poe, candidatosEscav, spawnsInimigos, manchas, trilha, enxerga, raioGrade, distSeg, dentroPoligono, COR_MAT, ROUPAS };
   Mundo.GERADORES = GERADORES;
 
   const API = { Mundo, Item, Inv, SLOTS, ARMADURA, G, BLOQ_VISAO, BLOQ_TIRO, BLOQ_MOVE, distBorda, dentroPoligono, raioGrade, RES };
-  if (ehNode) { module.exports = API; require('./cidades.js'); require('./chefes.js'); require('./eventos.js'); require('./humanos.js'); require('./morte.js'); require('./portas.js'); }
+  if (ehNode) { module.exports = API; require('./cidades.js'); require('./chefes.js'); require('./eventos.js'); require('./humanos.js'); require('./morte.js'); require('./portas.js'); require('./borda.js'); }
   else { raiz.DF = raiz.DF || {}; Object.assign(raiz.DF, API); }
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -4436,6 +4463,7 @@
         const ev = this.evAtivos[i], dentro = Object.values(this.jogadores).filter((j) => j.local === ev.id);
         registra(ev);
         if (this.t >= ev.fim) { // acabou: tira quem estiver dentro e some do mapa
+          if (this.bordaFimDeEvento) this.bordaFimDeEvento(ev.id);
           for (const j of dentro) { this.viajar(j, 'sitio', true); this.msg(j.pid, `${B.local(ev.id).nome}: o evento acabou e você voltou ao Sítio.`); }
           if (!ev.acabou) this.evento(0, { t: 'msg', txt: `${B.local(ev.id).nome}: o evento acabou.` });
           delete this.locais[ev.id]; if (this.renov) delete this.renov[ev.id]; delete INFO[ev.id];
@@ -5095,7 +5123,7 @@
     poeCorpo(c) {
       const L = this.locais[c.local]; if (!L) return null;
       for (const e of [...L.ents.values()]) if (e.k === 'B' && e.t === 'cadaver' && e.dono === c.pid) L.ents.delete(e.id);
-      const [x, y] = pontoLivre(L, c.x, c.y); c.x = x; c.y = y;
+      const [x, y] = H.pontoDentro && !L.def.base ? H.pontoDentro(L, c.x, c.y, 0.6, 0.38) : pontoLivre(L, c.x, c.y); c.x = x; c.y = y;
       const b = { id: this.idSeq++, k: 'B', t: 'cadaver', x, y, raio: 0.5, rot: c.rot || 0, loot: {}, dono: c.pid };
       L.ents.set(b.id, b); return b;
     },
@@ -5201,7 +5229,8 @@
 // PORTAS (entidade k 'D'): nascem nos vãos de até 2,7 m dos prédios (L.portasDef, preenchida por H.predio e pela divisão
 // de cômodos de cidades.js); vãos maiores (garagem, galpão, celeiro) ficam abertos. Fechada, bloqueia passagem, tiro e
 // visão (células G.PORTA na grade). O jogador abre e fecha com o botão de ação; Mofado que persegue arromba; humano abre.
-// Quebrada, fica aberta até o local renovar. Os GRANDES não passam por porta nenhuma, nem aberta, nem quebrada.
+// Quebrada, fica aberta até o local renovar. Os GRANDES (7.6) não cabem no vão: batem na folha e depois no batente
+// (e.bat) até alargar (e.largo), e então passam, espremendo o corpo. Na base, a porta que eles quebram some.
 // CERCAS (props 'cerca' e 'arame'): os comuns tombam por cima (e.pulo, est 8, e.atk = progresso 0–100); os grandes
 // quebram ao encostar (L.cercas[i].quebrada). As quebradas vão para o cliente numa entidade só (k 'Q', c = índices).
 // Números: B.portas e B.cercas no balanco.js; o que faltar usa os padrões daqui.
@@ -5213,7 +5242,8 @@
   const U = ehNode ? require('./util.js') : raiz.DF.U;
   const { Mundo, RES, BLOQ_MOVE } = API, H = Mundo.H, G = H.G;
 
-  const PORTAS = { vida: 160, vidaMetal: 320, danoMofado: 1, barulho: 3, larguraMax: 2.7,
+  const PORTAS = { batente: 220, batenteMetal: 380, golpeGrande: 1.3, danoGrande: 1, barulhoGrande: 14,
+    vida: 160, vidaMetal: 320, danoMofado: 1, barulho: 3, larguraMax: 2.7,
     fechadas: 0.6, quebradas: 0.1, fechadasDentro: 0.4, quebradasDentro: 0.1, quebradasRuina: 0.5 };
   const CERCAS = { tombo: 1.6, espera: 0.3 };
   const cfgP = () => Object.assign({}, PORTAS, B.portas), cfgC = () => Object.assign({}, CERCAS, B.cercas);
@@ -5223,6 +5253,7 @@
 
   // chamada no fim de novoLocal: cria as portas e o índice das cercas (não gasta o sorteio do gerador nem ids em sequência,
   // para os baús dos salvamentos antigos continuarem com o mesmo id)
+  H.lugarLivre = (L, x, y, r) => lugarLivre(L, x, y, r);
   H.finaliza = function (M, L, ver) {
     const P = cfgP(), ruina = L.def.estilo === 'arrasada' || !!L.def.semFim;
     L.portas = []; L.cercas = []; L.cercaCel = new Map();
@@ -5230,8 +5261,8 @@
       if (p.larg > P.larguraMax || p.larg < 0.9 || n >= 990) return;
       const r = U.rng(U.hash(M.semente, L.id, 'porta', ver || 0, n)), v = p.ori === 'v', metal = !!METAL[p.mat] && !p.dentro;
       const e = { id: L.base + 8000 + n, k: 'D', t: metal ? 'porta_metal' : 'porta_madeira', x: p.x, y: p.y, w: v ? 0.25 : p.larg, h: v ? p.larg : 0.25, ori: p.ori, larg: p.larg,
-        vidaMax: metal ? P.vidaMetal : P.vida, lado: r() < 0.5 ? 1 : -1, aberta: false, quebrada: false, cels: [] };
-      e.vida = e.vidaMax;
+        vidaMax: metal ? P.vidaMetal : P.vida, lado: r() < 0.5 ? 1 : -1, aberta: false, quebrada: false, largo: false, cels: [] };
+      e.vida = e.vidaMax; e.bat = e.batMax = metal ? P.batenteMetal : P.batente;
       const x0 = Math.floor((e.x - e.w / 2) / RES + 1e-6), x1 = Math.ceil((e.x + e.w / 2) / RES - 1e-6) - 1, y0 = Math.floor((e.y - e.h / 2) / RES + 1e-6), y1 = Math.ceil((e.y + e.h / 2) / RES - 1e-6) - 1;
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * L.gw + x; if (x >= 0 && y >= 0 && x < L.gw && y < L.gh && (L.grid[i] === G.LIVRE || L.grid[i] === G.CAPIM)) e.cels.push(i); }
       if (!e.cels.length) return;
@@ -5320,7 +5351,7 @@
     },
     // colisão com porta dentro de move(): 0 passa, 1 empurra, 2 empurra e o Mofado pode arrombar
     colidePorta(L, ent, e, ehJogador) {
-      if (ent.k === 'I' && grande(ent)) return 1;
+      if (ent.k === 'I' && grande(ent)) { if (e.largo) return 0; ent.portaG = e; ent.portaGT = this.t; return 1; } // bate no batente (bateGrande)
       if (!fechada(e)) return 0;
       if (ehJogador) { if (this.sim && !this.portasNaMao && Math.abs(ent.jx || 0) + Math.abs(ent.jy || 0) > 0.05) { this.mudaPorta(L, e, true, ent); return 0; } return 1; } // robôs do simulador abrem ao encostar
       const d = B.inimigos[ent.t];
@@ -5352,6 +5383,20 @@
       marcaPorta(L, e); sujaCampo(this, L);
       this.eventoLocal(L.id, { t: 'porta_quebrou', x: e.x, y: e.y, id: e.id });
     },
+    // um grande encostado na porta: a cada golpeGrande s, um golpe na folha, depois no batente
+    bateGrande(L, e, p) {
+      const P = cfgP(), d = B.inimigos[e.t], dano = Math.max(20, d.dano || 0) * P.danoGrande;
+      e.portaCd = this.t + P.golpeGrande; e.portaT = this.t; e.ang = Math.atan2(p.y - e.y, p.x - e.x); if (!e.chefe) { e.est = 3; e.timer = 0.35; e.cd = Math.max(e.cd, 0.4); }
+      if (e.alvo) this.barulho(L, p.x, p.y, P.barulhoGrande, e.alvo);
+      if (p.k === 'C') return ant.danificaConstrucao.call(this, L, p, dano * B.horda.danoParede, e);
+      if (!p.quebrada) { // folha (mesmo aberta)
+        p.vida -= dano; if (p.vida > 0) return this.eventoLocal(L.id, { t: 'porta_bate', x: p.x, y: p.y, id: p.id });
+        p.vida = 0; p.quebrada = p.aberta = true; p.lado = (p.ori === 'v' ? e.x < p.x : e.y < p.y) ? 1 : -1; marcaPorta(L, p); sujaCampo(this, L);
+        return this.eventoLocal(L.id, { t: 'porta_quebrou', x: p.x, y: p.y, id: p.id });
+      }
+      p.bat -= dano; if (p.bat > 0) return this.eventoLocal(L.id, { t: 'porta_bate', x: p.x, y: p.y, id: p.id });
+      p.bat = 0; p.largo = true; sujaCampo(this, L); this.eventoLocal(L.id, { t: 'porta_quebrou', x: p.x, y: p.y, id: p.id, largo: 1 });
+    },
     quebraCerca(L, k, quem) {
       const c = L.cercas[k]; if (!c || c.quebrada) return;
       c.quebrada = true;
@@ -5370,6 +5415,13 @@
     },
     atualizaInimigo(L, e, dt) {
       if (e.pulo) return atualizaTombo(this, L, e, dt);
+      if (grande(e)) { // no vão já alargado, o grande se espreme; encostado numa porta que ainda não cedeu, bate nela
+        const vao = (L.portas || []).find((p) => p.largo && Math.abs(p.x - e.x) < (p.ori === 'v' ? 1.5 : p.larg / 2 + 0.25) && Math.abs(p.y - e.y) < (p.ori === 'v' ? p.larg / 2 + 0.25 : 1.5)), r0 = e.raio;
+        if (vao) e.raio = Math.min(r0, 0.42);
+        ant.atualizaInimigo.call(this, L, e, dt); e.raio = r0;
+        if (e.portaGT === this.t && L.ents.has(e.id) && L.ents.get(e.portaG.id) === e.portaG && (e.alvo || e.horda) && this.t >= (e.portaCd || 0) && e.est !== 5 && !(e.flags & 2)) this.bateGrande(L, e, e.portaG);
+        return;
+      }
       ant.atualizaInimigo.call(this, L, e, dt);
       if (e.cercaT !== this.t || !L.ents.has(e.id) || !(e.alvo || e.horda) || e.est === 2 || e.est === 3 || e.est === 5 || this.t < (e.cercaPode || 0)) return;
       const d = B.inimigos[e.t]; if (d.humano || d.fixo || e.parte || e.recua > 0 || (e.flags & 2)) return;
@@ -5379,7 +5431,7 @@
     executa(j, ctx) { return ctx.tipo === 'abrir_porta' || ctx.tipo === 'fechar_porta' ? this.usaPorta(j, ctx.alvo) : ant.executa.call(this, j, ctx); },
     visao(pid) {
       const out = ant.visao.call(this, pid), j = this.jogadores[pid], L = j && this.locais[j.local]; if (!L) return out;
-      for (const e of L.portas || []) out.push([e.id, 'D', e.t, Math.round(e.x * 100), Math.round(e.y * 100), e.ori === 'v' ? 1 : 0, e.quebrada ? 2 : e.aberta ? 1 : 0, Math.round(100 * e.vida / e.vidaMax), Math.round(e.larg * 100), e.lado]);
+      for (const e of L.portas || []) out.push([e.id, 'D', e.t, Math.round(e.x * 100), Math.round(e.y * 100), e.ori === 'v' ? 1 : 0, e.largo ? 3 : e.quebrada ? 2 : e.aberta ? 1 : 0, Math.round(100 * (e.quebrada ? e.bat / e.batMax : e.vida / e.vidaMax)), Math.round(e.larg * 100), e.lado]);
       const q = (L.cercas || []).filter((c) => c.quebrada).map((c) => c.i); if (q.length) out.push([L.base + 8999, 'Q', 'cercas', 0, 0, 0, 0, 0, q.join()]);
       return out;
     },
@@ -5387,7 +5439,7 @@
     serializa() {
       const o = ant.serializa.call(this);
       for (const id in o.locais) { const L = this.locais[id];
-        if ((L.portas || []).length) o.locais[id].portas = L.portas.map((e) => [e.id - L.base - 8000, e.quebrada ? 2 : e.aberta ? 1 : 0, Math.round(e.vida), e.lado]);
+        if ((L.portas || []).length) o.locais[id].portas = L.portas.map((e) => [e.id - L.base - 8000, e.quebrada ? 2 : e.aberta ? 1 : 0, Math.round(e.vida), e.lado, Math.round(e.bat)]);
         const q = (L.cercas || []).map((c, k) => (c.quebrada ? k : -1)).filter((k) => k >= 0); if (q.length) o.locais[id].cercas = q; }
       return o;
     },
@@ -5396,8 +5448,152 @@
   Mundo.carrega = function (o, opc) {
     const M = carregaAnt.call(this, o, opc);
     for (const id in o.locais) { const L = M.locais[id], s = o.locais[id]; if (!L) continue;
-      for (const [n, st, vida, lado] of s.portas || []) { const e = L.ents.get(L.base + 8000 + n); if (!e || e.k !== 'D') continue; e.quebrada = st === 2; e.aberta = st > 0; e.vida = Math.min(e.vidaMax, vida); e.lado = lado || 1; marcaPorta(L, e); }
+      for (const [n, st, vida, lado, bat] of s.portas || []) { const e = L.ents.get(L.base + 8000 + n); if (!e || e.k !== 'D') continue; e.quebrada = st === 2; e.aberta = st > 0; e.vida = Math.min(e.vidaMax, vida); e.lado = lado || 1; if (bat != null) { e.bat = Math.min(e.batMax, bat); e.largo = e.quebrada && e.bat <= 0; } marcaPorta(L, e); }
       for (const k of s.cercas || []) M.quebraCerca(L, k, null); }
+    return M;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* js/borda.js */
+// Dois Faróis — a borda verde (versão 7.6), como no Last Day on Earth: uma faixa no chão em volta de todo local, inclusive
+// a base. Pisar nela tira o jogador do local na hora e abre o mapa; é o único acesso ao mapa e também a fuga (vale
+// detectado). No mapa o jogador está FORA: j.local = 'mapa' (um local vazio, que não vai no salvamento) e
+// j.mapa = { de, x, y } guarda de onde e por onde saiu. De lá: viajar, ir_parceiro ou voltar (mesmo local, mesma borda).
+// Regras: caído não sai; quem acabou de chegar só sai depois de se afastar 1 m da faixa ou de B.borda.espera s; no mapa
+// nada fere, a fome e a sede andam como fora da base. No salvamento o jogador fica no local de onde saiu, com a marca
+// `mapa`, e volta para o mapa ao carregar. A faixa não tem árvore nem pedra, e os baús ficam alcançáveis sem pisar nela.
+// Simulador: com sim: true a faixa fica desligada e os robôs viajam direto; M.bordaReal = true liga a regra de verdade.
+(function (raiz) {
+  'use strict';
+  const ehNode = typeof module !== 'undefined' && module.exports;
+  const API = ehNode ? require('./mundo.js') : raiz.DF;
+  const B = ehNode ? require('./balanco.js') : raiz.DF.B;
+  const U = ehNode ? require('./util.js') : raiz.DF.U;
+  const { Mundo } = API, H = Mundo.H;
+  const cfg = () => Object.assign({ largura: 2, espera: 2, afasta: 1 }, B.borda);
+  // o "local" do mapa não aparece nas listas (não é enumerável), mas B.local('mapa') responde
+  if (!B.locais.mapa) Object.defineProperty(B.locais, 'mapa', { enumerable: false, value: { nome: 'No mapa', perigo: 0, energia: 0, w: 12, h: 12, req: {}, mapa: [0.5, 0.5] } });
+  { const o = (B.objetivos || []).find((x) => x.id === 'mata'); if (o) o.txt = 'Explore a Mata (saia pela borda verde)'; }
+
+  // distância até a faixa (negativa: dentro dela)
+  const fora = (L, x, y) => Math.min(x, y, L.w - x, L.h - y) - cfg().largura;
+  H.distFaixa = fora;
+  // antes de garanteAcesso: tira árvores e pedras da faixa e põe a chegada para dentro dela (não gasta sorteio nem ids)
+  H.ajustaBorda = function (L) {
+    const F = cfg().largura;
+    if (!L.def.base) for (const e of [...L.ents.values()]) if (e.k === 'N' && B.nos[e.t] && B.nos[e.t].solido && fora(L, e.x, e.y) < e.raio * 0.8 + 0.2) L.ents.delete(e.id);
+    const S = L.spawn; if (fora(L, S.x, S.y) >= 0.7) return;
+    const cx = U.limita(S.x, F + 1.8, L.w - F - 1.8), cy = U.limita(S.y, F + 1.8, L.h - F - 1.8);
+    for (let k = 0; k < 900; k++) { const a = k * 2.399, r = 0.16 * Math.sqrt(k), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; if (fora(L, x, y) >= 0.9 && H.lugarLivre(L, x, y, 0.75)) { L.spawn = Object.assign({}, S, { x, y }); return; } }
+    L.spawn = Object.assign({}, S, { x: cx, y: cy });
+  };
+  // o jogador chega andando a este ponto, a partir da chegada e sem pisar na faixa? (grade fina de garanteAcesso)
+  function alcanca(L, x, y) { const V = L._vis; if (!V) return true; const X = Math.floor(x / V.P), Y = Math.floor(y / V.P); return X >= 0 && Y >= 0 && X < V.nx && Y < V.ny && !!V.vis[Y * V.nx + X]; }
+  H.alcanca = alcanca;
+  // ponto de entrada mais perto de (x, y): livre, alcançável e a pelo menos `margem` m da faixa
+  H.pontoDentro = function (L, x, y, margem = 0.9, raio = 0.42) {
+    const F = cfg().largura + margem, cx = U.limita(x, F, L.w - F), cy = U.limita(y, F, L.h - F);
+    for (let k = 0; k < 2600; k++) { const a = k * 2.399, r = 0.2 * Math.sqrt(k), px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r; if (fora(L, px, py) >= margem - 1e-6 && alcanca(L, px, py) && H.lugarLivre(L, px, py, raio)) return [px, py]; }
+    return [L.spawn.x, L.spawn.y];
+  };
+
+  const ant = {}; for (const k of ['atualizaJogador', 'feriJogador', 'acao', 'serializa', 'visao', 'eu', 'viajar', 'criaItemChao', 'terreno', 'necessidades']) ant[k] = Mundo.prototype[k];
+  Object.assign(Mundo.prototype, {
+    bordaAtiva() { return !this.sim || !!this.bordaReal; },
+    localVisto(j) { return j.mapa ? j.mapa.de : j.local; }, // o terreno que a tela do jogador mostra
+    localMapa() {
+      if (!this.locais.mapa) {
+        const def = B.locais.mapa, gw = 24, gh = 24;
+        Object.defineProperty(this.locais, 'mapa', { enumerable: false, configurable: true, value: { id: 'mapa', def, w: def.w, h: def.h, gw, gh, grid: new Uint8Array(gw * gh), formas: [], props: [], paredes: [], ents: new Map(),
+          spawn: { x: 6, y: 6 }, candEscav: [], spawnsInim: [], evita: [], evitaRet: [], trilhas: [], escavPeriodo: -1, escavCavados: [], seq: 0, base: 0, dono: new Map(), chefe: null, solo: null, portas: [], cercas: [], roupa: 1 } });
+      }
+      return this.locais.mapa;
+    },
+    // chegou agora: a faixa só vale depois de se afastar dela ou passados `espera` s
+    armaBorda(j) { j.bordaOk = false; j.bordaT = this.t + cfg().espera; },
+    confereBorda(j) {
+      if (!this.bordaAtiva() || j.mapa || j.caido > 0) return false;
+      const L = this.locais[j.local], d = fora(L, j.x, j.y);
+      if (j.bordaT == null) this.armaBorda(j);
+      if (!j.bordaOk) { if (d >= cfg().afasta || this.t >= j.bordaT) j.bordaOk = true; else return false; }
+      if (d >= 0) return false;
+      this.saiProMapa(j); return true;
+    },
+    saiProMapa(j) {
+      const L = this.locais[j.local]; this.localMapa();
+      j.mapa = { de: L.id, x: j.x, y: j.y };
+      for (const e of L.ents.values()) if (e.k === 'I' && e.alvo === j.pid) { e.alvo = null; e.visPid = null; e.vendo = null; e.vendoT = 0; if (e.mem && e.mem.alvoI === j.pid) e.mem.alvoI = null; } // fora do local: ninguém o persegue mais
+      Object.assign(j, { local: 'mapa', x: 6, y: 6, craft: null, abrindo: null, levantando: null, preso: 0, presoRaiz: false, lento: 0, recarga: 0, atira: false, movendo: false, agachado: false, anim: 0, animT: 0, usando: '', ctx: { tipo: 'atacar', alvo: null } });
+      j.versaoInv++; // os requisitos (combustível) contam de fora do local
+      this.evento(j.pid, { t: 'mapa', de: L.id }); this.mudouPub();
+    },
+    // "Voltar": mesmo local, pela borda por onde saiu. Se o evento acabou, a volta é para o Sítio
+    voltar(j) {
+      if (!j.mapa) return;
+      const m = j.mapa; let id = m.de; const def = B.local(id);
+      if (!def || (def.evento && !(this.evAtivos || []).some((ev) => ev.id === id && this.t < ev.fim))) { id = 'sitio'; m.x = m.y = null; }
+      if (this.podeRenovar(id)) this.renova(id);
+      const L = this.local(id) || this.local('sitio'), [x, y] = m.x == null ? [L.spawn.x, L.spawn.y] : H.pontoDentro(L, m.x, m.y);
+      j.mapa = null; j.local = L.id; j.x = x; j.y = y; j.ang = Math.atan2(L.h / 2 - y, L.w / 2 - x); j.mira = j.ang; j.versaoInv++;
+      this.armaBorda(j); this.evento(j.pid, { t: 'local', id: L.id, volta: 1 }); this.mudouPub();
+    },
+    // o evento acabou com alguém no mapa que tinha saído dele
+    bordaFimDeEvento(id) {
+      for (const j of Object.values(this.jogadores)) if (j.mapa && j.mapa.de === id) { const S = this.locais.sitio; j.mapa = { de: 'sitio', x: S.spawn.x, y: S.spawn.y }; j.versaoInv++; this.msg(j.pid, `${B.local(id) ? B.local(id).nome : 'O evento'}: acabou. Voltar agora leva ao Sítio.`); }
+    },
+    viajar(j, id, gratis) {
+      if (id === 'mapa') return;
+      if (!gratis && this.bordaAtiva() && !j.mapa) return this.msg(j.pid, 'Vá até a borda verde para sair.');
+      if (j.mapa && j.mapa.de === id && !gratis) return this.voltar(j);
+      const antes = j.local; ant.viajar.call(this, j, id, gratis);
+      if (j.local !== 'mapa') { if (j.mapa) { j.mapa = null; j.versaoInv++; this.mudouPub(); } if (j.local !== antes || gratis) this.armaBorda(j); }
+    },
+    acao(pid, a) {
+      const j = this.jogadores[pid]; if (!j || !a) return;
+      if (j.mapa) { // no mapa só se escolhe para onde ir
+        if (a.t === 'voltar') return this.voltar(j);
+        if (a.t === 'viajar') return this.viajar(j, a.l);
+        if (a.t === 'ir_parceiro') { const o = this.parceiro(pid); if (o && !o.mapa) this.viajar(j, o.local); return; }
+        return;
+      }
+      if (a.t === 'ir_parceiro') { const o = this.parceiro(pid); if (o && o.mapa) return; }
+      return ant.acao.call(this, pid, a);
+    },
+    atualizaJogador(j, dt) {
+      if (!j.mapa) return ant.atualizaJogador.call(this, j, dt);
+      if (!j.conectado) return;
+      j.cd = 0; j.invuln = 0; j.protegido = 0; this.necessidades(j, dt, this.localMapa()); j.botaoAnt = j.botao;
+    },
+    feriJogador(j, ...r) { if (j.mapa) return; return ant.feriJogador.call(this, j, ...r); },
+    visao(pid) { const j = this.jogadores[pid]; return j && j.mapa ? [] : ant.visao.call(this, pid); },
+    eu(pid) {
+      const e = ant.eu.call(this, pid), j = this.jogadores[pid], o = this.parceiro(pid); if (!e) return e;
+      e.onde = this.localVisto(j); if (j.mapa) e.mapaDe = j.mapa.de; if (e.parceiro && o) e.parceiro.onde = this.localVisto(o); return e;
+    },
+    terreno(id) { const t = ant.terreno.call(this, id); if (this.bordaAtiva()) t.borda = cfg().largura; return t; },
+    // o que cai no chão não fica na faixa (não daria para pegar sem sair)
+    criaItemChao(L, x, y, ...r) {
+      const e = ant.criaItemChao.call(this, L, x, y, ...r), F = cfg().largura + 0.25;
+      if (this.bordaAtiva() && fora(L, e.x, e.y) < 0.25) { const nx = U.limita(e.x, F, L.w - F), ny = U.limita(e.y, F, L.h - F); if (!API.BLOQ_MOVE[H.cod(L, nx, ny)]) { e.x = nx; e.y = ny; } }
+      return e;
+    },
+    serializa() {
+      const o = ant.serializa.call(this);
+      for (const pid in o.jogadores) { const j = this.jogadores[pid], s = o.jogadores[pid]; if (!j.mapa) continue;
+        const L = this.locais[j.mapa.de] || this.locais.sitio, [x, y] = H.pontoDentro(L, j.mapa.x, j.mapa.y); s.local = L.id; s.x = x; s.y = y; s.mapa = [j.mapa.x, j.mapa.y]; }
+      return o;
+    },
+  });
+  const carregaAnt = Mundo.carrega;
+  Mundo.carrega = function (o, opc) {
+    const M = carregaAnt.call(this, o, opc);
+    for (const j of Object.values(M.jogadores)) {
+      const L = M.locais[j.local] || M.locais.sitio;
+      if (Array.isArray(j.mapa)) { M.localMapa(); j.mapa = { de: L.id, x: j.mapa[0], y: j.mapa[1] }; j.local = 'mapa'; j.x = j.y = 6; continue; }
+      j.mapa = null; if (fora(L, j.x, j.y) < 0.3) [j.x, j.y] = H.pontoDentro(L, j.x, j.y); // mundo antigo: quem estava onde hoje é a faixa
+      M.armaBorda(j);
+    }
     return M;
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -10457,6 +10653,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       for (const p of ter.props) if (p.t !== 'cerca' && p.t !== 'arame') this.prop(Lt, p); // cercas quebram: grupo à parte (js/portas3d.js)
       for (const m of Lt.malhas(M)) this.estatico.add(m);
       this._cercas = null; this.montaCercas('');
+      if (this.montaBorda) this.montaBorda(ter);
       const tufos = [], r = U.rng(U.hash(ter.id, 'capim'));
       for (const f of ter.formas) if (f.f === 'capim') { const n = Math.min(60, Math.round(f.rx * f.ry * 4)); for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()); tufos.push([f.x + Math.cos(a) * d * f.rx, f.y + Math.sin(a) * d * f.ry, 0.8 + r() * 0.6, r() * TAU]); } }
       if (tufos.length) {
@@ -11245,6 +11442,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // ---------------- quadro ----------------
     quadro(dt, ctx) {
       this.t += dt; this.pid = ctx.pid;
+      if (this._borda) this.atualizaBorda(ctx.noite);
       if (this._matFibra) this._matFibra.userData.tempo.value = this.t;
       this.animaQuedas(dt);
       if (this.brilhoFibra) { // brilho sutil na fibra coletável mais perto (até 3 m)
@@ -12099,6 +12297,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     cx(larg, 0.03, esp, 0, 0.015, 0, c2); // soleira
     const g = junta(l); g.userData.fixo = true; geos.set(k, g); return g;
   }
+  // batente arrancado: tocos das ombreiras e tábuas tortas, abertas para os lados
+  function destrocoGeo(larg, metal, id) {
+    const c = metal ? ['#6e6c66', '#4a4844', '#5a3a28'] : ['#6a5136', '#4a3826', '#8a6e4a'], r = U.rng(U.hash('batente', id)), l = [];
+    const cx = (w, h, d, x, y, z, rx, ry, rz, cor) => { const g = solta(new THREE.BoxGeometry(w, h, d)); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz))); g.translate(x, y, z); l.push({ geo: g, cor }); };
+    for (const s of [-1, 1]) { cx(0.1, 0.4 + r() * 0.3, 0.26, s * (larg / 2 + 0.02), 0.25, 0, 0, 0, s * (0.25 + r() * 0.2), c[0]); cx(0.1, 1.5, 0.09, s * (larg / 2 - 0.2), 0.08, (r() - 0.5) * 1.2, Math.PI / 2, 0, r() * 2 - 1, c[1]); }
+    for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1; cx(0.15 + r() * 0.45, 0.06, 0.08 + r() * 0.12, s * (larg / 2 - r() * 0.5), 0.05 + r() * 0.05, (r() - 0.5) * 1.8, 0, r() * 3, (r() - 0.5) * 0.4, c[i % 3]); }
+    return junta(l);
+  }
   function macanetaGeo(larg) {
     const k = `m${larg.toFixed(2)}`; if (geos.has(k)) return geos.get(k); const l = [];
     const cx = (w, h, d, x, y, z, cor) => { const g = solta(new THREE.BoxGeometry(w, h, d)); g.translate(x, y, z); l.push({ geo: g, cor }); };
@@ -12120,24 +12326,27 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     objPorta(e) {
       const M = this.matsPorta(), metal = e.t === 'porta_metal', gr = new THREE.Group(), larg = e.larg, esp = 0.3;
       const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.receiveShadow = true; return o; };
-      gr.add(mesh(batenteGeo(larg, esp, metal), metal ? M.ferro : M.batente));
+      const bat = mesh(batenteGeo(larg, esp, metal), metal ? M.ferro : M.batente); gr.add(bat);
       const dupla = larg > 1.9, util = larg - 0.18, l = dupla ? util / 2 - 0.005 : util, folhas = [];
       for (const s of dupla ? [-1, 1] : [-1]) {
         const piv = new THREE.Group(); piv.position.x = s * util / 2; piv.scale.x = -s; // a da direita é espelhada
         const f = mesh(folhaGeo(l, 'porta'), metal ? M.metal : M.madeira); f.material.side = THREE.DoubleSide; piv.add(f, mesh(macanetaGeo(l), M.ferro)); gr.add(piv); folhas.push({ piv, f, s });
       }
       gr.rotation.y = e.ori ? Math.PI / 2 : 0; gr.position.set(e.x, 0, e.y);
-      const at = e.s ? this.angPorta(e) : 0; gr.userData = { folhas, l, metal, ang: at, treme: 0, queda: e.s === 2 ? 1 : 0, estado: e.s };
+      const at = e.s ? this.angPorta(e) : 0; gr.userData = { bat, esp, folhas, l, metal, ang: at, treme: 0, queda: e.s >= 2 ? 1 : 0, estado: e.s };
       return gr;
     },
     // a folha abre para o lado +z ou −z local, conforme quem empurrou (e.lado, no sentido de x ou y do mundo)
     angPorta(e) { return 1.72 * (e.ori ? e.lado : -e.lado); },
     atualizaPorta(d, e, ctx) {
       const o = d.obj, ud = o.userData, dt = ctx.dt, alvo = e.s ? this.angPorta(e) : 0;
-      o.visible = this.naTela(e.x, e.y, 3); if (!o.visible) { ud.ang = alvo; if (e.s === 2) ud.queda = 1; }
+      o.visible = this.naTela(e.x, e.y, 3); if (!o.visible) { ud.ang = alvo; if (e.s >= 2) ud.queda = 1; }
       ud.ang += (alvo - ud.ang) * Math.min(1, dt * 9); ud.treme = Math.max(0, ud.treme - dt * 3.5);
-      const q = e.s === 2; ud.queda = q ? Math.min(1, ud.queda + dt * 2.6) : 0;
+      const q = e.s >= 2; ud.queda = q ? Math.min(1, ud.queda + dt * 2.6) : 0;
       const ruim = q || e.v < 50; if (ud.ruim !== ruim) { ud.ruim = ruim; for (const f of ud.folhas) f.f.geometry = folhaGeo(ud.l, ruim && temTex() ? 'portaQuebrada' : 'porta'); }
+      // batente: treme com os golpes dos grandes, entorta conforme cede e, alargado (s 3), vira destroços no chão
+      if (e.s === 3) { if (!ud.largo) { ud.largo = true; ud.bat.geometry = destrocoGeo(e.larg, ud.metal, e.id); ud.bat.rotation.z = 0; ud.bat.position.x = 0; } }
+      else if (ud.bat) { ud.bat.position.x = Math.sin(this.t * 55) * 0.05 * ud.treme; ud.bat.rotation.z = q ? (1 - e.v / 100) * 0.07 : 0; }
       for (const f of ud.folhas) {
         const tr = Math.sin(this.t * 60) * 0.05 * ud.treme;
         if (!q) { f.piv.rotation.set(0, -f.s * 0 + (f.s < 0 ? 1 : -1) * ud.ang + tr, 0); f.piv.position.y = 0; f.piv.position.z = 0; f.piv.children[1].visible = true; }
@@ -12185,6 +12394,42 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       else if (ev.t === 'cerca_quebrou') { lasca(18, 1.1, madeira, 0.07, 2.8); fx.poeira(ev.x, ev.y); this.treme = Math.max(this.treme, 0.25); }
       else if (ev.t === 'tombo') fx.poeira(ev.x, ev.y);
     },
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* js/borda3d.js */
+// Dois Faróis — desenho da borda verde (versão 7.6): faixa no chão em volta do local, por onde se sai (regra em js/borda.js).
+// Um quadro só de malha com shader próprio: contorno aceso no limite de dentro, listras discretas correndo para fora e
+// miolo que se apaga além do fim do mapa. É desenhada depois da sombra da linha de visão (renderOrder 11) e sem neblina,
+// para dar para ler de longe, à noite e na névoa; paredes e árvores continuam na frente dela.
+(function (raiz) {
+  'use strict';
+  const DF = raiz.DF, Cena = DF.Cena;
+  Object.assign(Cena.prototype, {
+    montaBorda(ter) {
+      this._borda = null; const F = ter.borda; if (!F) return;
+      const W = ter.w, H = ter.h, E = 1.6, pos = [];
+      const q = (x0, z0, x1, z1) => pos.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x0, 0, z0, x1, 0, z1, x1, 0, z0);
+      q(-E, -E, W + E, F); q(-E, H - F, W + E, H + E); q(-E, F, F, H - F); q(W - F, F, W + E, H - F);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeBoundingSphere();
+      const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { tam: { value: new THREE.Vector2(W, H) }, F: { value: F }, tempo: { value: 0 }, noite: { value: 0 } },
+        vertexShader: 'varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `varying vec2 p; uniform vec2 tam; uniform float F, tempo, noite;
+          void main() {
+            vec2 q = min(p, tam - p); float d = F - min(q.x, q.y);            // 0 no limite de dentro, F no fim do mapa
+            float lado = q.x < q.y ? p.y : p.x;
+            float linha = smoothstep(0.0, 0.03, d) * (1.0 - smoothstep(0.09, 0.2, d));
+            float halo = exp(-d * 1.7);
+            float onda = fract((d + abs(fract(lado * 0.4) - 0.5) * 0.9) * 0.62 - tempo * 0.22), seta = smoothstep(0.0, 0.08, onda) * (1.0 - smoothstep(0.16, 0.3, onda));
+            float fim = 1.0 - smoothstep(F - 0.2, F + 1.4, d), pulso = 0.88 + 0.12 * sin(tempo * 1.6);
+            float a = (0.24 + 0.2 * halo + 0.16 * seta + 0.62 * linha) * fim * pulso * mix(1.0, 0.8, noite);
+            vec3 cor = mix(vec3(0.10, 0.36, 0.17), vec3(0.34, 0.86, 0.44), clamp(linha + seta * 0.35, 0.0, 1.0)) * mix(1.0, 0.72, noite);
+            gl_FragColor = vec4(cor, a);
+          }` });
+      const o = new THREE.Mesh(g, m); o.position.y = 0.05; o.renderOrder = 11; o.frustumCulled = false; this.estatico.add(o); this._borda = o;
+    },
+    atualizaBorda(noite) { const o = this._borda; if (o) { o.material.uniforms.tempo.value = this.t % 1000; o.material.uniforms.noite.value = noite || 0; } },
   });
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -12973,7 +13218,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     const eventos = nos.filter((d) => d.ev).map((d) => { const p = P(d); return marcadorPulso(p.x, p.z, '#ffb040'); });
     const pinEu = alfinete(V.jogadores[J.pid] || '#d9962b'), pinPar = alfinete(eu.parceiro ? V.jogadores[eu.parceiro.pid] : '#4f9fc0');
     const poe = (pin, id, dx) => { const d = nos.find((n) => n.id === id); if (!d) return; const p = P(d); pin.position.set(p.x + dx, topo(d) + 0.3, p.z); pin.visible = true; };
-    poe(pinEu, eu.local, 0); if (eu.parceiro) poe(pinPar, eu.parceiro.local, 1.0);
+    poe(pinEu, eu.onde || eu.local, 0);
+    let ondePar = null; const parceiro = (p) => { const l = p && (p.sessao || p.con) ? p.onde || p.local : null; if (l === ondePar) return; ondePar = l; pinPar.visible = false; if (l) poe(pinPar, l, 1.0); }; parceiro(eu.parceiro); // muda ao vivo
     // corpos (versão 8): caveira com a cor do dono, ao lado do local
     const caveiras = [];
     for (const c of o.corpos || []) { const d = nos.find((n) => n.id === c.local); if (!d) continue; const p = ponto(d), k = caveira(V.jogadores[c.pid] || '#c8c2b6'), x = p.x - (p.raio || 1.5) - 0.4 + caveiras.length * 0.9, z = p.z + (p.raio || 1.5) * 0.6; k.position.set(x, altura(x, z), z); caveiras.push({ k, c }); }
@@ -13006,7 +13252,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       for (const { k } of caveiras) k.rotation.y = Math.sin(t * 1.2) * 0.5;
       if (arte.atualiza) try { arte.atualiza(dt, t); } catch (e) { U.erro(e, 'mapa3d_arte'); arte = Object.assign({}, arte, { atualiza: null }); }
       REN.render(cena, cam);
-      const prio = (r) => (r.d === sel ? 0 : r.d.id === eu.local ? 1 : r.d.ev ? 2 : r.d.base ? 3 : 4);
+      const prio = (r) => (r.d === sel ? 0 : r.d.id === (eu.onde || eu.local) ? 1 : r.d.ev ? 2 : r.d.base ? 3 : 4);
       // de longe, o rótulo encolhe para só o nome; quem ficaria colado some, e o vizinho mostra quantos escondeu (+N)
       const feitos = [], longe = dist > 42, mx = longe ? 14 : 8, my = longe ? 9 : 5;
       for (const r of [...els].sort((a, b) => prio(a) - prio(b))) {
@@ -13080,7 +13326,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (DF.jogo && DF.jogo.teste) setTimeout(() => requestAnimationFrame(laco), 250); else requestAnimationFrame(laco); // nos testes (swiftshader), 4 quadros/s
     };
     requestAnimationFrame(laco);
-    return { centra, seleciona, render, perto, cam, alvo, cena, get dist() { return dist; }, set dist(v) { dist = v; }, els, def, arte, pontos, P, topo, eventos, caveiras, hordaMarca, anel, descoberto };
+    return { parceiro, centra, seleciona, render, perto, cam, alvo, cena, get dist() { return dist; }, set dist(v) { dist = v; }, els, def, arte, pontos, P, topo, eventos, caveiras, hordaMarca, anel, descoberto };
   }
   DF.Mapa3D = { abre, ESC, definicao, Provisorio, ren: () => REN, ok: () => { try { if (REN) return true; const c = document.createElement('canvas'); return !!(raiz.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) { return false; } } };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -13710,7 +13956,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   const DF = raiz.DF, B = DF.B;
   // versão do PROTOCOLO (inteiro próprio; sobe quando as mensagens mudam). O número exibido do jogo (6.5, 7...) só aparece
   // na mensagem de versões diferentes.
-  const PROTOCOLO = 4, VERSAO = 'df' + PROTOCOLO;
+  const PROTOCOLO = 5, VERSAO = 'df' + PROTOCOLO;
   const numeroJogo = () => (raiz.DF_VERSAO && raiz.DF_VERSAO.n) || '?';
   // limitador de reconexão: no máximo 1 tentativa a cada 2 s, espera crescente até 15 s, para depois de 10 falhas seguidas
   // (uma conexão que cai antes de 20 s também conta como falha: evita o laço "entra e cai")
@@ -13785,8 +14031,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         const token = m.token || DF.U.token(); // mesmo token = volta exatamente onde estava
         M.adicionaJogador(2, m.nome || (M.jogadores[2] ? undefined : 'Irmão'), token);
         const j = M.jogadores[2];
-        this.cli = { canal, pid: 2, ultimo: new Map(), envios: 0, visto: agora(), vInv: -1, vPub: -1, local: j.local };
-        this.envia(canal, { k: 'bemvindo', pid: 2, token: j.token, terreno: M.terreno(j.local), tm: M.t, retomou: !!m.retomar });
+        this.cli = { canal, pid: 2, ultimo: new Map(), envios: 0, visto: agora(), vInv: -1, vPub: -1, L: M.locais[M.localVisto(j)] };
+        this.envia(canal, { k: 'bemvindo', pid: 2, token: j.token, terreno: M.terreno(M.localVisto(j)), tm: M.t, retomou: !!m.retomar });
         M.msg(1, m.retomar ? `${j.nome} voltou.` : `${j.nome} entrou no mundo.`);
         this.aoMudar('conectou', canal);
       }
@@ -13799,7 +14045,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         if (m.k === 'entrada') M.entrada(2, m);
         else if (m.k === 'acao') M.acao(2, m.a);
         else if (m.k === 'ping') this.envia(canal, { k: 'pong', t: m.t });
-        else if (m.k === 'ressinc') { this.cli.ultimo.clear(); this.cli.envios = 0; this.cli.vInv = this.cli.vPub = -1; this.envia(canal, { k: 'terreno', terreno: M.terreno(M.jogadores[2].local) }); }
+        else if (m.k === 'ressinc') { this.cli.ultimo.clear(); this.cli.envios = 0; this.cli.vInv = this.cli.vPub = -1; this.envia(canal, { k: 'terreno', terreno: M.terreno(M.localVisto(M.jogadores[2])) }); }
       } catch (e) { DF.U.erro && DF.U.erro(e, 'host.recebe ' + m.k); }
     }
     cai(motivo) {
@@ -13817,7 +14063,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (agora() - c.visto > QUEDA_HOST) { try { c.canal.fechar(); } catch (e) { /* */ } this.cai('silêncio'); return; }
       if (eventosDoCliente.length) this.envia(c.canal, { k: 'evento', l: eventosDoCliente });
       const M = this.mundo, j = M.jogadores[2];
-      if (j.local !== c.local) { c.local = j.local; c.ultimo.clear(); this.envia(c.canal, { k: 'terreno', terreno: M.terreno(j.local) }); }
+      { const id = M.localVisto(j), L = M.locais[id]; if (L !== c.L) { c.L = L; c.ultimo.clear(); this.envia(c.canal, { k: 'terreno', terreno: M.terreno(id) }); } } // no mapa, continua o terreno de onde saiu; local renovado (outro objeto) vai de novo
       if (!forca && M.tick % Math.round(60 / B.rede.estadoHz) !== 0) return;
       const vis = M.visao(2), chave = c.envios++ % B.rede.quadroChaveCada === 0, mud = [], vistos = new Set();
       for (const a of vis) {
@@ -14270,6 +14516,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     criar: '<b>Segure Criar</b> para fabricar. Receitas novas custam pontos ganhos a cada nível.',
     construir: 'Escolha a peça, vire o corpo para onde quer pôr e toque em <b>Construir</b>. Paredes podem ser melhoradas.',
     mapa: 'Locais mais perigosos pedem <b>nível, equipamento, veículo</b> e às vezes máscara ou cartão. Viajar gasta energia.',
+    borda: 'Vá até a <b class="verde">borda verde</b> para sair: ela abre o mapa. Serve também para fugir.',
     tiro: 'Arraste o <b>lado direito</b> para mirar e atirar. Correndo a mira abre; parado ela fecha.',
     horda: 'Horda! Os Mofados atacam o <b>ponto mais fraco</b> da base. Torres e espinhos ajudam.',
     caido: 'Caído! O parceiro te levanta segurando a ação por <b>3 s</b>. Se não, você morre: acorda na base sem <b>nada</b> e tudo o que carregava fica no seu corpo, que só você pode pegar.',
@@ -14502,7 +14749,6 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.fileira = el('div', { id: 'fileira' }, [
         h.construir = bt('b-construir', 'martelo', () => J.alternaConstrucao(), 'Construir'),
         bt('b-mochila', 'mochila', () => this.abreMochila(), 'Mochila'),
-        bt('b-mapa', 'mapa', () => this.abreMapa(), 'Mapa'),
         bt('b-ping', 'ping', () => this.abrePing(), 'Ping'),
       ]);
       h.municao = el('div', { id: 'municao' });
@@ -14580,8 +14826,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.construir.classList.toggle('oculto', eu.local !== 'sitio');
       if (f) this.dica('tiro');
       // furtividade: agachado mostra escondido/detectado; em pé, só quando há alguém atrás de você
-      // mapa aberto num local: o Viajar liga e desliga na hora em que você é visto ou despista
-      if (this.painel && this._mapaSel && this._mapa && document.querySelector('.mapaInfo:not(.oculto)') && (eu.furtivo || 0) >= 2 !== this._mapaPers) this._mapa.mostra(this._mapaSel);
+      if (!eu.mapaDe) { this._hud0 = this._hud0 || performance.now(); if (performance.now() - this._hud0 > 14000) this.dica('borda'); }
+      if (this.painel && this.painel.mapa) { // no mapa: energia e parceiro andam; mudou o local de volta (evento acabou), refaz
+        this.painel.sub.textContent = this.subMapa(eu); if (this._mapa && this._mapa.m3 && this._mapa.m3.parceiro) this._mapa.m3.parceiro(eu.parceiro);
+        if (eu.mapaDe && this.painel.de !== eu.mapaDe) this.fecha();
+      }
       { const fv = eu.furtivo || 0, mostra = fv > 0, k = fv === 1 ? 'escondido' : fv >= 2 ? 'detectado' : '';
         h.furtivo.classList.toggle('oculto', !mostra); h.agachar.classList.toggle('ativo', J.entrada.agachado);
         if (mostra && this._ic.furt !== k) { this._ic.furt = k; h.furtivo.className = k; h.furtivoIc.innerHTML = ''; h.furtivoIc.appendChild(icone(fv === 1 ? 'olhoFechado' : 'olho', 18, fv === 1 ? '#9ad07a' : '#ff7a5a')); h.furtivoTxt.textContent = fv === 1 ? 'Escondido' : 'Detectado'; }
@@ -14632,8 +14881,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.fecha();
       this.J.entrada.ativo = false; this.J.entrada.solta();
       const cab = el('div', { class: 'cab' }, [el('h2', { text: titulo }), el('div', { class: 'sub', text: sub || '' }), extra.abas || null,
-        el('button', { class: 'fechar', 'aria-label': 'Fechar', onclick: () => this.fecha() }, [icone('fechar', 48)])]);
-      const p = el('div', { class: 'painel' }, [cab, corpo]);
+        extra.cheio ? null : el('button', { class: 'fechar', 'aria-label': 'Fechar', onclick: () => this.fecha() }, [icone('fechar', 48)])]);
+      const p = el('div', { class: 'painel' + (extra.cheio ? ' cheio' : '') }, [cab, corpo]);
       // o toque que abriu o painel ainda vai gerar um clique: sem esta espera, ele cai no X (que nasce embaixo do dedo na pausa) e fecha na hora
       p.style.pointerEvents = 'none'; setTimeout(() => { p.style.pointerEvents = ''; }, 350);
       this.raiz.appendChild(p);
@@ -14777,6 +15026,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // Mapa do vale deslizante: arrastar com um dedo, pinça (ou roda do mouse) para o zoom. Os locais saem das
     // coordenadas do balanço e são afastados até nenhum ícone nem rótulo encostar em outro. Tocar num local abre o
     // painel de baixo com os detalhes e o botão Viajar (com o custo de energia).
+    // chamado a cada quadro: a borda verde põe o jogador no mapa, e é o estado do mundo que abre e fecha o painel. Assim
+    // ele volta sozinho depois da pausa, de uma queda ou ao carregar um mundo salvo com alguém no mapa
+    mapaDaBorda(sim) {
+      document.body.classList.toggle('noMapa', !!sim);
+      if (sim) { if (!this.painel && !document.body.classList.contains('editandoHud')) this.abreMapa(); } else if (this.painel && this.painel.mapa && this.painel.de) this.fecha();
+    }
+    subMapa(eu) { return `Energia ${eu.energia} / 100 · ${this.textoHorda() || (this.J.pub ? `próxima horda em ${this.J.pub.proximaHorda} noite(s)` : '')} · equipamento ${eu.equipNivel}`; }
     abreMapa() {
       this._mapaSel = null;
       const J = this.J, eu = J.eu; if (!eu) return;
@@ -14784,7 +15040,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const dicaZoom = el('div', { class: 'mapaDica', text: 'arraste para mover · pinça para o zoom · toque num local' });
       vp.append(cv, dicaZoom);
       const corpo = el('div', { class: 'corpo mapaCorpo' }, [vp, info]);
-      this.abrePainel('Mapa do vale', `Energia ${eu.energia} / 100 · ${this.textoHorda() || (J.pub ? `próxima horda em ${J.pub.proximaHorda} noite(s)` : '')} · equipamento ${eu.equipNivel}`, corpo);
+      const onde = eu.onde || eu.local, volta = eu.mapaDe && B.local(eu.mapaDe) ? B.local(eu.mapaDe).nome : '';
+      const manda = (a, b) => { if (J.acao(a) === false) return; if (b) { b.disabled = true; b.textContent = 'Indo…'; setTimeout(() => { if (b.isConnected) { b.disabled = false; b.textContent = b.dataset.txt; } }, 3000); } };
+      const btVolta = (cls) => { const b = el('button', { class: 'bt2 ' + cls, onclick: () => manda({ t: 'voltar' }, b) }, [`Voltar: ${volta}`]); b.dataset.txt = b.textContent; return b; };
+      this.abrePainel('Mapa do vale', this.subMapa(eu), corpo, eu.mapaDe ? { mapa: true, de: eu.mapaDe, cheio: true, abas: el('div', { class: 'mapaBts' }, [btVolta('voltaMapa'), el('button', { class: 'bt2', 'aria-label': 'Pausa', onclick: () => this.abrePausa() }, [icone('pausa', 34)])]) } : { mapa: true });
       const fonte = getComputedStyle(document.body).fontFamily;
       const reqs = (J.inv && J.inv.reqs) || {}, falta = (id) => (reqs[id] != null ? reqs[id] : '');
       const tMundo = () => (J.mundo ? J.mundo.t : J.cli && J.cli.tm) || 0;
@@ -14875,7 +15134,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         g.setLineDash([]);
         const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 260), P = eu.parceiro;
         for (const d of nos) {
-          const f = falta(d.id), aberto = !f, aqui = eu.local === d.id, x = d.x, y = d.y;
+          const f = falta(d.id), aberto = !f, aqui = onde === d.id, x = d.x, y = d.y;
           // ícone
           if (d.ev) { g.beginPath(); g.arc(x, y, 28 + pulso * 10, 0, TAU); g.strokeStyle = `rgba(232,160,64,${0.55 - pulso * 0.4})`; g.lineWidth = 4; g.stroke(); }
           g.beginPath(); g.arc(x, y, 24, 0, TAU); g.fillStyle = d.ev ? '#3a2a16' : aberto ? '#262a2e' : '#1c1f22'; g.fill();
@@ -14884,7 +15143,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           else DF.Icones.desenha(g, d.base ? 'casa' : d.pacifico ? 'pessoa' : aberto ? 'alvo' : 'cadeado', x, y, 24, aberto ? '#ece6da' : '#6a6660');
           // jogador e irmão
           if (aqui) { g.font = `700 11px ${fonte}`; g.fillStyle = V.jogadores[J.pid]; g.textAlign = 'center'; g.fillText('VOCÊ', x, y - 32); }
-          if (P && P.local === d.id) { g.beginPath(); g.arc(x + 22, y - 20, 9, 0, TAU); g.fillStyle = V.jogadores[P.pid]; g.fill(); g.lineWidth = 2; g.strokeStyle = '#121416'; g.stroke(); g.font = `700 10px ${fonte}`; g.fillStyle = V.jogadores[P.pid]; g.textAlign = 'left'; g.fillText(P.nome || 'Irmão', x + 34, y - 16); }
+          if (P && (P.onde || P.local) === d.id) { g.beginPath(); g.arc(x + 22, y - 20, 9, 0, TAU); g.fillStyle = V.jogadores[P.pid]; g.fill(); g.lineWidth = 2; g.strokeStyle = '#121416'; g.stroke(); g.font = `700 10px ${fonte}`; g.fillStyle = V.jogadores[P.pid]; g.textAlign = 'left'; g.fillText(P.nome || 'Irmão', x + 34, y - 16); }
           // cartão do rótulo
           const cx = x - d.lw / 2, cy = y + 32;
           g.fillStyle = 'rgba(14,16,18,0.82)'; g.beginPath(); g.roundRect ? g.roundRect(cx, cy, d.lw, d.lh, 8) : g.rect(cx, cy, d.lw, d.lh); g.fill();
@@ -14920,11 +15179,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         for (const c of (J.pub && J.pub.corpos) || []) if (c.local === d.id) avisos.append(el('div', { style: { color: V.jogadores[c.pid] }, text: c.pid === J.pid ? `☠ Seu corpo está aqui (${c.n} ${c.n === 1 ? 'item' : 'itens'}). Só você pode pegar.` : `☠ O corpo do ${c.nome || 'parceiro'} está aqui. Só ele pode pegar.` }));
         if (f) avisos.append(el('div', { style: { color: 'var(--alerta)' }, text: f }));
         const bts = el('div', { class: 'bts' });
-        const perseguido = this._mapaPers = ((J.eu || eu).furtivo || 0) >= 2;
-        if (eu.local !== d.id && perseguido) avisos.prepend(el('div', { style: { color: '#ff7a5a', fontWeight: 700 }, text: 'Você está sendo perseguido! Despiste os Mofados para sair.' }));
-        if (eu.local !== d.id) bts.append(el('button', { class: 'bt2 pri', onclick: () => { J.acao({ t: 'viajar', l: d.id }); this.fecha(); }, ...(f || eu.energia < d.energia || perseguido ? { disabled: '' } : {}) }, [perseguido ? 'Perseguido: não dá para sair' : eu.energia < d.energia ? `Sem energia (precisa de ${d.energia})` : `Viajar · ${d.energia} de energia`]));
-        else bts.append(el('div', { class: 'estado ok', text: 'Você está aqui.' }));
-        if (eu.parceiro && eu.parceiro.local !== eu.local && eu.parceiro.local === d.id) bts.append(el('button', { class: 'bt2', onclick: () => { J.acao({ t: 'ir_parceiro' }); this.fecha(); }, ...(perseguido ? { disabled: '' } : {}) }, ['Ir até o parceiro']));
+        const E = J.eu || eu, aquiNo = onde === d.id;
+        if (aquiNo) bts.append(E.mapaDe ? btVolta('pri') : el('div', { class: 'estado ok', text: 'Você está aqui.' }));
+        else { const b = el('button', { class: 'bt2 pri', onclick: () => manda({ t: 'viajar', l: d.id }, b), ...(f || E.energia < d.energia ? { disabled: '' } : {}) }, [E.energia < d.energia ? `Sem energia (precisa de ${d.energia})` : `Viajar · ${d.energia} de energia`]); b.dataset.txt = b.textContent; bts.append(b); }
+        if (E.parceiro && !aquiNo && E.parceiro.local === d.id) bts.append(el('button', { class: 'bt2', onclick: () => J.acao({ t: 'ir_parceiro' }) }, ['Ir até o parceiro']));
         bts.append(el('button', { class: 'bt2', onclick: () => { sel = this._mapaSel = null; info.classList.add('oculto'); if (m3) m3.seleciona(null); else pede(); } }, ['Fechar']));
         info.append(det, avisos, bts);
         requestAnimationFrame(() => { if (m3) m3.centra(d); else { centra(d); desenha(); } }); // o painel encolhe a vista: o local tocado volta ao centro
@@ -14935,7 +15193,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const pos = (e) => { const r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
       if (m3) { // 3D: gestos e quadros ficam com js/mapa3d.js
         this._mapa = { m3, nos, mostra, centra: (d, z) => m3.centra(d, z), desenha: () => m3.render(), MW, MH };
-        const aqui = nos.find((d) => d.id === eu.local) || nos[0]; m3.centra(aqui, 30);
+        const aqui = nos.find((d) => d.id === onde) || nos[0]; m3.centra(aqui, 30);
         this.dica('mapa'); return;
       }
       vp.addEventListener('pointerdown', (e) => {
@@ -14969,7 +15227,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       vp.addEventListener('wheel', (e) => { e.preventDefault(); const p = pos(e), k = U.limita(cam.k * Math.exp(-e.deltaY * 0.0015), 0.3, 2.2), wx = (p.x - cam.x) / cam.k, wy = (p.y - cam.y) / cam.k; cam.k = k; cam.x = p.x - wx * k; cam.y = p.y - wy * k; limita(); pede(); }, { passive: false });
       this._mapa = { cam, nos, centra, mostra, desenha, caixa, MW, MH };
       // começa no local onde estou, com zoom de leitura
-      requestAnimationFrame(() => { const aqui = nos.find((d) => d.id === eu.local) || nos[0]; centra(aqui, 0.8); desenha(); });
+      requestAnimationFrame(() => { const aqui = nos.find((d) => d.id === onde) || nos[0]; centra(aqui, 0.8); desenha(); });
       const laco = () => { if (!vp.isConnected) return; desenha(); setTimeout(() => requestAnimationFrame(laco), 150); };
       setTimeout(laco, 200);
       this.dica('mapa');
@@ -15199,6 +15457,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         g.font = '700 10px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = cor; g.fillText(`${c.m} m`, x, y + 29);
         g.restore();
       }
+      if (info.saida) { // primeira vez: onde fica a borda verde
+        const c = info.saida; let x = U.limita(c.x, 222, w - 160), y = U.limita(c.y, 70, h - 100); /* fora dos painéis e dos botões */ const a = Math.atan2(c.y - h / 2, c.x - w / 2), k = 0.75 + 0.25 * Math.sin(performance.now() / 260);
+        g.save(); g.globalAlpha = k; g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(16, 0); g.lineTo(-7, -11); g.lineTo(-2, 0); g.lineTo(-7, 11); g.closePath(); g.fillStyle = '#6fd07a'; g.fill(); g.restore();
+        g.save(); g.font = '700 11px system-ui, sans-serif'; g.textAlign = 'center'; g.shadowColor = '#000'; g.shadowBlur = 4; g.fillStyle = '#a8e8ae'; g.fillText(`Saída · ${c.m} m`, x, y + (y > h - 70 ? -20 : 26)); g.restore();
+      }
       if (info.ferido > 0) { g.fillStyle = `rgba(140,20,16,${info.ferido * 0.35})`; g.fillRect(0, 0, w, h); }
     }
     // tempo para o reset de um local (HUD, entrada e acampamento)
@@ -15253,7 +15516,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   // id do elemento → rótulo e se pode esconder
   const ITENS = [
     ['joyMov', 'Joystick de mover', false], ['joyMir', 'Área de mira', false], ['b-acao', 'Ação', false], ['b-troca', 'Trocar arma', false],
-    ['b-atirar', 'Atirar', false], ['b-agachar', 'Agachar', false], ['furtivo', 'Furtividade', true], ['b-recarga', 'Recarregar', false], ['b-arremesso', 'Arremessar', false], ['b-mochila', 'Mochila', false], ['b-mapa', 'Mapa', false],
+    ['b-atirar', 'Atirar', false], ['b-agachar', 'Agachar', false], ['furtivo', 'Furtividade', true], ['b-recarga', 'Recarregar', false], ['b-arremesso', 'Arremessar', false], ['b-mochila', 'Mochila', false],
     ['b-ping', 'Ping', true], ['b-construir', 'Construir', false], ['b-pausa', 'Pausa', false], ['barras', 'Vida e fome', false], ['xpHud', 'Experiência', true],
     ['parceiro', 'Parceiro', true], ['objetivos', 'Objetivos', true], ['municao', 'Munição', true],
   ];
@@ -15636,7 +15899,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.codigo = (codigoFixo || (salvo && infoSlot && infoSlot.sala) || (salvo && DF.U.ls.get('df-sala')) || U.codigoSala()).toUpperCase(); DF.U.ls.set('df-sala', this.codigo);
       DF.Salvar.marca(n, Object.assign({ papel: 'host', sala: this.codigo, ultimoEm: Date.now() }, salvo ? {} : { criado: Date.now(), nome: (infoSlot && infoSlot.nome) || 'Mundo ' + n }, DF.Salvar.resumoMundo(this.mundo.serializa())));
       if (!salvo) this.salvar();
-      this.carregaLocal(this.mundo.jogadores[1].local);
+      this.carregaLocal(this.mundo.localVisto(this.mundo.jogadores[1]));
       this.eu = this.mundo.eu(1); this.inv = this.mundo.inv(1); this.pub = this.mundo.pub();
       this.ui.montaHud();
       if (opc.continuar) { this.comecar(); this.ui.avisoRede = `Sala ${this.codigo} aberta · esperando o irmão`; this._chipSala = true; }
@@ -15697,6 +15960,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.pausado = false; this.travaTela();
     },
     carregaLocal(id) {
+      const L = this.mundo.local(id); if (L === this._terL && this.ter && this.ter.id === id) { if (this.construir.ativo) this.alternaConstrucao(); return; } // voltou do mapa para o mesmo local: a cena já está montada
+      this._terL = L;
       this.ter = this.mundo.terreno(id); this.cena.carregaLocal(this.ter);
       if (this.construir.ativo) this.alternaConstrucao();
     },
@@ -15779,7 +16044,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     },
     tecla(k) {
       if (k === 'KeyR') this.acao({ t: 'recarregar' }); else if (k === 'KeyQ') this.acao({ t: 'troca_arma' }); else if (k === 'KeyG') this.arremessa();
-      else if (k === 'KeyI' || k === 'Tab') this.ui.painel ? this.ui.fecha() : this.ui.abreMochila(); else if (k === 'KeyM') this.ui.painel ? this.ui.fecha() : this.ui.abreMapa();
+      else if (k === 'KeyI' || k === 'Tab') this.ui.painel ? this.ui.fecha() : this.ui.abreMochila();
       else if (k === 'KeyB' && this.eu && this.eu.local === 'sitio') this.alternaConstrucao(); else if (k === 'Escape') this.ui.fecha();
     },
 
@@ -15854,7 +16119,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         case 'chefe': ui.toast(`${ev.nome[0].toUpperCase() + ev.nome.slice(1)} apareceu!`, '#ff8a6a', true); Som.chefe(); break;
         case 'grito': Som.grito(); break;
         case 'acordou': ui.telaMorte(ev); break;
-        case 'perseguido': ui._piscaFurtivo = performance.now() + 2500; ui.fecha(); break;
+        case 'mapa': U.ls.set('df-borda', '1'); if (this.construir.ativo) this.alternaConstrucao(); this.entrada.solta(); Som.ruido(0.25, 500, 0.12); break; // o mapa abre pelo estado (eu.mapaDe), no laço
         case 'msg_curta': ui.toast(ev.txt, '#ffcf70'); break;
         case 'execucao': if (ev.pid === pid) { ui.toast('Execução furtiva!', '#ffcf70'); Som.loot && Som.loot(1); } break;
         case 'equipou': ui.toast(`${B.itens[ev.i].nome} foi direto para a mão.`, '#c8e0a0'); break;
@@ -15913,6 +16178,12 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.euEnt = (this.ents || []).find((x) => x.k === 'J' && x.id === this.pid) || null;
       if (this.eu) { const k = `vida ${Math.round(this.eu.vida)} caido ${this.eu.caido || 0} preso ${this.eu.preso || 0} local ${this.eu.local} anim ${this.euEnt ? this.euEnt.s : '-'}`; if (k !== this._diagEu && (!this._diagEuT || t - this._diagEuT > 0.5)) { this._diagEu = k; this._diagEuT = t; U.diag('eu', k); } }
       if (!this.ter || !this.ents) return;
+      // saiu pela borda verde: o mapa em tela cheia é o jogo; a cena de onde saiu fica parada até voltar ou viajar
+      if (this.eu && this.eu.mapaDe) {
+        if (!this._hudT || t - this._hudT > 0.1) { this._hudT = t; this.ui.atualizaHud(this.eu, this.inv, this.pub); }
+        this.ui.mapaDaBorda(true); this.pedidos.length = 0; return;
+      }
+      this.ui.mapaDaBorda(false);
       this.atualizaFantasma();
       const ctx = { pid: this.pid, dt, noite: this.noite };
       const p1 = performance.now();
@@ -15939,6 +16210,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const par = (this.ents || []).find((x) => x.k === 'J' && x.id !== this.pid);
       if (par) { const p = this.cena.projeta(par.x, par.y, 1.1); info.parceiro = { pid: par.id, x: p.x, y: p.y, escondido: !this.cena.visao.ve(par.x, par.y) }; }
       // o seu corpo neste local: seta na borda (ou marcador em cima) com a distância
+      // primeira vez: seta para a borda verde mais perto, até sair por ela
+      if (eu && this.ter.borda && !U.ls.get('df-borda') && (!this.teste || this.dicasNoTeste)) {
+        const W = this.ter.w, Hm = this.ter.h, F = this.ter.borda * 0.5, op = [[eu.x, F, eu.y], [W - eu.x, W - F, eu.y], [eu.y, eu.x, F], [Hm - eu.y, eu.x, Hm - F]].sort((a, b) => a[0] - b[0])[0];
+        if (op[0] < 60) { const p = this.cena.projeta(op[1], op[2], 0); info.saida = { x: p.x, y: p.y, m: Math.max(0, Math.round(op[0] - this.ter.borda)) }; }
+      }
       const corpo = this.pub && this.pub.corpos && this.eu && this.pub.corpos.find((c) => c.pid === this.pid && c.local === this.eu.local);
       if (corpo && eu) { const p = this.cena.projeta(corpo.x, corpo.y, 0.6); info.corpo = { x: p.x, y: p.y, fora: p.fora, m: Math.round(Math.hypot(corpo.x - eu.x, corpo.y - eu.y)), pid: this.pid }; }
       this.ui.desenhaHud(this.hudG, this.W, this.H, info);
@@ -15976,10 +16252,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       let M; try { M = DF.Mundo.carrega(salvo); } catch (e) { this.mundo.quedaDuplaSemSalvo(); return; }
       const velho = this.mundo, j2 = velho.jogadores[2], cli = this.host && this.host.cli;
       M.adicionaJogador(1, DF.U.ls.get('df-nome') || undefined);
-      if (cli && j2) { M.adicionaJogador(2, j2.nome, j2.token); cli.local = null; cli.vInv = -1; cli.vPub = -1; cli.ultimo.clear(); }
+      if (cli && j2) { M.adicionaJogador(2, j2.nome, j2.token); cli.L = null; cli.vInv = -1; cli.vPub = -1; cli.ultimo.clear(); }
       for (const j of Object.values(M.jogadores)) { const L = M.locais[j.local] || M.locais.sitio; j.x = L.spawn.x + (j.pid === 1 ? -0.6 : 0.6); j.y = L.spawn.y; j.invuln = 3; }
       this.mundo = M; if (this.host) this.host.mundo = M;
-      this.inv = null; this.pub = null; this.carregaLocal(M.jogadores[1].local);
+      this.inv = null; this.pub = null; this.carregaLocal(M.localVisto(M.jogadores[1]));
       M.evento(0, { t: 'msg', txt: 'Os dois caíram. O mundo voltou ao último salvamento.' });
     },
     // cada salvamento com progresso ganha uma marca nova (a geração sobe); é por elas que os aparelhos sabem quem jogou por último
@@ -16032,7 +16308,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // o personagem de quem não está jogando dorme na base
     dormeParceiro(M) {
       const S = M.locais.sitio, R = S.renasce || S.spawn;
-      for (const j of Object.values(M.jogadores)) if (j.pid !== 1 && !j.conectado) { j.local = 'sitio'; j.x = R.x + 0.8; j.y = R.y + 0.2; j.caido = 0; }
+      for (const j of Object.values(M.jogadores)) if (j.pid !== 1 && !j.conectado) { j.mapa = null; j.local = 'sitio'; j.x = R.x + 0.8; j.y = R.y + 0.2; j.caido = 0; }
     },
     // versões diferentes nos dois aparelhos: tela clara com Atualizar (e o cliente para de tentar reconectar)
     telaVersao(meu, parceiro) {
@@ -16100,7 +16376,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.dormeParceiro(M);
       this.mundo = M; this.host.mundo = M;
       this.tCarga = M.t; this._tMarca = M.t; this.marcasSessao = 0; this.salvoEm = o.salvoEm;
-      this.carregaLocal(M.jogadores[1].local); this.eu = M.eu(1); this.inv = M.inv(1); this.pub = M.pub();
+      this.carregaLocal(M.localVisto(M.jogadores[1])); this.eu = M.eu(1); this.inv = M.inv(1); this.pub = M.pub();
       await DF.Salvar.salva(M.serializa());
       M.msg(1, 'Você está no mundo que seu irmão jogou por último.');
       this.ui.toast('Mundo do irmão adotado: ele jogou por último.', '#8ad08a');
