@@ -212,7 +212,7 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "6.5", "build": "20261223173623"};</script>
+<script>window.DF_VERSAO = {"n": "6.6", "build": "20261224000000"};</script>
 <div id="df-versao">6.5</div>
 <script>/* js/three.min.js */
 /**
@@ -10393,6 +10393,25 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       dono._religa = setTimeout(() => { dono._religa = null; if (p.destroyed || !p.disconnected) return; try { p.reconnect(); } catch (e) { /* */ } }, s * 1000);
     });
   }
+  // 6.6: diagnóstico do canal (caminho escolhido, estado do ICE, quando e por que fechou)
+  function vigiaConn(conn, quem) {
+    const pc = conn.peerConnection, t0 = performance.now(), s = () => Math.round((performance.now() - t0) / 1000);
+    diag(`${quem}: canal aberto`);
+    conn.on('close', () => diag(`${quem}: canal fechou depois de ${s()} s`));
+    conn.on('error', (e) => diag(`${quem}: erro no canal ${e && (e.type || e.message)}`));
+    if (!pc) return;
+    pc.addEventListener('iceconnectionstatechange', () => diag(`${quem}: ice ${pc.iceConnectionState} (${s()} s)`));
+    const caminho = async () => { try {
+      const st = await pc.getStats(); let par = null, selId = null; const loc = {}, rem = {}, pares = {};
+      st.forEach((r) => { if (r.type === 'transport' && r.selectedCandidatePairId) selId = r.selectedCandidatePairId; if (r.type === 'candidate-pair') { pares[r.id] = r; if (r.selected) par = r; } if (r.type === 'local-candidate') loc[r.id] = r; if (r.type === 'remote-candidate') rem[r.id] = r; });
+      if (!par && selId) par = pares[selId];
+      if (!par) for (const k in pares) if (pares[k].nominated && pares[k].state === 'succeeded') { par = pares[k]; break; }
+      if (!par) return diag(`${quem}: caminho ainda desconhecido`);
+      const l = loc[par.localCandidateId] || {}, r = rem[par.remoteCandidateId] || {};
+      diag(`${quem}: caminho ${l.candidateType || '?'}→${r.candidateType || '?'} ${l.protocol || ''}${l.relayProtocol ? ' relay ' + l.relayProtocol : ''} rtt ${par.currentRoundTripTime != null ? Math.round(par.currentRoundTripTime * 1000) + ' ms' : '?'}`);
+    } catch (e) { /* */ } };
+    setTimeout(caminho, 3000); setTimeout(caminho, 30000);
+  }
   T.Peer = class {
     constructor(codigo) { this.codigo = codigo; this.nome = 'peerjs'; }
     async prepara(ms) {
@@ -10422,6 +10441,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         vigiaServidor(this, p, 'host');
         p.on('connection', (conn) => {
           conn.on('open', () => {
+            vigiaConn(conn, 'host');
             const c = canal('peerjs', (txt) => conn.send(txt), () => conn.close());
             conn.on('data', (d) => c._recebe(typeof d === 'string' ? d : String(d)));
             conn.on('close', () => c._caiu()); conn.on('error', () => c._caiu());
@@ -10449,8 +10469,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         let desistiu = false;
         const tm = setTimeout(() => { desistiu = true; falha(new Error('A sala não respondeu.')); }, ms);
         conn.on('open', () => {
-          if (desistiu) { try { conn.close(); } catch (e) { /* */ } return; } // abriu tarde: esta tentativa já foi dada como perdida
-          clearTimeout(tm);
+          if (desistiu) { diag('cliente: canal abriu tarde demais e foi fechado'); try { conn.close(); } catch (e) { /* */ } return; } // abriu tarde: esta tentativa já foi dada como perdida
+          clearTimeout(tm); vigiaConn(conn, 'cliente');
           const c = canal('peerjs', (txt) => conn.send(txt), () => conn.close());
           conn.on('data', (d) => c._recebe(typeof d === 'string' ? d : String(d)));
           conn.on('close', () => c._caiu()); conn.on('error', () => c._caiu());
@@ -10475,7 +10495,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     const c = canal('manual', (txt) => dc.send(txt), () => { dc.close(); pc.close(); });
     dc.onmessage = (ev) => c._recebe(ev.data);
     dc.onclose = () => c._caiu();
-    pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) c._caiu(); };
+    pc.onconnectionstatechange = () => { diag('manual: conexão ' + pc.connectionState); if (['failed', 'closed'].includes(pc.connectionState)) c._caiu(); };
     return c;
   }
   T.Manual = class {
@@ -10714,7 +10734,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   // Queda só depois de N s sem NENHUMA mensagem (qualquer uma conta). O cliente desiste do canal antes (8 s) e o host
   // depois (10 s): assim quem decide reconectar é o cliente, e o host aceita a retomada sem derrubar ninguém.
   // O aviso na tela aparece já aos 2,5 s de silêncio (sem derrubar nada).
-  const QUEDA_HOST = 10, QUEDA = 8, AVISO = 2.5;
+  const QUEDA_HOST = 25, QUEDA = 20, AVISO = 2.5;
   const agora = () => performance.now() / 1000;
 
   // decodifica o array da visão num objeto para a cena
@@ -12330,7 +12350,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     async entrarSala(codigo) {
       this.papel = 'cliente';
       const T = DF.Transporte, forca = q.get('transporte');
-      const fabrica = forca === 'local' ? () => new T.Local(codigo).conectar() : (() => { const p = new T.Peer(codigo); return () => p.conectar(5000); })();
+      const fabrica = forca === 'local' ? () => new T.Local(codigo).conectar() : (() => { const p = new T.Peer(codigo); return () => p.conectar(20000); })();
       this.ui.entrarEstado('Procurando a sala…');
       this.criaCliente(fabrica);
       try { this.cli.mundoInfo = DF.Compartilha.info(await DF.Salvar.carrega()); } catch (e) { /* sem cópia */ }
