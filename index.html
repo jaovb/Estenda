@@ -256,8 +256,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.6", "build": "20261224180053"};</script>
-<div id="df-versao">7.6</div>
+<script>window.DF_VERSAO = {"n": "7.7", "build": "20261224223419"};</script>
+<div id="df-versao">7.7</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -1930,6 +1930,14 @@
       return N;
     }
     atualizaLocal(L, dt) {
+      { // o chefe se cura enquanto o local está vazio: na volta, recupera de uma vez o tempo em que não havia ninguém
+        const c = L.chefe && L.chefe.ent, vazio = L.vistoT != null ? this.t - L.vistoT : 0;
+        if (vazio > 1) {
+          if (c) { if (!(c.flags & 1)) c.dano = Math.max(0, c.dano - c.vidaMax * (c.t === 'sentinela' ? 0.01 : 0.02) * vazio); }
+          else if (L.chefe && L.chefeSalvo) L.chefeSalvo.frac = Math.max(0, L.chefeSalvo.frac - (L.chefe.tipo === 'sentinela' ? 0.01 : 0.02) * vazio); // mundo recém-carregado: o chefe ainda vai nascer
+        }
+        L.vistoT = this.t;
+      }
       const t = this.t, noite = this.noite(), jogs = this.jogadoresEm(L.id);
       for (const e of L.ents.values()) {
         switch (e.k) {
@@ -2882,18 +2890,24 @@
     }
     // base vazia ao amanhecer: paredes, portas, janelas e cercas (peças de borda) perdem B.horda.danoAusente da vida (× a
     // parte da horda que sobrou). Baús, estações, telhado e o resto não sofrem: antes, na 4ª noite fora, o baú sumia com os itens
-    danoAusente(parte) {
+    danoAusente(parte, txt) {
       const L = this.locais.sitio;
       for (const e of [...L.ents.values()]) if (e.k === 'C' && e.vidaMax && B.construcao.pecas[e.t].lugar === 'borda') { e.vida -= e.vidaMax * B.horda.danoAusente * parte; if (e.vida <= 0) this.tiraPeca(L, e); }
-      this.evento(0, { t: 'msg', txt: 'Amanheceu: a horda passou pela base vazia e castigou as paredes.' });
+      this.evento(0, { t: 'msg', txt: txt || 'Amanheceu: a horda passou pela base vazia e castigou as paredes.' });
       this.evento(0, { t: 'horda_ausente' });
+    }
+    // o último saiu da base com a horda atacando: vale como abandono, na hora e uma vez só por horda. O dano é o cheio, o baú
+    // da horda se perde mesmo que voltem, e o que sobrou dela continua lá até amanhecer. Queda de conexão não é fuga
+    confereFuga() {
+      const H = this.horda; if (!H || H.fuga || H.vivos <= 0 || this.jogadoresEm('sitio').length) return;
+      H.fuga = true; this.danoAusente(1, 'Vocês fugiram da horda: ela castigou as paredes da base, e o baú desta horda se perdeu.'); this.fluxo = null; this.mudouPub();
     }
     verificaHorda(ocupados) {
       const n = B.numeroNoite(this.t), noite = this.noite();
       if (this.horda) {
         if (this.horda.vivos <= 0) this.fimHorda(true);
         else if (noite < 0.2 && this.t - this.horda.ini > 60) {
-          if (!ocupados.has('sitio')) this.danoAusente(this.horda.vivos / Math.max(1, this.horda.total)); // fugiram no meio: o que sobrou da horda castiga as paredes
+          if (!ocupados.has('sitio') && !this.horda.fuga) this.danoAusente(this.horda.vivos / Math.max(1, this.horda.total)); // base vazia por queda de conexão: o que sobrou da horda castiga as paredes (quem fugiu já pagou na hora)
           this.fimHorda(false);
         }
         return;
@@ -2934,6 +2948,7 @@
       const L = this.locais.sitio;
       // com o dia, os Mofados que sobraram da horda voltam para o mato
       for (const e of [...L.ents.values()]) if (e.k === 'I' && e.horda) L.ents.delete(e.id);
+      if (venceu && this.horda && this.horda.fuga) { this.evento(0, { t: 'msg', txt: 'A horda acabou. Como vocês fugiram, não há baú desta vez.' }); venceu = false; }
       if (venceu) {
         const A = B.construcao.area, b = novoBau(L, B.horda.recompensa, (A.x0 + A.x1) / 2, (A.y0 + A.y1) / 2 + 1.5);
         // nasce no lugar livre mais próximo do centro (não dentro de parede, móvel ou cômodo construído)
@@ -3329,10 +3344,13 @@
         }
         if (L.chefe && L.chefe.ent && L.chefe.ent.dano > 0) s.chefe = { frac: L.chefe.ent.dano / L.chefe.ent.vidaMax, fase: L.chefe.ent.fase };
         else if (L.chefeSalvo) s.chefe = L.chefeSalvo;
+        if (L.chefe && L.vistoT != null) s.vistoT = L.vistoT;
         locais[id] = s;
       }
       return { v: B.versao, jogo: 'dois-farois', salvoEm: Date.now(), semente: this.semente, t: this.t, liberadas: [...this.liberadas],
-        jogadores: jog, locais, idSeq: this.idSeq, estat: this.estat, ultimaHorda: this.horda ? this.ultimaHorda - 1 : this.ultimaHorda, chefesVolta: this.chefesVolta, renov: this.renov, evAtivos: this.evAtivos, eventoSeq: this.eventoSeq, proxEvento: this.proxEvento, marcos: this.marcos, ident: this.ident, hordaPendente: this.hordaPendente || null }; // horda em andamento recomeça na mesma noite
+        jogadores: jog, locais, idSeq: this.idSeq, estat: this.estat, ultimaHorda: this.horda && !this.horda.fuga ? this.ultimaHorda - 1 : this.ultimaHorda,
+        hordaFuga: this.horda && this.horda.fuga ? { h: this.horda, sobra: [...this.locais.sitio.ents.values()].filter((e) => e.k === 'I' && e.horda).map((e) => [e.t, e.x, e.y, e.dano, e.vidaMax || 0, e.forca || 1, e.perigoH, e.va]) } : null, // horda abandonada: volta com o que sobrou
+        chefesVolta: this.chefesVolta, renov: this.renov, evAtivos: this.evAtivos, eventoSeq: this.eventoSeq, proxEvento: this.proxEvento, marcos: this.marcos, ident: this.ident, hordaPendente: this.hordaPendente || null }; // horda em andamento recomeça na mesma noite
     }
     static carrega(o, opc) {
       if (!o || o.jogo !== 'dois-farois') throw new Error('Este arquivo não é um mundo de Dois Faróis.');
@@ -3354,7 +3372,12 @@
         if (s.horda) { const b = novoBau(L, 'horda', s.horda[0], s.horda[1]); b.id = M.idSeq++; if (s.horda[2]) b.loot = s.horda[2]; L.ents.set(b.id, b); }
         for (const [x, y, g, loot] of s.chefeBaus || []) { const b = novoBau(L, 'chefe', x, y); b.id = M.idSeq++; b.garante = g; b.loot = loot || {}; L.ents.set(b.id, b); }
         if (s.chefe) L.chefeSalvo = s.chefe;
+        if (s.vistoT != null) L.vistoT = s.vistoT;
         if (s.escav) { L.escavPeriodo = s.escav.per; L.escavCavados = s.escav.cav || []; M.atualizaEscavacoes(L, true); }
+      }
+      if (o.hordaFuga && o.hordaFuga.h) {
+        const F = o.hordaFuga, S = M.locais.sitio; M.horda = Object.assign({}, F.h, { fuga: true, vivos: F.sobra.length });
+        for (const [t, x, y, dano, vidaMax, forca, perigoH, va] of F.sobra) { if (!B.inimigos[t]) { M.horda.vivos--; continue; } const e = M.criaInimigo(S, t, x, y, null, va); Object.assign(e, { horda: true, dano, forca, perigoH }); if (vidaMax) e.vidaMax = vidaMax; }
       }
       return M;
     }
@@ -5526,7 +5549,7 @@
       for (const e of L.ents.values()) if (e.k === 'I' && e.alvo === j.pid) { e.alvo = null; e.visPid = null; e.vendo = null; e.vendoT = 0; if (e.mem && e.mem.alvoI === j.pid) e.mem.alvoI = null; } // fora do local: ninguém o persegue mais
       Object.assign(j, { local: 'mapa', x: 6, y: 6, craft: null, abrindo: null, levantando: null, preso: 0, presoRaiz: false, lento: 0, recarga: 0, atira: false, movendo: false, agachado: false, anim: 0, animT: 0, usando: '', ctx: { tipo: 'atacar', alvo: null } });
       j.versaoInv++; // os requisitos (combustível) contam de fora do local
-      this.evento(j.pid, { t: 'mapa', de: L.id }); this.mudouPub();
+      this.evento(j.pid, { t: 'mapa', de: L.id }); this.mudouPub(); if (L.id === 'sitio') this.confereFuga();
     },
     // "Voltar": mesmo local, pela borda por onde saiu. Se o evento acabou, a volta é para o Sítio
     voltar(j) {
@@ -5548,6 +5571,7 @@
       if (j.mapa && j.mapa.de === id && !gratis) return this.voltar(j);
       const antes = j.local; ant.viajar.call(this, j, id, gratis);
       if (j.local !== 'mapa') { if (j.mapa) { j.mapa = null; j.versaoInv++; this.mudouPub(); } if (j.local !== antes || gratis) this.armaBorda(j); }
+      if (!gratis && antes === 'sitio' && j.local !== 'sitio') this.confereFuga(); // viagem direta (simulador)
     },
     acao(pid, a) {
       const j = this.jogadores[pid]; if (!j || !a) return;
@@ -5561,7 +5585,7 @@
       return ant.acao.call(this, pid, a);
     },
     atualizaJogador(j, dt) {
-      if (!j.mapa) return ant.atualizaJogador.call(this, j, dt);
+      if (!j.mapa) { if (j.caido > 0) this.armaBorda(j); return ant.atualizaJogador.call(this, j, dt); } // levantado em cima da faixa: tem 2 s para sair dela antes de ir para o mapa
       if (!j.conectado) return;
       j.cd = 0; j.invuln = 0; j.protegido = 0; this.necessidades(j, dt, this.localMapa()); j.botaoAnt = j.botao;
     },
