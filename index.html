@@ -137,8 +137,9 @@
   #b-acao { width: 82px; height: 82px; right: calc(22px + var(--sr)); bottom: calc(22px + var(--sb)); background: rgba(217,150,43,0.9); border: none; }
   #b-acao canvas { width: 38px; height: 38px; }
   #b-acao svg { position: absolute; inset: -7px; width: 96px; height: 96px; pointer-events: none; }
-  #b-atirar { width: 76px; height: 76px; right: calc(128px + var(--sr)); bottom: calc(150px + var(--sb)); background: rgba(150,44,30,0.82); border: 2px solid rgba(255,190,160,0.5); }
-  #b-atirar canvas { width: 40px; height: 40px; } #b-atirar.ativo { background: rgba(220,70,40,0.95); transform: scale(0.94); }
+  #b-atirar { width: 76px; height: 76px; right: calc(128px + var(--sr)); bottom: calc(150px + var(--sb)); background: rgba(20,22,24,0.82); border: 1px solid rgba(217,150,43,0.55); }
+  #b-atirar svg { position: absolute; inset: -6px; width: 88px; height: 88px; pointer-events: none; }
+  #b-atirar canvas { width: 40px; height: 40px; } #b-atirar.ativo { background: rgba(217,150,43,0.75); transform: scale(0.94); }
   #b-atirar .rot { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--texto); text-shadow: 0 1px 3px #000; pointer-events: none; }
   #b-agachar { left: calc(206px + var(--sl)); bottom: calc(26px + var(--sb)); } #b-agachar.ativo { background: rgba(90,120,90,0.9); border-color: #9ad07a; }
   #furtivo { position: absolute; left: 50%; top: calc(64px + var(--st)); transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 3px 10px; border-radius: 12px; background: rgba(10,12,14,0.7); font-size: 11px; pointer-events: none; }
@@ -267,8 +268,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9.9", "build": "20261227195118"};</script>
-<div id="df-versao">7.9.9</div>
+<script>window.DF_VERSAO = {"n": "7.9.10", "build": "20261227204907"};</script>
+<div id="df-versao">7.9.10</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -546,6 +547,10 @@
       escavar: 4, bauAberto: 4, bauPorPerigo: 2, construir: 4, hordaPorZumbi: 3, chefe: 400, chefePorNivel: 120, levantar: 15,
     },
 
+    // ---------- arma achada × nível do lugar (7.9.10) ----------
+    // nível da arma (tier + raridade) que cada perigo dá; acima disso só com `chance` por nível a mais. Baú de chefe e
+    // cofre de capitão valem um nível a mais. O resto da arma forte vem do farm: ir a lugar pior, fabricar ou melhorar.
+    forcaArma: { ate: [1, 1, 2, 2, 3, 3, 3, 4, 4, 5], chance: 0.04, bonus: { chefe: 1, capitao: 1 } },
     // ---------- raridade ----------
     raridades: [
       { nome: 'Comum',    mult: 1.00, dur: 1.0, bonus: 0, peso: 60, k: 0 },
@@ -1015,7 +1020,7 @@
       calca_joelheira:{ estacao: 'forja', tempo: 5, nivel: 17, pontos: 3, mat: { chapa: 3, couro: 6, borracha: 2 }, produz: { i: 'calca_joelheira', n: 1 } },
       mascara_gas:    { estacao: 'bancada', tempo: 5, nivel: 24, pontos: 3, mat: { filtro: 1, borracha: 4, pano: 4 }, produz: { i: 'mascara_gas', n: 1 } },
       combustivel:    { estacao: 'forja', tempo: 3, nivel: 10, pontos: 1, mat: { resina: 2, carvao: 2 }, produz: { i: 'combustivel', n: 10 } },
-      // bancada de armas: armas de fogo e munição
+      // bancada de armas: armas de fogo e granada
       pistola:        { estacao: 'bancada_armas', tempo: 5, nivel: 11, pontos: 2, mat: { aco: 4, sucata: 6, borracha: 1 }, produz: { i: 'pistola', n: 1 } },
       revolver:       { estacao: 'bancada_armas', tempo: 5, nivel: 13, pontos: 2, mat: { aco: 6, sucata: 4, tabua: 1 }, produz: { i: 'revolver', n: 1 } },
       espingarda:     { estacao: 'bancada_armas', tempo: 5, nivel: 16, pontos: 3, mat: { aco: 8, tabua: 4, sucata: 6 }, produz: { i: 'espingarda', n: 1 } },
@@ -1026,11 +1031,7 @@
       capacete_militar: { estacao: 'bancada_armas', tempo: 5, nivel: 27, pontos: 3, mat: { chapa: 5, borracha: 4, componente: 1 }, produz: { i: 'capacete_militar', n: 1 } },
       colete_balistico: { estacao: 'bancada_armas', tempo: 5, nivel: 28, pontos: 4, mat: { chapa: 8, pano: 10, componente: 2 }, produz: { i: 'colete_balistico', n: 1 } },
       calca_tatica:   { estacao: 'bancada_armas', tempo: 5, nivel: 27, pontos: 3, mat: { chapa: 4, pano: 8, couro: 6 }, produz: { i: 'calca_tatica', n: 1 } },
-      mun_9:          { estacao: 'bancada_armas', tempo: 3, nivel: 11, pontos: 1, mat: { sucata: 2, polvora: 1 }, produz: { i: 'mun_9', n: 8 } },
-      mun_38:         { estacao: 'bancada_armas', tempo: 3, nivel: 13, pontos: 1, mat: { sucata: 2, polvora: 1 }, produz: { i: 'mun_38', n: 6 } },
-      mun_12:         { estacao: 'bancada_armas', tempo: 3, nivel: 16, pontos: 1, mat: { sucata: 2, polvora: 2, pano: 1 }, produz: { i: 'mun_12', n: 5 } },
-      mun_556:        { estacao: 'bancada_armas', tempo: 3, nivel: 26, pontos: 1, mat: { aco: 1, polvora: 2 }, produz: { i: 'mun_556', n: 10 } },
-      mun_308:        { estacao: 'bancada_armas', tempo: 3, nivel: 28, pontos: 1, mat: { aco: 1, polvora: 3 }, produz: { i: 'mun_308', n: 4 } },
+      // bala não se fabrica (7.9.10): arma de fogo não quebra, então o limite dela é a munição achada ou trocada
       granada:        { estacao: 'bancada_armas', tempo: 4, nivel: 18, pontos: 2, mat: { aco: 1, polvora: 3, sucata: 2 }, produz: { i: 'granada', n: 1 } },
       kit_medico:     { estacao: 'bancada', tempo: 4, nivel: 15, pontos: 2, mat: { curativo: 2, componente: 1, pano: 2 }, produz: { i: 'kit_medico', n: 1 } },
     },
@@ -1825,7 +1826,7 @@
       j.estat = Object.assign({ mortes: 0, abates: 0, coletas: 0, tiros: 0, viagens: {}, baus: 0, crafts: {}, levantou: 0 }, j.estat || {});
       j.objFeitos = j.objFeitos || [];
       Object.assign(j, {
-        jx: 0, jy: 0, ax: 0, ay: 0, botao: false, botaoAnt: false, atira: false, cd: 0, cdTiro: 0, recarga: 0, anim: 0, animT: 0, usando: '',
+        jx: 0, jy: 0, ax: 0, ay: 0, botao: false, botaoAnt: false, atira: false, ataca: false, cd: 0, cdTiro: 0, recarga: 0, anim: 0, animT: 0, usando: '',
         conectado: true, naSessao: true, caido: j.caido || 0, caidoMax: j.caidoMax || 0, invuln: 0, craft: null, abrindo: null, levantando: null, ctx: { tipo: 'atacar', alvo: null }, versaoInv: (j.versaoInv || 0) + 1,
         acc: { fome: 0, sede: 0, energia: 0, danoF: 0, danoS: 0, regen: 0, gas: 0, mascara: 0 }, mira: j.ang, movendo: false, preso: 0, lento: 0, _obj: null, _objT: -9,
       });
@@ -1918,14 +1919,26 @@
     entrada(pid, e) {
       const j = this.jogadores[pid]; if (!j) return;
       let jx = +e.jx || 0, jy = +e.jy || 0; const m = Math.hypot(jx, jy); if (m > 1) { jx /= m; jy /= m; }
-      j.jx = jx; j.jy = jy; j.botao = !!(e.b & 1); j.atira = !!(e.b & 2);
+      j.jx = jx; j.jy = jy; j.botao = !!(e.b & 1);
+      { const at = !!(e.b & 2), f = !!this.fogoNaMao(j); j.atira = at && (f || this.robo(j)); j.ataca = at && !f && !this.robo(j); } // um botão de ataque só: vale a arma que está na mão
       const am = Math.hypot(+e.ax || 0, +e.ay || 0);
       j.mirando = am > 0.2; // versão 7: mirar não atira; o tiro vem do botão ATIRAR (bit 2)
       if (am > 0.2) { j.ax = e.ax / am; j.ay = e.ay / am; j.mira = Math.atan2(j.ay, j.ax); }
       j.miraAuto = am <= 0.2; // sem o dedo na mira, o tiro procura o alvo sozinho (7.9.9)
       j.agachaPedido = !!(e.b & 4);
     }
-    desconecta(pid) { const j = this.jogadores[pid]; if (j) Object.assign(j, { conectado: false, jx: 0, jy: 0, botao: false, atira: false, craft: null, abrindo: null, levantando: null }); }
+    // o robô do simulador ainda ataca pelo botão de ação e atira com a arma de fogo equipada, sem trocar de mão
+    robo(j) { return this.sim || !!(this.autoPega && this.autoPega[j.pid]); }
+    // arma de fogo na mão (ou null): o jogador usa a de fogo OU a branca; j.mao diz qual ('fogo' | 'arma')
+    fogoNaMao(j) { const q = j.equip; return q.fogo && (this.robo(j) || (j.mao || (q.arma ? 'arma' : 'fogo')) === 'fogo') ? q.fogo : null; }
+    trocaMao(j, mao) { j.mao = mao; j.recarga = 0; j.atira = j.ataca = false; j.cd = Math.max(j.cd, 0.35); j.cdTiro = Math.max(j.cdTiro, 0.35); j.versaoInv++; }
+    // Mofado ao alcance da arma branca (ou do soco)
+    alvoGolpe(j, L) {
+      const alc = (j.equip.arma ? B.itens[j.equip.arma.i].alcance : B.combate.maos.alcance) + B.jogador.raio; let m = null, md = Infinity;
+      for (const e of L.ents.values()) if (e.k === 'I') { const d = distBorda(e, j.x, j.y); if (d > alc || d >= md || this.portaEntre(L, j, e)) continue; md = d; m = e; }
+      return m;
+    }
+    desconecta(pid) { const j = this.jogadores[pid]; if (j) Object.assign(j, { conectado: false, jx: 0, jy: 0, botao: false, atira: false, ataca: false, craft: null, abrindo: null, levantando: null }); }
 
     // ---------- laço ----------
     passo(dt) {
@@ -2080,19 +2093,20 @@
       j.invuln = Math.max(0, j.invuln - dt); j.protegido = Math.max(0, (j.protegido || 0) - dt); j.cd = Math.max(0, j.cd - dt); j.cdTiro = Math.max(0, j.cdTiro - dt); j.animT = Math.max(0, j.animT - dt);
       if (j.caido > 0) { j.caido -= dt; if (j.caido <= 0) this.morre(j); return; }
       j.preso = Math.max(0, j.preso - dt); j.lento = Math.max(0, j.lento - dt);
-      if (j.atira && j.miraAuto !== false && j.equip.fogo) { const e = this.alvoAuto(j, L, B.itens[j.equip.fogo.i].alc); j.alvoId = e ? e.id : 0; j.mira = e ? Math.atan2(e.y - j.y, e.x - j.x) : mvAng(j); } else j.alvoId = 0;
+      const fogo = this.fogoNaMao(j);
+      if (j.atira && j.miraAuto !== false && fogo) { const e = this.alvoAuto(j, L, B.itens[fogo.i].alc); j.alvoId = e ? e.id : 0; j.mira = e ? Math.atan2(e.y - j.y, e.x - j.x) : mvAng(j); } else j.alvoId = 0;
       const mv = Math.hypot(j.jx, j.jy);
       j.agachado = !!j.agachaPedido && !j.caido;
       j.movendo = mv > 0.05 && j.preso <= 0;
       { const Fb = furt().barulho; j.ruido = !j.movendo ? Fb.parado : j.agachado ? Fb.agachado : mv > 0.85 ? Fb.correndo : Fb.andando; } // raio em que os Mofados ouvem
       if (j.movendo) {
-        const v = B.jogador.velocidade * (1 + this.bonusTotal(j, 'velocidade') + (this.conjunto(j).velocidade || 0)) * dt * (j.atira ? 0.8 : 1) * ((j.equip.fogo && B.itens[j.equip.fogo.i].peso) || 1) * (j.lento > 0 ? 1 - (j.lentoF || 0.5) : 1) * (j.agachado ? furt().velAgachado : 1);
+        const v = B.jogador.velocidade * (1 + this.bonusTotal(j, 'velocidade') + (this.conjunto(j).velocidade || 0)) * dt * (j.atira ? 0.8 : 1) * ((fogo && B.itens[fogo.i].peso) || 1) * (j.lento > 0 ? 1 - (j.lentoF || 0.5) : 1) * (j.agachado ? furt().velAgachado : 1);
         this.move(L, j, j.jx * v, j.jy * v, B.jogador.raio, true);
-        if (!j.atira && !(j.mirando && j.equip.fogo) && this.t >= (j.viradoAte || 0)) j.ang = Math.atan2(j.jy, j.jx);
+        if (!j.atira && !(j.mirando && fogo) && this.t >= (j.viradoAte || 0)) j.ang = Math.atan2(j.jy, j.jx);
         if (j.craft && mv > 0.3) this.cancelaCraft(j);
       }
       if (this.confereBorda(j)) return; // pisou na faixa verde: foi para o mapa
-      if (j.atira || (j.mirando && j.equip.fogo)) j.ang = j.mira;
+      if (j.atira || (j.mirando && fogo)) j.ang = j.mira;
       j.anim = j.animT > 0 ? 2 : j.movendo ? 1 : 0;
       if (j.animT <= 0) j.usando = '';
 
@@ -2120,7 +2134,8 @@
       if (tipo !== 'levantar' && tipo !== 'soltar') { if (j.levantando) this.evento(j.pid, { t: 'levantando', p: 0 }); j.levantando = null; }
       if (tipo === 'abrir') this.segueAbrindo(j, dt);
       else if (tipo === 'levantar' || tipo === 'soltar') this.segueLevantando(j, dt);
-      else if (j.botao && j.cd <= 0 && (borda || !UI_ACOES[tipo])) this.executa(j, j.ctx);
+      else if (j.botao && j.cd <= 0 && (borda || !UI_ACOES[tipo]) && (tipo !== 'atacar' || this.robo(j))) this.executa(j, j.ctx);
+      if (j.ataca && j.cd <= 0 && !j.abrindo && !j.levantando) this.executa(j, { tipo: 'atacar', alvo: this.alvoGolpe(j, L) });
       j.botaoAnt = j.botao;
       if (j.craft && this.t >= j.craft.fim) this.terminaCraft(j);
     }
@@ -2156,7 +2171,7 @@
       const o = this.parceiro(j.pid), M = B.morte;
       const ajuda = o && o.conectado && !o.caido && o.local === j.local;
       j.vida = 0; j.caido = j.caidoMax = ajuda ? M.caidoSegundos : (o && o.conectado && !o.caido ? M.caidoSegundos : M.caidoSozinho);
-      j.craft = null; j.abrindo = null; j.levantando = null; j.preso = 0; j.atira = false;
+      j.craft = null; j.abrindo = null; j.levantando = null; j.preso = 0; j.atira = j.ataca = false;
       this.eventoLocal(j.local, { t: 'caiu', id: j.pid, x: j.x, y: j.y });
       this.msg(j.pid, ajuda ? 'Você caiu! Seu parceiro pode te levantar.' : 'Você caiu!');
       if (o && o.conectado) this.msg(o.pid, o.local === j.local ? `${j.nome} caiu! Segure a ação perto dele por 3 s.` : `${j.nome} caiu em ${B.local(j.local).nome}!`);
@@ -2221,7 +2236,7 @@
         if (e.k === 'L' || e.k === 'G' || e.k === 'F' || e.k === 'A') continue;
         const d = distBorda(e, j.x, j.y);
         if (d > Math.max(alc, alcArma + B.jogador.raio) + 0.3) continue;
-        if (e.k === 'I') { if (d <= alcArma + B.jogador.raio && !this.portaEntre(L, j, e)) considera('atacar', e, d, 0); continue; }
+        if (e.k === 'I') { if (this.robo(j) && d <= alcArma + B.jogador.raio && !this.portaEntre(L, j, e)) considera('atacar', e, d, 0); continue; }
         if (d > alc) continue;
         if (e.k === 'N' && e.carga > 0) considera(B.nos[e.t].acao, e, d, 1);
         else if (e.k === 'E') considera('cavar', e, d, 1);
@@ -2277,7 +2292,7 @@
       return null;
     }
     atualizaTiro(j, L, dt) {
-      const arma = j.equip.fogo;
+      const arma = this.fogoNaMao(j);
       if (j.recarga > 0) {
         j.recarga -= dt;
         if (j.recarga <= 0) {
@@ -2308,7 +2323,7 @@
       if (!arma.p) this.recarregar(j);
     }
     recarregar(j) {
-      const arma = j.equip.fogo; if (!arma || j.recarga > 0) return;
+      const arma = this.fogoNaMao(j); if (!arma || j.recarga > 0) return;
       const d = B.itens[arma.i];
       if ((arma.p || 0) >= Item.pente(arma)) return;
       if (!Inv.conta(j.mochila, d.mun)) { if (j.atira && j.cdTiro <= 0) { this.msg(j.pid, `Sem ${B.itens[d.mun].nome}.`); j.cdTiro = 1; } return; }
@@ -2679,11 +2694,21 @@
 
     // ---------- baús: segurar 1 s abre; cada jogador tem o seu loot ----------
     lootFechado(bau, pid) { if (bau.t === 'sacola') return bau.dono === pid; const l = bau.loot[pid]; if (l && (bau.t === 'horda' || bau.t === 'chefe')) return false; return !l || this.t >= l.recargaEm; }
+    nivelArma(p) { const T = B.forcaArma.ate; return T[Math.max(0, Math.min(T.length - 1, Math.floor(p)))]; }
+    armaDemais(id, rar, max, r) { const x = B.itens[id].tipo === 'arma' ? Item.nivel({ i: id, r: rar }) - max : 0; return x > 0 && r() >= Math.pow(B.forcaArma.chance, x); }
     sorteiaLoot(def, p, S, r, n) {
       const tabela = def.loot.filter((l) => (l.nv || 0) <= p && (l.ate == null || p <= l.ate)), itens = [];
+      const max = this.nivelArma(p) + (B.forcaArma.bonus[Object.keys(B.baus).find((k) => B.baus[k] === def)] || 0);
       for (let k = 0; k < n; k++) {
-        const e = U.sorteiaPeso(tabela, r), eq = Item.ehEquip(e.i);
-        const rar = eq ? Math.max(def.raridadeMin || 0, Item.sorteiaRaridade(S, r)) : 0;
+        let e = U.sorteiaPeso(tabela, r), rar = 0; const eq = (x) => Item.ehEquip(x.i), min = def.raridadeMin || 0;
+        if (eq(e)) rar = Math.max(min, Item.sorteiaRaridade(S, r));
+        if (this.armaDemais(e.i, rar, max, r)) { // forte demais para o lugar: baixa a raridade; se nem assim couber, sai outra coisa
+          while (rar > min && Item.nivel({ i: e.i, r: rar }) > max) rar--;
+          if (Item.nivel({ i: e.i, r: rar }) > max) {
+            const t2 = tabela.filter((l) => B.itens[l.i].tipo !== 'arma' || Item.nivel({ i: l.i, r: min }) <= max);
+            if (t2.length) { e = U.sorteiaPeso(t2, r); rar = eq(e) ? Math.max(min, Item.sorteiaRaridade(S, r)) : 0; if (B.itens[e.i].tipo === 'arma') while (rar > min && Item.nivel({ i: e.i, r: rar }) > max) rar--; }
+          }
+        }
         itens.push(Item.novo(e.i, r.int(e.n[0], e.n[1]), rar, r));
       }
       return itens;
@@ -3235,7 +3260,7 @@
         }
         case 'equipar': {
           const k = S(a.s), it = j.mochila[k]; if (!it || !B.itens[it.i].slot) return;
-          const slot = B.itens[it.i].slot; j.mochila[k] = j.equip[slot]; j.equip[slot] = it; j.recarga = 0; j.versaoInv++;
+          const slot = B.itens[it.i].slot; j.mochila[k] = j.equip[slot]; j.equip[slot] = it; j.recarga = 0; j.versaoInv++; if (slot === 'arma' || slot === 'fogo') this.trocaMao(j, slot);
           if (slot === 'mochila') this.ajustaMochila(j);
           return;
         }
@@ -3250,7 +3275,13 @@
           if (Inv.adiciona(j.mochila, it) > 0) return this.msg(pid, 'Mochila cheia.');
           j.equip[a.e] = null; j.versaoInv++; return;
         }
-        case 'troca_arma': { // troca a arma de fogo pela próxima da mochila
+        case 'troca_arma': { // de fogo ↔ branca; sem a outra equipada, pega a primeira da mochila (ou fica só com as mãos)
+          if (!this.robo(j)) {
+            const mao = this.fogoNaMao(j) ? 'arma' : 'fogo', k = j.equip[mao] ? -1 : j.mochila.findIndex((s) => s && B.itens[s.i].slot === mao);
+            if (k >= 0) return this.acao(pid, { t: 'equipar', s: k });
+            if (mao === 'fogo' && !j.equip.fogo) return this.msg(pid, 'Nenhuma arma de fogo com você.');
+            return this.trocaMao(j, mao);
+          }
           const k = j.mochila.findIndex((s) => s && B.itens[s.i].slot === 'fogo');
           const k2 = k < 0 ? j.mochila.findIndex((s) => s && B.itens[s.i].slot === 'arma') : k;
           if (k2 < 0) return this.msg(pid, 'Nenhuma outra arma na mochila.');
@@ -3320,15 +3351,15 @@
       }
       for (const k in this.jogadores) {
         const o = this.jogadores[k]; if (o.local !== j.local) continue;
-        const flags = (this.emDupla(o) ? 1 : 0) | (o.conectado ? 0 : 2) | (o.atira || (o.mirando && o.equip.fogo) ? 4 : 0) | (o.recarga > 0 ? 8 : 0) | (o.equip.fogo ? 16 : 0) | (o.preso > 0 ? 32 : 0) | (o.levantando ? 64 : 0) | (o.agachado ? 128 : 0);
+        const flags = (this.emDupla(o) ? 1 : 0) | (o.conectado ? 0 : 2) | (o.atira || (o.mirando && this.fogoNaMao(o)) ? 4 : 0) | (o.recarga > 0 ? 8 : 0) | (this.fogoNaMao(o) ? 16 : 0) | (o.preso > 0 ? 32 : 0) | (o.levantando ? 64 : 0) | (o.agachado ? 128 : 0);
         const visu = ['cabeca', 'tronco', 'pernas', 'mochila'].map((s) => (o.equip[s] ? o.equip[s].i : '')).join('|');
-        out.push([o.pid, 'J', o.usando || (o.equip.fogo ? o.equip.fogo.i : o.equip.arma ? o.equip.arma.i : ''), q(o.x), q(o.y), q(o.ang), o.caido > 0 ? 3 : o.anim, Math.round(100 * o.vida / this.vidaMax(o)), flags, q(o.mira), o.equip.fogo ? o.equip.fogo.r || 0 : 0, visu]);
+        out.push([o.pid, 'J', o.usando || (this.fogoNaMao(o) || o.equip.arma || { i: '' }).i, q(o.x), q(o.y), q(o.ang), o.caido > 0 ? 3 : o.anim, Math.round(100 * o.vida / this.vidaMax(o)), flags, q(o.mira), o.equip.fogo ? o.equip.fogo.r || 0 : 0, visu]);
       }
       return out;
     }
     eu(pid) {
       const j = this.jogadores[pid]; if (!j) return null;
-      const o = this.parceiro(pid), c = j.ctx || {}, f = j.equip.fogo, L = this.locais[j.local];
+      const o = this.parceiro(pid), c = j.ctx || {}, f = this.fogoNaMao(j), L = this.locais[j.local];
       const ferr = { cortar: j.equip.machado, minerar: j.equip.picareta, cavar: j.equip.pa, atacar: j.equip.arma }[c.tipo];
       const arr = j.mochila.find((s) => s && B.itens[s.i].tipo === 'arremesso');
       let chefe = null;
@@ -3336,6 +3367,7 @@
       return {
         vida: Math.ceil(j.vida), vidaMax: this.vidaMax(j), fome: j.fome, sede: j.sede, energia: j.energia,
         xp: Math.floor(j.xp), xpProx: B.xpPara(j.nivel), xpTotal: Math.floor(j.xp) + Array.from({ length: j.nivel - 1 }, (_, k) => B.xpPara(k + 1)).reduce((a, b) => a + b, 0), nivel: j.nivel, pontos: j.pontos, local: j.local, nomeLocal: L.def.nome, perigo: this.perigo(L), equipNivel: this.nivelEquip(j),
+        durA: !f && j.equip.arma ? j.equip.arma.d / Item.durMax(j.equip.arma) : -1, outra: f ? (j.equip.arma ? j.equip.arma.i : 'soco') : j.equip.fogo ? j.equip.fogo.i : '',
         chao: this.itensPerto(j), alvo: j.alvoId || 0, ctx: c.tipo, ctxAlvo: c.alvo ? (c.alvo.id || c.alvo.pid) : 0, ctxT: c.alvo ? (c.alvo.t || 'jogador') : '', caido: j.caido > 0 ? Math.ceil(j.caido) : 0, caidoMax: j.caidoMax,
         dur: ferr ? ferr.d / Item.durMax(ferr) : -1, abrindo: j.abrindo ? j.abrindo.p : j.levantando ? j.levantando.p : 0,
         fogo: f ? { i: f.i, p: f.p || 0, pente: Item.pente(f), mun: Inv.conta(j.mochila, B.itens[f.i].mun), rec: j.recarga > 0 ? 1 - j.recarga / B.itens[f.i].recarga : 0, r: f.r || 0 } : null,
@@ -3394,7 +3426,7 @@
       for (const pid in this.jogadores) {
         const j = this.jogadores[pid];
         jog[pid] = { pid: j.pid, nome: j.nome, token: j.token, local: j.local, x: j.x, y: j.y, ang: j.ang, vida: Math.max(1, j.vida), fome: j.fome, sede: j.sede,
-          energia: j.energia, xp: j.xp, nivel: j.nivel, pontos: j.pontos, mochila: j.mochila, equip: j.equip, estat: j.estat, objFeitos: j.objFeitos };
+          energia: j.energia, xp: j.xp, nivel: j.nivel, pontos: j.pontos, mochila: j.mochila, equip: j.equip, mao: j.mao, estat: j.estat, objFeitos: j.objFeitos };
       }
       const locais = {};
       for (const id in this.locais) {
@@ -3426,9 +3458,9 @@
       Object.assign(M, { t: o.t || 0, idSeq: Math.max(o.idSeq || 0, 900000000), ultimaHorda: o.ultimaHorda || 0, chefesVolta: o.chefesVolta || {}, marcos: o.marcos || {}, renov: o.renov || {}, evAtivos: o.evAtivos || [], eventoSeq: o.eventoSeq || 0, proxEvento: o.proxEvento == null ? null : o.proxEvento, hordaPendente: o.hordaPendente || null });
       if (o.ident && o.ident.id) M.ident = { id: o.ident.id, ger: o.ident.ger || 0, hist: (o.ident.hist || []).slice(-300), ht: Object.assign({}, o.ident.ht || {}), aparelhos: Object.assign({}, o.ident.aparelhos || {}) };
       M.estat = Object.assign(M.estat, o.estat || {});
-      for (const r of o.liberadas || []) M.liberadas.add(r);
+      let volta = 0; for (const r of o.liberadas || []) if (B.receitas[r]) M.liberadas.add(r); else volta++; // receita que saiu do jogo (balas): o ponto volta para quem hospeda
       for (const id in o.locais) M.local(id);
-      for (const pid in o.jogadores) { M.jogadores[pid] = Object.assign({}, o.jogadores[pid], { pid: +pid }); if (!M.local(M.jogadores[pid].local)) M.jogadores[pid].local = 'sitio'; M.adicionaJogador(+pid); M.jogadores[pid].conectado = false; M.jogadores[pid].naSessao = false; }
+      for (const pid in o.jogadores) { M.jogadores[pid] = Object.assign({}, o.jogadores[pid], { pid: +pid }); if (!M.local(M.jogadores[pid].local)) M.jogadores[pid].local = 'sitio'; M.adicionaJogador(+pid); M.jogadores[pid].conectado = false; if (volta) { M.jogadores[pid].pontos = (M.jogadores[pid].pontos || 0) + volta; volta = 0; } M.jogadores[pid].naSessao = false; }
       for (const id in o.locais) {
         const L = M.locais[id], s = o.locais[id]; if (!L) continue;
         for (const k in s.nos) { const e = L.ents.get(+k); if (e) [e.carga, e.vazioAte, e.acum] = s.nos[k]; }
@@ -5166,7 +5198,7 @@
         else {
           if (d.arma && B.itens[d.arma] && r() < D.arma) {
             if (B.itens[d.arma].tipo === 'arremesso') itens.push(Item.novo(d.arma, r.int(1, 2)));
-            else { itens.push(Item.novo(d.arma, 1, Item.sorteiaRaridade(p * B.perigo.sortePorNivel, r), r)); const mun = B.itens[d.arma].mun; if (mun) itens.push(Item.novo(mun, r.int(6, 15))); }
+            else { let rar = Item.sorteiaRaridade(p * B.perigo.sortePorNivel, r); const max = this.nivelArma(p); if (this.armaDemais(d.arma, rar, max, r)) while (rar > 0 && Item.nivel({ i: d.arma, r: rar }) > max) rar--; itens.push(Item.novo(d.arma, 1, rar, r)); const mun = B.itens[d.arma].mun; if (mun) itens.push(Item.novo(mun, r.int(6, 15))); }
           }
           const tab = p >= 5 ? D.fortes : D.fracos;
           for (let k = r.int(D.itens[0], D.itens[1]); k > 0; k--) { const l = U.sorteiaPeso(tab, r); itens.push(Item.novo(l.i, r.int(l.n[0], l.n[1]))); }
@@ -5614,7 +5646,7 @@
       const L = this.locais[j.local]; this.localMapa();
       j.mapa = { de: L.id, x: j.x, y: j.y };
       for (const e of L.ents.values()) if (e.k === 'I' && e.alvo === j.pid) { e.alvo = null; e.visPid = null; e.vendo = null; e.vendoT = 0; if (e.mem && e.mem.alvoI === j.pid) e.mem.alvoI = null; } // fora do local: ninguém o persegue mais
-      Object.assign(j, { local: 'mapa', x: 6, y: 6, craft: null, abrindo: null, levantando: null, preso: 0, presoRaiz: false, lento: 0, recarga: 0, atira: false, movendo: false, agachado: false, anim: 0, animT: 0, usando: '', ctx: { tipo: 'atacar', alvo: null } });
+      Object.assign(j, { local: 'mapa', x: 6, y: 6, craft: null, abrindo: null, levantando: null, preso: 0, presoRaiz: false, lento: 0, recarga: 0, atira: false, ataca: false, movendo: false, agachado: false, anim: 0, animT: 0, usando: '', ctx: { tipo: 'atacar', alvo: null } });
       j.versaoInv++; // os requisitos (combustível) contam de fora do local
       this.evento(j.pid, { t: 'mapa', de: L.id }); this.mudouPub(); if (L.id === 'sitio') this.confereFuga();
     },
@@ -14740,7 +14772,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 </script>
 <script>/* js/entrada.js */
 // Entrada: dois joysticks virtuais (esquerdo move, direito MIRA), botões e teclado/mouse.
-// O joystick aparece onde o dedo toca. Versão 7: mirar não atira; o tiro sai no botão ATIRAR (bit 2 de botoes).
+// O joystick aparece onde o dedo toca. Versão 7: mirar não atira; o ataque sai no botão grande (bit 2), com a arma que está na mão; o menor, que só aparece quando há o que usar, é o bit 1.
 // Com a opção "Tiro automático ao mirar" (autoTiro), arrastar o direito além da zona morta atira, como antes.
 (function (raiz) {
   'use strict';
@@ -14772,7 +14804,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       addEventListener('keyup', (e) => this.teclas.delete(e.code));
       addEventListener('blur', () => { this.teclas.clear(); this.solta(true); });
     }
-    // aperta um botão de segurar (1 ação, 2 atirar). O toque mais curto que um quadro não se perde: fica guardado até a
+    // aperta um botão de segurar (1 usar o que está na frente, 2 atacar com a arma da mão). O toque mais curto que um quadro não se perde: fica guardado até a
     // próxima leitura e vale por 110 ms a partir dela (o cliente só manda a entrada algumas vezes por segundo)
     aperta(bit) { this.botoes |= bit; this.pend |= bit; }
     guardado(bit) { const t = performance.now(); if (this.pend & bit) { this.pend &= ~bit; this.ate[bit] = t + 110; } return t < this.ate[bit]; }
@@ -14826,10 +14858,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (kx || ky) { const m = Math.hypot(kx, ky); jx = kx / m; jy = ky / m; }
       const mira = Math.hypot(ax, ay) > this.zona;
       const tapA = this.guardado(1), tapT = this.guardado(2);
-      let atira = !!(this.botoes & 2) || tapT || (this.autoTiro && mira) || T.has('KeyF');
+      let atira = !!(this.botoes & 2) || tapT || (this.autoTiro && mira) || T.has('KeyF') || T.has('Space');
       if (this.mouse && centro) { const dx = this.mouse.x - centro.x, dy = this.mouse.y - centro.y, m = Math.hypot(dx, dy) || 1; ax = dx / m; ay = dy / m; atira = atira || this.mouse.atira; }
       if (!this.ativo) { jx = jy = 0; atira = false; }
-      const b = (this.botoes & 1) | (tapA ? 1 : 0) | (T.has('KeyE') || T.has('Space') ? 1 : 0) | (atira ? 2 : 0) | (this.agachado ? 4 : 0) | (T.has('KeyC') || T.has('ControlLeft') ? 4 : 0); // 4 = agachado
+      const b = (this.botoes & 1) | (tapA ? 1 : 0) | (T.has('KeyE') ? 1 : 0) | (atira ? 2 : 0) | (this.agachado ? 4 : 0) | (T.has('KeyC') || T.has('ControlLeft') ? 4 : 0); // 4 = agachado
       return { jx, jy, ax, ay, b };
     }
     // para desenhar os joysticks
@@ -14896,23 +14928,23 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   const ACAO = {
     atacar: ['soco', 'Atacar'], cortar: ['machado', 'Cortar'], minerar: ['picareta', 'Minerar'], colher: ['colher', 'Colher'], cavar: ['pa', 'Cavar'],
     abrir: ['bauAberto', 'Abrir'], usar: ['usar', 'Usar'], agua: ['agua', 'Pegar água'], levantar: ['levantar', 'Levantar'], soltar: ['soltar', 'Soltar'], construir: ['construir', 'Construir'], corpo: ['caveira', 'Corpo'],
-    abrir_porta: ['porta', 'Abrir porta'], fechar_porta: ['portaAberta', 'Fechar porta'],
+    trocar: ['trocar', 'Negociar'], abrir_porta: ['porta', 'Abrir porta'], fechar_porta: ['portaAberta', 'Fechar porta'],
   };
   const NOME_ESTACAO = { bancada: 'Bancada', fogueira: 'Fogueira', forja: 'Forja', bancada_armas: 'Bancada de armas', bau: 'Baú' };
   // dicas de primeiro uso de cada sistema
   const DICAS = {
-    inicio: 'Arraste do <b>lado esquerdo</b> para andar. O botão grande faz a ação do que está na sua frente.',
-    acao: '<b>Segure</b> o botão grande para cortar, minerar e colher. O anel mostra o desgaste da ferramenta.',
+    inicio: 'Arraste do <b>lado esquerdo</b> para andar. O botão grande <b>ataca</b>; o menor aparece quando há algo para <b>usar</b> na sua frente.',
+    acao: '<b>Segure</b> o botão menor para cortar, minerar e colher. O anel mostra o desgaste da ferramenta.',
     bau: '<b>Segure 1 s</b> para abrir. Cada um vê o próprio loot; chegue perto do item para ver o que é e pegar.',
     mochila: 'Toque num item para equipar. <b>Arma + capacete, tronco e pernas</b> definem o nível de equipamento.',
     criar: '<b>Segure Criar</b> para fabricar. Receitas novas custam pontos ganhos a cada nível.',
     construir: 'Escolha a peça, vire o corpo para onde quer pôr e toque em <b>Construir</b>. Paredes podem ser melhoradas.',
     mapa: 'Locais mais perigosos pedem <b>nível, equipamento, veículo</b> e às vezes máscara ou cartão. Viajar gasta energia.',
     borda: 'Vá até a <b class="verde">borda verde</b> para sair: ela abre o mapa. Serve também para fugir.',
-    tiro: 'Segure <b>Atirar</b>: a mira vai sozinha no mais perto. Arrastar o lado direito mira à mão. Correndo o tiro abre.',
+    tiro: 'Segure o botão grande para atirar: a mira vai sozinha no mais perto. O botão ao lado <b>troca</b> entre a arma de fogo e a branca.',
     horda: 'Horda! Os Mofados atacam o <b>ponto mais fraco</b> da base. Torres e espinhos ajudam.',
     caido: 'Caído! O parceiro te levanta segurando a ação por <b>3 s</b>. Se não, você morre: acorda na base sem <b>nada</b> e tudo o que carregava fica no seu corpo, que só você pode pegar.',
-    parceiroCaido: 'Seu parceiro caiu! Chegue perto e <b>segure o botão grande por 3 s</b> para levantá-lo.',
+    parceiroCaido: 'Seu parceiro caiu! Chegue perto e <b>segure o botão Levantar por 3 s</b> para levantá-lo.',
     chefe: 'Chefe! Saia das <b>áreas vermelhas</b> no chão antes que encham.',
     gas: 'Ar tóxico: com a <b>máscara de gás</b> na cabeça você não perde vida, mas ela se desgasta.',
     forja: 'Na forja dá para <b>melhorar</b> armas e armaduras sem limite (abra a mochila na base).',
@@ -15120,17 +15152,18 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.parceiro = el('div', { id: 'parceiro', class: 'oculto' }, [el('div', { class: 'ret' }, [icone('pessoa', 40, '#111')]), el('div', {}, [el('div', { class: 'nome' }), el('div', { class: 'onde' })])]);
       const bt = (id, ic, fn, titulo) => { const b = el('button', { class: 'bt', id, 'aria-label': titulo }, [icone(ic, 52)]); b.addEventListener('pointerdown', (e) => { e.stopPropagation(); fn(e, b); }); return b; };
       h.pausa = bt('b-pausa', 'pausa', () => this.abrePausa(), 'Pausa');
-      h.acao = el('button', { class: 'bt', id: 'b-acao', 'aria-label': 'Ação' }, [icone('soco', 88, '#1a1408'), h.acaoRot = el('span', { class: 'rot', text: 'Atacar' })]);
+      h.acao = el('button', { class: 'bt', id: 'b-acao', 'aria-label': 'Atacar' }, [icone('soco', 88, '#1a1408'), h.acaoRot = el('span', { class: 'rot', text: 'Atacar' })]);
       h.acao.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="45" fill="none" stroke="rgba(236,230,218,0.75)" stroke-width="3" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="283" transform="rotate(-90 48 48)"/></svg>');
       h.acaoAnel = h.acao.querySelector('circle');
-      h.acao.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (J.construir.ativo) { J.construcaoColoca(); h.acao.classList.add('ativo'); return; } J.entrada.aperta(1); h.acao.classList.add('ativo'); });
-      const solta = () => { J.entrada.botoes &= ~1; h.acao.classList.remove('ativo'); };
+      h.acao.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (J.construir.ativo) { J.construcaoColoca(); h.acao.classList.add('ativo'); return; } J.entrada.aperta(2); h.acao.classList.add('ativo'); });
+      const solta = () => { J.entrada.botoes &= ~2; h.acao.classList.remove('ativo'); };
       J.entrada.aoSoltarTudo = () => { h.acao.classList.remove('ativo'); h.atirar.classList.remove('ativo'); if (this._segurando) this._segurando = null; };
       h.acao.addEventListener('pointerup', solta); h.acao.addEventListener('pointercancel', solta); h.acao.addEventListener('pointerleave', solta);
-      // versão 7: ATIRAR (segurar) — o joystick direito só mira; AGACHAR (alternar) — furtividade
-      h.atirar = el('button', { class: 'bt oculto', id: 'b-atirar', 'aria-label': 'Atirar' }, [icone('atirar', 64, '#ece6da'), el('span', { class: 'rot', text: 'Atirar' })]);
-      h.atirar.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); J.entrada.aperta(2); h.atirar.classList.add('ativo'); });
-      const soltaTiro = () => { J.entrada.botoes &= ~2; h.atirar.classList.remove('ativo'); };
+      // USAR (segurar): cortar, abrir, levantar... só aparece com algo na frente. AGACHAR (alternar): furtividade
+      h.atirar = el('button', { class: 'bt oculto', id: 'b-atirar', 'aria-label': 'Usar' }, [icone('usar', 64, '#ece6da'), h.usarRot = el('span', { class: 'rot', text: 'Usar' })]);
+      h.atirar.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="45" fill="none" stroke="rgba(236,230,218,0.75)" stroke-width="4" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="283" transform="rotate(-90 48 48)"/></svg>'); h.usarAnel = h.atirar.querySelector('circle');
+      h.atirar.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); J.entrada.aperta(1); h.atirar.classList.add('ativo'); });
+      const soltaTiro = () => { J.entrada.botoes &= ~1; h.atirar.classList.remove('ativo'); };
       h.atirar.addEventListener('pointerup', soltaTiro); h.atirar.addEventListener('pointercancel', soltaTiro); h.atirar.addEventListener('pointerleave', soltaTiro);
       h.agachar = bt('b-agachar', 'agachar', () => { const t = performance.now(); if (t - (this._agT || -1e9) < 180) return; this._agT = t; J.entrada.agachado = !J.entrada.agachado; h.agachar.classList.toggle('ativo', J.entrada.agachado); }, 'Agachar');
       h.furtivo = el('div', { id: 'furtivo', class: 'oculto' }, [h.furtivoIc = el('span'), h.furtivoTxt = el('b')]);
@@ -15213,20 +15246,29 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         h.parceiro.classList.toggle('caido', !!p.caido && !fora);
       }
       // botão de ação: ícone e rótulo pelo contexto (atacar mostra a arma de corpo a corpo atual)
-      const ctx = this.J.construir.ativo ? 'construir' : eu.ctx;
-      let [ic, rot] = ACAO[ctx] || ACAO.atacar;
-      if (ctx === 'atacar' && inv && inv.equip.arma) { const it = inv.equip.arma.i; ic = DF.Icones.ITEM[it] || ic; rot = B.itens[it].nome; }
-      if (ctx === 'usar') rot = NOME_ESTACAO[eu.ctxT] || 'Usar';
-      if (ctx === 'usar' && eu.ctxT === 'bau') ic = 'bau';
+      const constroi = this.J.construir.ativo, naMao = eu.fogo ? eu.fogo.i : inv && inv.equip.arma ? inv.equip.arma.i : '';
+      const ic = constroi ? 'construir' : naMao ? DF.Icones.ITEM[naMao] || naMao : 'soco', rot = constroi ? 'Construir' : naMao ? B.itens[naMao].nome : 'Socar';
       if (ic !== this._ic.acao) { this._ic.acao = ic; h.acao.replaceChild(icone(ic, 88, '#1a1408'), h.acao.querySelector('canvas')); }
       if (rot !== this._ic.rot) { this._ic.rot = rot; h.acaoRot.textContent = rot; }
-      if (ctx !== 'atacar' && ctx !== 'construir') this.dica(ctx === 'abrir' ? 'bau' : ctx === 'levantar' ? 'parceiroCaido' : ctx === 'soltar' ? 'raiz' : 'acao');
-      const anel = eu.abrindo > 0 ? eu.abrindo : eu.dur >= 0 ? eu.dur : 0;
+      const anel = !constroi && eu.durA >= 0 ? eu.durA : 0;
       h.acaoAnel.setAttribute('stroke-dashoffset', (283 * (1 - anel)).toFixed(1));
-      h.acaoAnel.setAttribute('stroke', eu.abrindo > 0 ? 'rgba(255,255,255,0.95)' : anel < 0.25 ? '#e0563f' : 'rgba(236,230,218,0.6)');
+      h.acaoAnel.setAttribute('stroke', anel < 0.25 ? '#e0563f' : 'rgba(236,230,218,0.6)');
+      // botão de usar: só com algo na frente; enquanto o dedo está nele, não some (senão o soltar se perde)
+      const ctx = !constroi && eu.ctx && eu.ctx !== 'atacar' && ACAO[eu.ctx] ? eu.ctx : '';
+      if (ctx || !(J.entrada.botoes & 1)) h.atirar.classList.toggle('oculto', !ctx);
+      if (ctx) {
+        let [ic2, rot2] = ACAO[ctx]; if (ctx === 'usar') { rot2 = NOME_ESTACAO[eu.ctxT] || 'Usar'; if (eu.ctxT === 'bau') ic2 = 'bau'; }
+        if (ic2 !== this._ic.usar) { this._ic.usar = ic2; h.atirar.replaceChild(icone(ic2, 64, '#ece6da'), h.atirar.querySelector('canvas')); }
+        if (rot2 !== this._ic.rot2) { this._ic.rot2 = rot2; h.usarRot.textContent = rot2; }
+        this.dica(ctx === 'abrir' ? 'bau' : ctx === 'levantar' ? 'parceiroCaido' : ctx === 'soltar' ? 'raiz' : 'acao');
+        const an = eu.abrindo > 0 ? eu.abrindo : eu.dur >= 0 ? eu.dur : 0;
+        h.usarAnel.setAttribute('stroke-dashoffset', (283 * (1 - an)).toFixed(1)); h.usarAnel.setAttribute('stroke', eu.abrindo > 0 ? '#ffffff' : an < 0.25 ? '#e0563f' : 'rgba(236,230,218,0.6)');
+      }
       // arma de fogo
       const f = eu.fogo;
-      h.recarga.classList.toggle('oculto', !f); h.atirar.classList.toggle('oculto', !f || !!J.entrada.autoTiro); h.troca.classList.toggle('oculto', !inv || !(inv.mochila.some((s) => s && (B.itens[s.i].slot === 'fogo' || B.itens[s.i].slot === 'arma'))));
+      h.recarga.classList.toggle('oculto', !f); 
+      const outra = eu.outra || (inv && (inv.mochila.find((s) => s && B.itens[s.i].slot === 'fogo') || {}).i) || ''; h.troca.classList.toggle('oculto', !outra);
+      if (outra && outra !== this._ic.outra) { this._ic.outra = outra; h.troca.replaceChild(icone(outra, 52), h.troca.querySelector('canvas')); } // mostra a arma que entra na mão
       if (f) {
         const rc = f.rec > 0 ? ` <small>recarregando ${Math.round(f.rec * 100)}%</small>` : '';
         h.municao.innerHTML = `<span style="color:${corRar(f.r)}">${nomeItem(f.i)}</span><br>${f.p} <small>/ ${f.mun}</small>${rc}`;
@@ -15925,8 +15967,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   const CHAVE = 'df-hud', GRADE = 8;
   // id do elemento → rótulo e se pode esconder
   const ITENS = [
-    ['joyMov', 'Joystick de mover', false], ['joyMir', 'Área de mira', false], ['b-acao', 'Ação', false], ['b-troca', 'Trocar arma', false],
-    ['b-atirar', 'Atirar', false], ['b-agachar', 'Agachar', false], ['furtivo', 'Furtividade', true], ['b-recarga', 'Recarregar', false], ['b-arremesso', 'Arremessar', false], ['b-mochila', 'Mochila', false],
+    ['joyMov', 'Joystick de mover', false], ['joyMir', 'Área de mira', false], ['b-acao', 'Atacar', false], ['b-troca', 'Trocar arma', false],
+    ['b-atirar', 'Usar', false], ['b-agachar', 'Agachar', false], ['furtivo', 'Furtividade', true], ['b-recarga', 'Recarregar', false], ['b-arremesso', 'Arremessar', false], ['b-mochila', 'Mochila', false],
     ['b-ping', 'Ping', true], ['b-construir', 'Construir', false], ['b-pausa', 'Pausa', false], ['barras', 'Vida e fome', false], ['xpHud', 'Experiência', true],
     ['parceiro', 'Parceiro', true], ['objetivos', 'Objetivos', true], ['municao', 'Munição', true], ['itemChao', 'Item no chão', false],
   ];
