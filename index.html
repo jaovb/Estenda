@@ -257,8 +257,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9.1", "build": "20261227105526"};</script>
-<div id="df-versao">7.9.1</div>
+<script>window.DF_VERSAO = {"n": "7.9.2", "build": "20261227111454"};</script>
+<div id="df-versao">7.9.2</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -10350,16 +10350,16 @@
     for (let i = 0; i < n; i++) { const x = Math.random() * L, z = Math.random() * P, y = 0.7 + Math.random() * 2.9, t = 2.6 + Math.random() * 3.6, f = Math.random(), k = 0.45 + Math.random() * 0.55; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.push(x, y, z); uv.push(a, b); d.push(t, f, k); } const q = i * 4; ind.push(q, q + 1, q + 2, q, q + 2, q + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('canto', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('dado', new THREE.Float32BufferAttribute(d, 3)); g.setIndex(ind);
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: uniformesVol({ mapa: { value: tex }, opac: { value: 0 }, centro: { value: new THREE.Vector2() } }),
-      vertexShader: ['attribute vec2 canto; attribute vec3 dado; uniform vec2 centro; uniform float t; varying vec2 vU; varying vec3 vM; varying float vF, vK;',
+      vertexShader: ['attribute vec2 canto; attribute vec3 dado; uniform vec2 centro; uniform float t; varying vec2 vU; varying vec3 vM; varying float vF, vK, vY;',
         'void main() {', '  vec2 L = vec2(30.0, 24.0), w = position.xz + vec2(0.32, 0.11) * t * (0.6 + dado.y * 0.8);',
         '  vec3 p = vec3(0.0, position.y + sin(t * 0.25 + dado.y * 40.0) * 0.3, 0.0); p.xz = centro + mod(w - centro, L) - L * 0.5;', // presa ao mundo; dá a volta quando sai da tela
         '  vec2 b = (p.xz - centro) / (L * 0.5); vK = dado.z * (1.0 - smoothstep(0.75, 1.0, max(abs(b.x), abs(b.y))));',
         '  float a = dado.y * 6.28 + t * 0.03; vec2 r = mat2(cos(a), sin(a), -sin(a), cos(a)) * canto; vU = canto; vF = dado.y; vM = p + vec3(canto.x, 0.0, -canto.y) * dado.x * 0.6;',
-        '  gl_Position = projectionMatrix * (viewMatrix * vec4(p, 1.0) + vec4(r * dado.x * vec2(1.25, 0.8), 0.0, 0.0));', '}'].join('\n'),
-      fragmentShader: ['uniform sampler2D mapa; uniform float opac; varying vec2 vU; varying vec3 vM; varying float vF, vK;', GLSL_VOL,
+        '  gl_Position = projectionMatrix * (viewMatrix * vec4(p, 1.0) + vec4(r * dado.x * vec2(1.25, 0.8), 0.0, 0.0)); vY = p.y + dado.x * (r.x * 1.25 * viewMatrix[1][0] + r.y * 0.8 * viewMatrix[1][1]);', '}'].join('\n'),
+      fragmentShader: ['uniform sampler2D mapa; uniform float opac; varying vec2 vU; varying vec3 vM; varying float vF, vK, vY;', GLSL_VOL,
         'void main() {', '  float d = length(vU); if (d > 1.0) discard;',
         '  vec4 k = texture2D(mapa, vU * 0.36 + vF * 7.0 + t * 0.007); float n = k.r, n2 = k.b;',
-        '  float a = opac * vK * smoothstep(1.0, 0.55, d) * smoothstep(1.0, 0.1, d + (n - 0.5) * 0.7) * (0.1 + 1.5 * n2 * n2) * mix(some(vM), 1.0, 0.12), l = aceso(vM);',
+        '  float a = opac * vK * smoothstep(0.0, 1.1, vY) * smoothstep(1.0, 0.55, d) * smoothstep(1.0, 0.1, d + (n - 0.5) * 0.7) * (0.1 + 1.5 * n2 * n2) * mix(some(vM), 1.0, 0.12), l = aceso(vM);',
         '  gl_FragColor = vec4(cor * (0.92 + n2 * 0.16) + vec3(0.62, 0.6, 0.54) * l, clamp(a * (1.0 + l), 0.0, 0.85));', '}'].join('\n') });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 18; return o;
   }
