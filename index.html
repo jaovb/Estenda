@@ -257,8 +257,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9.2", "build": "20261227111454"};</script>
-<div id="df-versao">7.9.2</div>
+<script>window.DF_VERSAO = {"n": "7.9.3", "build": "20261227113930"};</script>
+<div id="df-versao">7.9.3</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -6298,7 +6298,7 @@
     for (const [n, k, st] of [['rostoMorto2', 0.86, 0.8], ['peleM', 0.86, 0.8], ['torsoV2', 0.86, 0.8], ['inchada', 0.84, 0.85], ['musculo', 0.8, 0.8], ['esfolado', 0.92, 0.85], ['cavidade', 0.95, 0.85], ['calcaV2', 0.8, 0.8], ['camisaS', 0.9, 0.85], ['aventalS', 0.85, 0.85], ['sapatoS', 0.8, 0.8], ['jaquetaS', 0.72, 0.8], ['fardaS', 0.75, 0.8], ['lonaS', 0.82, 0.85]]) encarde(g, reg, n, k, st);
     pintaPorta(g, ge, reg, 'porta', false); pintaPorta(g, ge, reg, 'portaQuebrada', true);
     const tex = new THREE.CanvasTexture(c), texE = new THREE.CanvasTexture(e);
-    for (const t of [tex, texE]) { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; }
+    for (const t of [tex, texE]) { t.encoding = THREE.sRGBEncoding; t.anisotropy = 2; }
     // relevo (v8): normal map tirado da luminância do atlas: rugas, veias, bordas das feridas e das bolhas, trama da roupa
     return (T._atlas = { mapa: tex, emissivo: texE, normal: null, canvas: c, canvasE: e });
   };
@@ -6306,7 +6306,7 @@
   // ---------- texturas de cenário ----------
   function textura(w, h, desenha, repete, sem) {
     const c = canvas(w, h), g = c.getContext('2d'); desenha(g, w, h, rng(sem || 1));
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 2;
     if (repete) t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
   }
@@ -6441,7 +6441,7 @@
     }
     og.putImageData(img, 0, 0); return o;
   }
-  const texRep = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; t.userData = { fixo: true }; return t; };
+  const texRep = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.encoding = THREE.sRGBEncoding; t.anisotropy = 2; t.userData = { fixo: true }; return t; };
   T._det = {};
   // detalhe A (terra com pedriscos e capim) e B (folhas secas e terra úmida); "urbano": asfalto e poeira
   T.detalheChao = function (tipo) {
@@ -8091,7 +8091,7 @@
     const nj = dv.getUint32(4, true), itens = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 8, nj))), ini = 8 + nj, parte = (r) => new Uint8Array(bytes, ini + r[0], r[1]);
     const GEO = new Map(), MATS = new Map(), TEX = [], esperas = [];
     function textura(r, srgb) {
-      const t = new THREE.Texture(); t.anisotropy = 4; if (srgb) t.encoding = THREE.sRGBEncoding; t.userData = { fixo: true };
+      const t = new THREE.Texture(); t.anisotropy = 2; if (srgb) t.encoding = THREE.sRGBEncoding; t.userData = { fixo: true };
       const im = new Image(), url = URL.createObjectURL(new Blob([parte(r)], { type: 'image/webp' })); esperas.push(new Promise((ok) => { im.onload = () => { t.image = im; t.needsUpdate = true; URL.revokeObjectURL(url); ok(); }; im.onerror = ok; })); im.src = url; return t;
     }
     const tex = (i) => TEX[i] || (TEX[i] = { cor: textura(itens[i].cor, true), nor: textura(itens[i].nor, false), ok: Promise.all(esperas.slice(-2)) });
@@ -10271,10 +10271,13 @@
       let q = LF.join('RE_Direct( directLight, geometry, material, reflectedLight );');
       for (const [tipo, F] of [['Point', 'point'], ['Spot', 'spot']]) {
         const ini = `get${tipo}DirectLightIrradiance( ${F}Light, geometry, directLight );`, i = q.indexOf(ini) + ini.length, fim = 'RE_Direct( directLight, geometry, material, reflectedLight );', j = q.indexOf(fim, i) + fim.length;
-        q = q.slice(0, i) + '\n\t\t' + cor0 + q.slice(i, j) + ' }' + q.slice(j);
+        q = q.slice(0, i - ini.length) + `if ( ${F}Light.color != vec3( 0.0 ) ) { ` + ini + '\n\t\t' + cor0 + q.slice(i, j) + ' } }' + q.slice(j);
       }
       S.lights_fragment_begin = q;
     }
+    // superfície fosca (aspereza de 0,9 para cima: chão, muro, pano, pele) não calcula reflexo: é invisível nela e era a conta mais cara do material
+    { const a = 'reflectedLight.directSpecular += ( 1.0 - clearcoatDHR ) * irradiance * BRDF_Specular_GGX(', b = 'BRDF_Specular_Multiscattering_Environment( geometry, material.specularColor,';
+      let q = S.lights_physical_pars_fragment; if (q.includes(a) && q.includes(b)) S.lights_physical_pars_fragment = q.replace(a, 'if ( material.specularRoughness < 0.9 ) ' + a).replace(b, 'if ( material.specularRoughness < 0.9 ) ' + b); }
     { const s = S.shadowmap_pars_fragment, a = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a);
       if (a > 0 && b > a) S.shadowmap_pars_fragment = s.slice(0, a) + ['#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', 'vec2 tx = vec2( 1.0 ) / shadowMapSize, uv = shadowCoord.xy, f = fract( uv * shadowMapSize + 0.5 ); uv -= f * tx;',
         'shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( tx.x, 0.0 ), shadowCoord.z ), f.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0.0, tx.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv + tx, shadowCoord.z ), f.x ), f.y );', ''].join('\n') + s.slice(b); }
@@ -10456,6 +10459,7 @@
     const at = C.atmos = { t: 0, nevoa: [], cor: new THREE.Color(), cor2: new THREE.Color(), preset: A.LOCAIS.padrao };
     // luz que acompanha quem joga à noite: dá para ler o chão em volta mesmo fora do facho da lanterna
     at.aura = new THREE.PointLight('#b8c4d8', 0, A.LANTERNA.auraAlcance, 2); C.cena.add(at.aura);
+    at.fixas = [0, 1, 2].map(() => { const l = new THREE.PointLight('#fff', 0, 5, 1); C.cena.add(l); return l; }); // atendem as luzes pedidas pelos objetos mais perto
     // névoa em volume: três camadas (chão, cintura, acima da cabeça; eram seis) e nuvens soltas
     const t4 = texNuvem4();
     at.nevoa = [[t4, 0.3, 19, 1.7, [0.012, 0.004]], [t4, 1.25, 26, 1.1, [-0.009, 0.006]], [t4, 2.6, 31, 0.75, [0.014, -0.005]]].map((a) => camadaNevoa(...a));
@@ -10480,6 +10484,19 @@
   }
   const _c1 = new THREE.Color(), _c2 = new THREE.Color(), lerp = (a, b, k) => a + (b - a) * k;
 
+  A.pedidos = new Set();
+  const _lp = new THREE.Vector3();
+  function atendeLuzes(C, at) {
+    const agora = at.t, l = [];
+    for (const o of A.pedidos) {
+      let r = o, vis = true; while (r) { if (!r.visible) vis = false; if (!r.parent) break; r = r.parent; }
+      if (r !== C.cena) { if (o._fora == null) o._fora = agora; else if (agora - o._fora > 5) A.pedidos.delete(o); continue; }
+      o._fora = null; if (!vis || !(o.intensity > 0)) continue;
+      o.getWorldPosition(_lp); const d = Math.hypot(_lp.x - C.alvo.x, _lp.z - C.alvo.z); if (d < 16 + o.distance) l.push([d - o.distance * 0.5, o, _lp.x, _lp.y, _lp.z]);
+    }
+    if (l.length > 1) l.sort((a, b) => a[0] - b[0]);
+    at.fixas.forEach((f, i) => { const p = l[i]; if (!p) { f.intensity = 0; return; } const o = p[1]; f.position.set(p[2], p[3], p[4]); f.color.copy(o.color); f.intensity = o.intensity; f.distance = o.distance; f.decay = o.decay; });
+  }
   A.quadro = function (C, dt, ctx) {
     const at = C.atmos; if (!at) return;
     at.t += dt;
@@ -10514,7 +10531,7 @@
       if (d.obj && d.obj.userData.luz && d.obj.userData.fogo) { d.obj.userData.luz.intensity *= 1 + n * 0.8; d.obj.userData.luz.distance = 9 + n * 6; } // fogueiras
     }
     if (C.luzBase) C.luzBase.intensity *= 0.4; // a base à noite fica escura de verdade (a fogueira e o gerador é que iluminam)
-    at.aura.intensity = n * L.aura; at.aura.visible = n > 0.05;
+    at.aura.intensity = n * L.aura; 
     if (C.eu) at.aura.position.set(C.eu.x, 2.2, C.eu.y);
     // névoa em volume: acompanha a câmera, mas a nuvem fica presa ao mundo e deriva com o vento
     const ax = C.alvo.x, az = C.alvo.z, V = A.VOLUME, kb = 0.65 + Math.min(0.5, P.baixa) * 0.8;
@@ -10540,8 +10557,9 @@
     if (at.overlay) {
       const vin = at.overlay.firstChild, dano = at.overlay.children[1];
       const vo = (0.95 + n * 0.05).toFixed(2); if (vin && vin.style.opacity !== vo) vin.style.opacity = vo;
-      const fe = DF.jogo && DF.jogo.ferido ? Math.min(1, DF.jogo.ferido) : 0, fo = fe.toFixed(2); if (dano && dano.style.opacity !== fo) dano.style.opacity = fo;
+      const fe = DF.jogo && DF.jogo.ferido ? Math.min(1, DF.jogo.ferido) : 0, fo = fe.toFixed(2); if (dano && dano.style.opacity !== fo) { dano.style.opacity = fo; dano.style.display = fe > 0 ? '' : 'none'; }
     }
+    atendeLuzes(C, at);
     Som.quadro(C, dt);
   };
 
@@ -10556,6 +10574,9 @@
 // só os perto lançam sombra, luzes criadas uma vez (sem recompilar shader no meio do jogo).
 (function (raiz) {
   'use strict';
+  // luz pedida por um objeto (fogueira, loot, arma rara): quem ilumina é um conjunto fixo de luzes (js/atmosfera.js), porque mudar o
+  // número de luzes no meio do jogo recompila todos os materiais e trava por um instante
+  const luzPedida = (cor, forca, alcance, queda) => { const o = new THREE.Object3D(); Object.assign(o, { pedeLuz: true, color: new THREE.Color(cor), intensity: forca, distance: alcance, decay: queda || 1 }); if (raiz.DF.Atmos) raiz.DF.Atmos.pedidos.add(o); return o; };
   // tira da cena; personagens soltam a textura de ossos do esqueleto (criada pelo renderer para cada SkinnedMesh)
   const tira3d = (o) => { if (!o) return; if (o.parent) o.parent.remove(o); if (o.traverse) o.traverse((k) => { if (k.isSkinnedMesh && k.skeleton && k.skeleton.dispose) k.skeleton.dispose(); }); };
   // chão em camadas: detalhe A (2 escalas) e B misturados por máscara de ruído, × textura macro do local, com normal map
@@ -10665,7 +10686,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     for (let i = 0; i < 520; i++) folha(r() * 256, r() * 256, r() * TAU, 12 + r() * 12, tons[Math.floor(r() * (i < 260 ? 2 : 4))]); g.restore();
     // ramo: camadas de dentro (escuras) para as pontas (claras), com contorno irregular
     for (let k = 0; k < 4; k++) for (let i = 0; i < 62 - k * 8; i++) { const a = r() * TAU, d = Math.sqrt(r()) * (92 - k * 12) * (0.78 + 0.22 * Math.sin(a * 5 + 1)); folha(384 + Math.cos(a) * d, 128 + Math.sin(a) * d, a + (r() - 0.5) * 1.5, 17 + r() * 13, tons[Math.min(5, Math.floor(r() * 2) + k + (r() < 0.08 ? 2 : 0))]); }
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 2; return t;
   }
   let _texCopa = null, _sombraCopa = null;
   const mapaCopa = () => { if (!_texCopa) { _texCopa = texCopa(); _texCopa.userData = { fixo: true }; } return _texCopa; };
@@ -10752,7 +10773,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     g.fillStyle = '#3a5418'; g.beginPath(); g.arc(128, 128, 14, 0, 7); g.fill();
     // leque (direita): folhas saindo da base e abrindo para cima
     for (let i = 0; i < 11; i++) { const a = -Math.PI / 2 + (i - 5) * 0.2; folha(384, 250, a, 170 + (5 - Math.abs(i - 5)) * 10, 16, i % 3 === 0); }
-    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 2; return t;
   }
   function fibraGeo() {
     const pos = [], uv = [], nor = [];
@@ -10848,6 +10869,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.cena.add(this.hemi, this.sol, this.sol.target, this.luzBase);
       // holofotes do gerador: criados uma vez (mudar o número de luzes recompila os shaders)
       this.holofotes = [0, 1].map(() => { const l = new THREE.SpotLight('#fff2d8', 0, 16, 0.7, 0.55, 1.6); l.target = new THREE.Object3D(); this.cena.add(l, l.target); return l; });
+      // lanternas dos dois jogadores: sempre as mesmas duas, apagadas de dia (sem custo: luz de força zero não é calculada)
+      this.lanternas = [1, 2].map((id) => { const l = new THREE.SpotLight(V.lanterna[id], 0, 20, 0.52, 0.55, 1.3); l.target = new THREE.Object3D(); const s = l.shadow; l.castShadow = true; s.mapSize.set(1024, 1024); s.bias = -0.0006; s.camera.near = 0.3; s.camera.far = 20; s.autoUpdate = false; this.cena.add(l, l.target); return l; });
       this.mats = materiais(); fixa(this.mats);
       this.estatico = new THREE.Group(); this.cena.add(this.estatico);
       this.dyn = new Map(); this.mortos = new Map(); this.saltos = new Map();
@@ -11151,7 +11174,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     }
 
     // ---------------- entidades dinâmicas ----------------
-    tira(id, d) { if (d.obj) tira3d(d.obj); if (d.luz) { tira3d(d.luz); tira3d(d.luz.target); } }
+    tira(id, d) { if (d.obj) tira3d(d.obj); if (d.luz) { d.luz.intensity = 0; d.luz.shadow.autoUpdate = false; } }
     // ents: objetos interpolados {id,k,t,x,y,a,s,v,c,e,mira,r}; ctx: {pid, noite, dt}
     sincroniza(ents, ctx) {
       if (!this.nos) this.montaNos(ents);
@@ -11216,8 +11239,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         case 'J': {
           d.z = DF.Z3.criaSobrevivente(e.id, e.visu); d.obj = d.z.obj; d.visu = e.visu; (this._visuJog = this._visuJog || {})[e.id] = e.visu;
           d.arma = new THREE.Group(); d.z.mao.add(d.arma); d.armaId = null;
-          d.luz = new THREE.SpotLight(V.lanterna[e.id] || '#fff', 0, 20, 0.52, 0.55, 1.3); d.luz.target = new THREE.Object3D();
-          this.cena.add(d.luz, d.luz.target);
+          d.luz = this.lanternas[e.id === 2 ? 1 : 0]; d.luz.color.set(V.lanterna[e.id] || '#fff');
           d.anel = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.7, 32), new THREE.MeshBasicMaterial({ color: V.jogadores[e.id] || '#fff', transparent: true, opacity: 0.55, depthWrite: false }));
           d.anel.rotation.x = -Math.PI / 2; d.anel.position.y = 0.03; d.obj.add(d.anel);
           break;
@@ -11282,7 +11304,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           if (d.armaId !== e.t) { d.armaId = e.t; this.poeArma(d, e.t, e.r || 0); }
           d.anel.material.opacity = e.s === 3 ? 0.35 + Math.sin(this.t * 6) * 0.3 : e.c & 1 ? 0.75 : 0.35;
           const n = ctx.noite;
-          d.luz.intensity = e.s === 3 ? n * 0.8 : n * 3.2; d.luz.visible = n > 0.02;
+          d.luz.intensity = e.s === 3 ? n * 0.8 : n * 3.2; d.luz.shadow.autoUpdate = n > 0.02; if (n <= 0.02) d.luz.intensity = 0;
           d.luz.position.set(e.x + Math.cos(angMira) * 0.3, 1.5, e.y + Math.sin(angMira) * 0.3); // a lanterna aponta para a mira (tronco)
           d.luz.target.position.set(e.x + Math.cos(angMira) * 8, 0, e.y + Math.sin(angMira) * 8);
           break;
@@ -11338,7 +11360,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       else if (id === 'faca') { peca(new THREE.BoxGeometry(0.03, 0.1, 0.035), madeira, 0, -0.04, 0); peca(new THREE.BoxGeometry(0.01, 0.18, 0.035), aco, 0, -0.17, 0.005); }
       else peca(new THREE.BoxGeometry(0.05, 0.6, 0.05), def.slot === 'machado' || def.slot === 'picareta' || id === 'porrete' ? madeira : escuro, 0, -0.25, 0);
       d.arma.add(g);
-      if (rar >= 2) d.arma.add(new THREE.PointLight(V.raridades[rar], 0.6, 1.5));
+      if (rar >= 2) d.arma.add(luzPedida(V.raridades[rar], 0.6, 1.5));
     }
     // corpo de um jogador (js/morte.js): o próprio modelo caído, com um feixe de luz da cor do dono para achar de longe
     objCorpo(e) {
@@ -11431,7 +11453,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         cil(tp, d / 2, d / 2, w, 18, corpoM, 0, 0, d / 2, 0, 0, Math.PI / 2, 0, Math.PI);
         for (const sx of [-0.38, 0.38]) cil(tp, d / 2 + 0.015, d / 2 + 0.015, 0.08, 18, ouro, sx * w, 0, d / 2, 0, 0, Math.PI / 2, 0, Math.PI);
         cx(tp, 0.14, 0.16, 0.05, ouro, 0, -0.04, d + 0.005); // fecho
-        const l = new THREE.PointLight(t === 'chefe' ? '#c890ff' : '#ffc860', 1.4, 4.5); l.position.y = 1.2; gr.add(l);
+        const l = luzPedida(t === 'chefe' ? '#c890ff' : '#ffc860', 1.4, 4.5); l.position.y = 1.2; gr.add(l);
       } else if (t === 'ferramentas') { // caixa de ferramentas vermelha com alça
         const w = 0.8, h = 0.38, d = 0.4; larg = w; prof = d;
         const verm = mb('#a8332a', { map: M.chapa.map, metalness: 0.35, roughness: 0.5 });
@@ -11492,7 +11514,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 2), m); s.scale.set(1, 0.85, 1); s.position.y = 0.6; s.castShadow = true; g.add(s);
       const veia = new THREE.MeshStandardMaterial({ color: '#3a2a22', roughness: 1 });
       for (let i = 0; i < 8; i++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.11, 1.6, 6), veia); const a = i / 8 * TAU; v.position.set(Math.cos(a) * 0.8, 0.12, Math.sin(a) * 0.8); v.rotation.set(Math.sin(a) * 1.3, 0, -Math.cos(a) * 1.3); g.add(v); }
-      const l = new THREE.PointLight('#ff6a30', 0.8, 4); l.position.y = 1; g.add(l);
+      const l = luzPedida('#ff6a30', 0.8, 4); l.position.y = 1; g.add(l);
       return g;
     }
     objEscudo(t) { // casulo da Matriarca / proteção da Sentinela (aparece quando imune)
@@ -11536,7 +11558,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; malha(new THREE.DodecahedronGeometry(0.16, 0), M.pedra, '#7a766e', Math.cos(a) * 0.45, 0.1, Math.sin(a) * 0.45); }
         for (let i = 0; i < 3; i++) { const l = malha(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 6), M.madeira, '#3a2a1e', 0, 0.12, 0); l.rotation.set(Math.PI / 2, i * 1.05, 0); }
         const fogo = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 7), new THREE.MeshBasicMaterial({ color: '#ffa040', transparent: true, opacity: 0.85 })); fogo.position.y = 0.4; g.add(fogo); g.userData.fogo = fogo;
-        const luz = new THREE.PointLight('#ff9a40', 1.5, 9, 1.5); luz.position.y = 0.8; g.add(luz); g.userData.luz = luz;
+        const luz = luzPedida('#ff9a40', 1.5, 9, 1.5); luz.position.y = 0.8; g.add(luz); g.userData.luz = luz;
       } else if (t === 'forja') { malha(caixaUV(1.5, 1.1, 1.2), M.tijolo, '#7a6a5a', 0, 0.55, 0); const brasa = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 0.5), new THREE.MeshBasicMaterial({ color: '#ff6a20' })); brasa.position.y = 1.12; g.add(brasa); malha(new THREE.CylinderGeometry(0.15, 0.2, 1.4, 8), M.tijolo, '#6a5a4a', 0.5, 1.6, -0.4); }
       else if (t === 'bau') g.add(this.objBau('caixote'));
       else if (t === 'cama') { malha(caixaUV(1.8, 0.35, 0.9), M.madeira, '#5a4a38', 0, 0.18, 0); malha(caixaUV(1.6, 0.12, 0.8), M.terra, '#7a7464', 0, 0.42, 0); malha(caixaUV(0.4, 0.1, 0.6), M.terra, '#a8a090', -0.6, 0.5, 0); }
