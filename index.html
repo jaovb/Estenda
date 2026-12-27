@@ -92,7 +92,7 @@
   #hudPainel .fila { display: flex; gap: 8px; } #hudPainel .fila .bt2 { flex: 1; height: 44px; min-height: 44px; font-size: 13px; padding: 0 8px; }
   /* número da versão: bem pequeno, no cantinho inferior esquerdo, sem pegar toque */
   #df-versao { position: fixed; left: calc(3px + var(--sl)); bottom: calc(1px + var(--sb)); font-size: 10px; line-height: 1; color: rgba(255,255,255,0.35); pointer-events: none; z-index: 80; font-family: var(--fonte); }
-  #df-medidor { position: fixed; left: calc(26px + var(--sl)); bottom: calc(1px + var(--sb)); font-size: 10px; line-height: 1; color: rgba(255,255,255,0.6); pointer-events: none; z-index: 80; font-family: var(--fonte); white-space: nowrap; }
+  #df-medidor { position: fixed; left: calc(34px + var(--sl)); bottom: calc(1px + var(--sb)); font-size: 10px; line-height: 1; color: rgba(255,255,255,0.6); pointer-events: none; z-index: 80; font-family: var(--fonte); white-space: nowrap; }
   #avisoAtualiza { position: fixed; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 16px; background: rgba(20,22,24,0.95); border: 1px solid rgba(217,150,43,0.7); font-size: 13px; color: var(--texto); }
   #avisoAtualiza .bt2 { height: 40px; min-height: 40px; padding: 0 14px; font-size: 13px; }
   #erroJogo { position: absolute; left: calc(12px + var(--sl)); bottom: calc(12px + var(--sb)); z-index: 50; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 14px; background: rgba(90,24,20,0.92); font-size: 13px; pointer-events: auto; }
@@ -161,7 +161,7 @@
   @keyframes aparece { from { opacity: 0; transform: translateY(-6px); } }
   #aviso { position: absolute; left: 50%; top: calc(88px + var(--st)); transform: translateX(-50%); padding: 8px 16px; border-radius: 16px; background: rgba(120,30,24,0.8); font-size: 14px; font-weight: 650; pointer-events: none; }
   /* ---------- painéis ---------- */
-  .painel { position: absolute; inset: calc(10px + var(--st)) calc(18px + var(--sr)) calc(10px + var(--sb)) calc(18px + var(--sl)); border-radius: 18px; background: rgba(16,18,20,0.92); border: 1px solid var(--linha); display: flex; flex-direction: column; overflow: hidden; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .painel { position: absolute; inset: calc(10px + var(--st)) calc(18px + var(--sr)) calc(10px + var(--sb)) calc(18px + var(--sl)); border-radius: 18px; background: rgba(16,18,20,0.92); border: 1px solid var(--linha); display: flex; flex-direction: column; overflow: hidden;  }
   .cab { display: flex; align-items: center; gap: 10px; padding: 8px 8px 4px 18px; min-height: 64px; }
   .cab h2 { margin: 0; font-size: 20px; font-weight: 700; } .cab .sub { color: var(--texto2); font-size: 13px; flex: 1; }
   .abas { display: flex; gap: 6px; } .aba { height: 56px; min-width: 56px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--linha); background: transparent; font-size: 14px; font-weight: 600; } .aba.sel { background: rgba(236,230,218,0.14); }
@@ -169,7 +169,7 @@
   .corpo { flex: 1; display: flex; gap: 16px; padding: 4px 18px 14px; min-height: 0; }
   /* tudo que tem texto ou lista rola com o dedo; só o jogo (canvas) bloqueia gestos */
   #c3d, #hud { touch-action: none; }
-  .painel.cheio { inset: 0; border-radius: 0; border: none; background: #101214; backdrop-filter: none; -webkit-backdrop-filter: none; max-height: none !important; padding: var(--st) 0 0; } .painel.cheio .cab { padding-left: calc(18px + var(--sl)); padding-right: calc(14px + var(--sr)); }
+  .painel.cheio { inset: 0; border-radius: 0; border: none; background: #101214; max-height: none !important; padding: var(--st) 0 0; } .painel.cheio .cab { padding-left: calc(18px + var(--sl)); padding-right: calc(14px + var(--sr)); }
   .mapaBts { display: flex; gap: 8px; margin-left: auto; align-items: center; } .bt2.voltaMapa { background: rgba(70,140,80,0.9); border-color: #7fd08a; font-weight: 700; white-space: nowrap; } b.verde { color: #7fe08a !important; }
   body.noMapa #pilhaTopo { z-index: 45; top: calc(62px + var(--st)); } body.noMapa #pilhaTopo > #dica, body.noMapa #pilhaTopo > #chefe { display: none; }
   .painel { max-height: calc(calc(100 * var(--vh)) - 20px - var(--st) - var(--sb)); }
@@ -257,8 +257,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9", "build": "20261226214848"};</script>
-<div id="df-versao">7.9</div>
+<script>window.DF_VERSAO = {"n": "7.9.1", "build": "20261227105526"};</script>
+<div id="df-versao">7.9.1</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -10230,7 +10230,7 @@
   // visibilidade curta: multiplica o raio limpo e a densidade de todos os locais [dia, noite]
   A.CURTA = { raio: [0.62, 0.8], dens: [1.55, 1.2] };
   // névoa em volume: opacidade das camadas e das nuvens [dia, noite], cor, e quanto sobra em cima de quem joga
-  A.VOLUME = { camadas: [0.4, 0.22], nuvens: [0.6, 0.3], corDia: '#cdd2d1', corNoite: '#2b343f', perto: 0.15 };
+  A.VOLUME = { camadas: [0.4, 0.22], nuvens: [0.9, 0.45], corDia: '#cdd2d1', corNoite: '#2b343f', perto: 0.15 };
 
   // ---------------------------------------------------------------------
   // shader da neblina: centrada em quem joga (a câmera de cima ficaria com a mesma distância para tudo),
@@ -10265,6 +10265,19 @@
       '\tif (fogExtra.z > 0.0) { float fl = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114)); gl_FragColor.rgb = mix(vec3(fl), gl_FragColor.rgb, fogExtra.z) * fogTinta.rgb; }',
       '#endif',
     ].join('\n');
+    // desempenho (7.9.1): luz apagada ou fora do alcance não é calculada; sombra suave com 4 leituras em vez de 16
+    const cor0 = 'if ( directLight.color != vec3( 0.0 ) ) {', LF = S.lights_fragment_begin.split('RE_Direct( directLight, geometry, material, reflectedLight );');
+    if (LF.length === 4) {
+      let q = LF.join('RE_Direct( directLight, geometry, material, reflectedLight );');
+      for (const [tipo, F] of [['Point', 'point'], ['Spot', 'spot']]) {
+        const ini = `get${tipo}DirectLightIrradiance( ${F}Light, geometry, directLight );`, i = q.indexOf(ini) + ini.length, fim = 'RE_Direct( directLight, geometry, material, reflectedLight );', j = q.indexOf(fim, i) + fim.length;
+        q = q.slice(0, i) + '\n\t\t' + cor0 + q.slice(i, j) + ' }' + q.slice(j);
+      }
+      S.lights_fragment_begin = q;
+    }
+    { const s = S.shadowmap_pars_fragment, a = s.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )'), b = s.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )', a);
+      if (a > 0 && b > a) S.shadowmap_pars_fragment = s.slice(0, a) + ['#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', 'vec2 tx = vec2( 1.0 ) / shadowMapSize, uv = shadowCoord.xy, f = fract( uv * shadowMapSize + 0.5 ); uv -= f * tx;',
+        'shadow = mix( mix( texture2DCompare( shadowMap, uv, shadowCoord.z ), texture2DCompare( shadowMap, uv + vec2( tx.x, 0.0 ), shadowCoord.z ), f.x ), mix( texture2DCompare( shadowMap, uv + vec2( 0.0, tx.y ), shadowCoord.z ), texture2DCompare( shadowMap, uv + tx, shadowCoord.z ), f.x ), f.y );', ''].join('\n') + s.slice(b); }
     for (const k in T.ShaderLib) {
       const u = T.ShaderLib[k].uniforms; if (!u || !u.fogColor) continue;
       u.fogFoco = { value: FOCO }; u.fogExtra = { value: EXTRA }; u.fogTinta = { value: TINTA }; // objetos simples: o clone dos uniformes mantém a referência
@@ -10292,12 +10305,11 @@
     for (let i = 0; i < out.length; i++) out[i] = (out[i] - mn) / (mx - mn);
     return out;
   }
-  function texNuvem(sem) {
-    const n = 256, R = ruidoRepetivel(n, 5, sem), c = document.createElement('canvas'); c.width = c.height = n;
-    const g = c.getContext('2d'), img = g.createImageData(n, n);
-    for (let i = 0; i < n * n; i++) { const v = Math.max(0, Math.min(1, (R[i] - 0.18) / 0.72)); img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = Math.round(255 * v * v * (3 - 2 * v)); }
-    g.putImageData(img, 0, 0);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  // quatro ruídos numa textura só (um por canal): a névoa lê duas vezes em vez de quatro
+  function texNuvem4() {
+    const n = 256, R = [ruidoRepetivel(n, 4, 11), ruidoRepetivel(n, 4, 29), ruidoRepetivel(n, 5, 53), ruidoRepetivel(n, 5, 71)], d = new Uint8Array(n * n * 4);
+    for (let c = 0; c < 4; c++) for (let i = 0; i < n * n; i++) { const v = Math.max(0, Math.min(1, (R[c][i] - 0.18) / 0.72)); d[i * 4 + c] = Math.round(255 * v * v * (3 - 2 * v)); }
+    const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   }
   function texPonto() {
     const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
@@ -10324,8 +10336,8 @@
       fragmentShader: ['uniform sampler2D mapa; uniform float opac, escala; uniform vec2 desl; varying vec3 vM;', GLSL_VOL,
         'void main() {',
         '  vec2 p = vM.xz / escala + desl;',
-        '  vec2 q = p + (vec2(texture2D(mapa, p * 0.6 + desl).a, texture2D(mapa, p * 0.6 + 0.4 - desl).a) - 0.5) * 0.35;', // torce a nuvem: sem mancha repetida
-        '  float n = texture2D(mapa, q).a * 0.6 + texture2D(mapa, q * 0.43 + vec2(0.31, 0.77) - desl * 0.5).a * 0.6;',
+        '  vec4 k = texture2D(mapa, p * 0.45 + desl);', // torce a nuvem: sem mancha repetida
+        '  float n = texture2D(mapa, p + (k.rg - 0.5) * 0.35).b * 0.6 + k.a * 0.6;',
         '  float a = opac * (0.06 + 1.5 * smoothstep(0.42, 0.95, n)) * some(vM), l = aceso(vM);',
         '  gl_FragColor = vec4(cor + vec3(0.62, 0.6, 0.54) * l * (0.4 + n), clamp(a + l * 0.16 * n, 0.0, 0.9));',
         '}'].join('\n'),
@@ -10346,7 +10358,7 @@
         '  gl_Position = projectionMatrix * (viewMatrix * vec4(p, 1.0) + vec4(r * dado.x * vec2(1.25, 0.8), 0.0, 0.0));', '}'].join('\n'),
       fragmentShader: ['uniform sampler2D mapa; uniform float opac; varying vec2 vU; varying vec3 vM; varying float vF, vK;', GLSL_VOL,
         'void main() {', '  float d = length(vU); if (d > 1.0) discard;',
-        '  float n = texture2D(mapa, vU * 0.22 + vF * 7.0 + t * 0.006).a, n2 = texture2D(mapa, vU * 0.5 - vF * 3.0 - t * 0.009).a;',
+        '  vec4 k = texture2D(mapa, vU * 0.36 + vF * 7.0 + t * 0.007); float n = k.r, n2 = k.b;',
         '  float a = opac * vK * smoothstep(1.0, 0.55, d) * smoothstep(1.0, 0.1, d + (n - 0.5) * 0.7) * (0.1 + 1.5 * n2 * n2) * mix(some(vM), 1.0, 0.12), l = aceso(vM);',
         '  gl_FragColor = vec4(cor * (0.92 + n2 * 0.16) + vec3(0.62, 0.6, 0.54) * l, clamp(a * (1.0 + l), 0.0, 0.85));', '}'].join('\n') });
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 18; return o;
@@ -10370,12 +10382,12 @@
   function overlay() {
     if (typeof document === 'undefined' || document.getElementById('df-atmos')) return document && document.getElementById('df-atmos');
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), img = g.createImageData(128, 128);
-    for (let i = 0; i < 128 * 128; i++) { const v = Math.random() * 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; }
+    for (let i = 0; i < 128 * 128; i++) { const v = Math.random() * 255; img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v > 127 ? 255 : 0; img.data[i * 4 + 3] = Math.abs(v - 127) * (v > 127 ? 0.05 : 0.14); }
     g.putImageData(img, 0, 0);
     const st = document.createElement('style');
     st.textContent = '#df-atmos{position:fixed;inset:0;pointer-events:none;overflow:hidden}' +
       '#df-atmos .vin{position:absolute;inset:0;background:radial-gradient(ellipse 72% 78% at 50% 50%,rgba(0,0,0,0) 44%,rgba(4,5,7,.5) 74%,rgba(2,3,4,.93) 100%);transition:opacity .6s}' +
-      '#df-atmos .gra{position:absolute;inset:-64px;background-image:url(' + c.toDataURL() + ');background-size:128px 128px;opacity:.07;mix-blend-mode:overlay;animation:dfgrao .5s steps(4) infinite}' +
+      '#df-atmos .gra{position:absolute;inset:-64px;background-image:url(' + c.toDataURL() + ');background-size:128px 128px;animation:dfgrao .5s steps(4) infinite}' +
       '#df-atmos .dano{position:absolute;inset:0;background:radial-gradient(ellipse 80% 80% at 50% 50%,rgba(90,0,0,0) 55%,rgba(110,8,6,.55) 100%);opacity:0;transition:opacity .25s}' +
       '@keyframes dfgrao{0%{transform:translate(0,0)}25%{transform:translate(-37px,21px)}50%{transform:translate(19px,-43px)}75%{transform:translate(-11px,-17px)}100%{transform:translate(0,0)}}';
     document.head.appendChild(st);
@@ -10444,11 +10456,11 @@
     const at = C.atmos = { t: 0, nevoa: [], cor: new THREE.Color(), cor2: new THREE.Color(), preset: A.LOCAIS.padrao };
     // luz que acompanha quem joga à noite: dá para ler o chão em volta mesmo fora do facho da lanterna
     at.aura = new THREE.PointLight('#b8c4d8', 0, A.LANTERNA.auraAlcance, 2); C.cena.add(at.aura);
-    // névoa em volume: seis camadas (chão → acima da cabeça) e nuvens soltas
-    const t1 = texNuvem(11), t2 = texNuvem(29);
-    at.nevoa = [[t1, 0.18, 17, 1.0, [0.012, 0.004]], [t2, 0.55, 23, 0.8, [-0.009, 0.006]], [t1, 1.0, 29, 0.65, [0.008, -0.007]], [t2, 1.6, 21, 0.5, [0.014, 0.003]], [t1, 2.3, 27, 0.42, [-0.011, -0.004]], [t2, 3.1, 33, 0.36, [0.016, 0.006]]].map((a) => camadaNevoa(...a));
+    // névoa em volume: três camadas (chão, cintura, acima da cabeça; eram seis) e nuvens soltas
+    const t4 = texNuvem4();
+    at.nevoa = [[t4, 0.3, 19, 1.7, [0.012, 0.004]], [t4, 1.25, 26, 1.1, [-0.009, 0.006]], [t4, 2.6, 31, 0.75, [0.014, -0.005]]].map((a) => camadaNevoa(...a));
     for (const p of at.nevoa) C.cena.add(p);
-    at.nuvens = nuvens(t2, 46); C.cena.add(at.nuvens);
+    at.nuvens = nuvens(t4, 26); C.cena.add(at.nuvens);
     at.part = particulas(); C.cena.add(at.part);
     at.overlay = overlay();
     if (C.ren) C.ren.toneMappingExposure = A.DIA.exposicao;
@@ -10830,8 +10842,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.cam = new THREE.PerspectiveCamera(38, 2, 2, 120);
       this.hemi = new THREE.HemisphereLight(V.ambiente.ceu, V.ambiente.chao, V.ambiente.intensidade);
       this.sol = new THREE.DirectionalLight(V.sol.cor, V.sol.intensidade);
-      this.sol.castShadow = true; this.sol.shadow.mapSize.set(2048, 2048); this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.02;
-      Object.assign(this.sol.shadow.camera, { left: -26, right: 26, top: 24, bottom: -24, near: 1, far: 90 });
+      this.sol.castShadow = true; this.sol.shadow.mapSize.set(1024, 1024); this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.02;
+      Object.assign(this.sol.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 });
       this.luzBase = new THREE.PointLight('#ffcf9a', 0, 30, 1.6);
       this.cena.add(this.hemi, this.sol, this.sol.target, this.luzBase);
       // holofotes do gerador: criados uma vez (mudar o número de luzes recompila os shaders)
@@ -15972,18 +15984,47 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     pior10.push(p); if (pior10.length > 10) pior10.shift();
     const k = Math.floor((ts - t0) / 60000); if (!min || min.k !== k) { min = { k, s: 0, n: 0 }; minutos.push(min); if (minutos.length > 90) minutos.shift(); } min.s += m; min.n++;
     if (!el) { el = document.createElement('div'); el.id = 'df-medidor'; document.body.appendChild(el); }
-    el.textContent = `${fps(m)} fps · pior ${fps(Math.max(...pior10))} · ${z} ${z === 1 ? 'zumbi' : 'zumbis'}`;
+    el.textContent = `${fps(m)} fps · pior ${fps(Math.max(...pior10))} · ${z} ${z === 1 ? 'zumbi' : 'zumbis'} · nitidez ${DF.Resolucao ? Math.round(DF.Resolucao.valor() / 2 * 100) : 100}%`;
     LS.set(CH, JSON.stringify({ local: id, fps: fps(m), z, min: k }));
   }
   function texto() {
     const r = raiz.devicePixelRatio || 1, l = [`MEDIÇÃO Dois Faróis ${raiz.DF_VERSAO ? raiz.DF_VERSAO.n : '(dev)'} · tela ${raiz.innerWidth}x${raiz.innerHeight} @${r} · ${navigator.userAgent}`];
     if (caiu) l.push(`A página fechou sozinha na vez anterior: ${caiu.local}, ${caiu.fps} fps, ${caiu.z} zumbis, minuto ${caiu.min}`);
     for (const id in locais) { const L = locais[id]; if (L.n > 30) l.push(`${id}: ${Math.round(L.soma / 1000)} s · média ${fps(L.soma / L.n)} fps · 1% pior ${fps(baixo(L.hist, L.n))} fps · travadas ${L.travas} · jogo ${(L.cpu / L.n).toFixed(1)} ms · até ${L.zMax} zumbis · ${Math.round(L.tri / 1000)} mil triângulos · ${L.cham} desenhos · ${L.tex} texturas · ${L.geo} malhas`); }
-    l.push('fps por minuto: ' + minutos.map((m) => fps(m.s / m.n)).join(' ')); return l.join('\n');
+    if (DF.Resolucao) l.push(`resolução agora: ${DF.Resolucao.valor()}x`); l.push('fps por minuto: ' + minutos.map((m) => fps(m.s / m.n)).join(' ')); return l.join('\n');
   }
   // sair do jogo ou trocar de app não conta como queda
   const some = () => LS.set(CH, null); raiz.addEventListener('pagehide', some); document.addEventListener('visibilitychange', () => { if (document.hidden) some(); });
   DF.Medidor = { quadro, texto };
+})(window);
+
+</script>
+<script>/* js/resolucao.js */
+// Resolução automática (7.9.1): se o aparelho não segura ~60 quadros por segundo, desenha o 3D com menos pontos (o HUD continua nítido);
+// se sobra folga, volta a subir. Quando baixar não ajuda (modo Pouca Energia trava em 30), desfaz e espera antes de tentar de novo.
+(function (raiz) {
+  'use strict';
+  const DF = raiz.DF, NIVEIS = [2, 1.7, 1.45, 1.25], JAN = 2500, dpr = raiz.devicePixelRatio || 1;
+  const le = () => { try { const v = localStorage.getItem('df-res'); return v == null ? 1 : Math.max(0, Math.min(NIVEIS.length - 1, +v || 0)); } catch (e) { return 1; } };
+  let nivel = le(), aplicado = null, ant = 0, soma = 0, n = 0, ruins = 0, boas = 0, prova = null, pula = 0, calmaAte = 0, castigo = 60000;
+  const valor = () => Math.min(NIVEIS[nivel], dpr);
+  function aplica(J) { const v = valor(); if (aplicado === v) return; aplicado = v; J.cena.ren.setPixelRatio(v); try { localStorage.setItem('df-res', String(nivel)); } catch (e) { /* */ } }
+  function vai(J, d, ts, fps) { nivel += d; aplica(J); prova = { d, fps }; pula = 1; ruins = boas = 0; soma = n = 0; DF.U.diag('resolucao', `${valor()} (estava em ${Math.round(fps)} fps)`); }
+  function janela(J, fps, ts) { // decide a cada 2,5 s
+    if (pula > 0) { pula--; return; } // a troca de resolução mexe no quadro: não conta
+    if (prova) { const p = prova; prova = null;
+      if (p.d > 0 && fps < p.fps * 1.06 && fps < 52) { nivel--; aplica(J); pula = 1; calmaAte = ts + castigo; castigo = Math.min(600000, castigo * 2); return; } // baixar não ajudou: volta
+      if (p.d < 0 && fps < 53) { nivel++; aplica(J); pula = 1; calmaAte = ts + castigo; castigo = Math.min(600000, castigo * 2); return; } // subiu demais: volta
+    }
+    if (fps < 52) { boas = 0; if (++ruins >= 2 && nivel < NIVEIS.length - 1 && ts > calmaAte) vai(J, 1, ts, fps); }
+    else { ruins = 0; if (fps > 57 && ++boas >= 8 && nivel > 0 && NIVEIS[nivel] < dpr && ts > calmaAte) vai(J, -1, ts, fps); }
+  }
+  function quadro(ts, J) {
+    const dt = ts - ant; ant = ts; if (!J.cena || !J.eu || (J.teste && !DF.Resolucao.forca)) return; aplica(J);
+    if (!(dt > 0) || dt > 400 || document.hidden || J.eu.mapaDe) { soma = n = 0; return; }
+    soma += dt; n++; if (soma < JAN) return; const f = 1000 * n / soma; soma = n = 0; janela(J, f, ts);
+  }
+  DF.Resolucao = { quadro, valor, NIVEIS, forca: false };
 })(window);
 
 </script>
@@ -16411,7 +16452,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // ======================================================================
     quadro(ts, manual) {
       if (!manual) requestAnimationFrame((t) => this.quadro(t));
-      const m0 = performance.now(); try { this.quadroInterno(ts); } catch (e) { U.erro(e, 'quadro'); } if (DF.Medidor && !manual) DF.Medidor.quadro(ts, this, performance.now() - m0); // um quadro com erro não para o laço
+      const m0 = performance.now(); try { this.quadroInterno(ts); } catch (e) { U.erro(e, 'quadro'); } if (DF.Medidor && !manual) DF.Medidor.quadro(ts, this, performance.now() - m0); if (DF.Resolucao && !manual) DF.Resolucao.quadro(ts, this); // um quadro com erro não para o laço
     },
     quadroInterno(ts) {
       this._ultimoQuadro = performance.now();
