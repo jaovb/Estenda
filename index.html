@@ -80,7 +80,7 @@
   .resumoMundo { font-size: 12px; color: var(--texto2); margin: -4px 0 4px; }
   .escolhaMundo { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 10px; border-radius: 10px; background: rgba(236,230,218,0.07); font-size: 12px; } .escolhaMundo b { font-size: 13px; } .escolhaMundo span { color: var(--texto2); }
   body.editandoHud .hudSobre { outline: 2px dashed #e05040 !important; }
-  #parceiro.fora { opacity: 0.55; padding: 3px 10px 3px 4px; } #parceiro.fora .ret { width: 26px; height: 26px; } #parceiro.fora .ret canvas { width: 17px !important; height: 17px !important; } #parceiro.fora .trilho { display: none; } #parceiro.fora .nome { font-size: 11px; font-weight: 500; }
+  #parceiro.fora { opacity: 0.55; padding: 3px 10px 3px 4px; } #parceiro.fora .ret { width: 26px; height: 26px; } #parceiro.fora .ret canvas { width: 17px !important; height: 17px !important; } #parceiro.fora .nome { font-size: 11px; font-weight: 500; }
   #hudEdicao { position: fixed; inset: 0; z-index: 60; touch-action: none; }
   #hudEdicao .grade { position: absolute; inset: 0; background-image: linear-gradient(rgba(236,230,218,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(236,230,218,0.05) 1px, transparent 1px); background-size: 24px 24px; pointer-events: none; }
   #hudEdicao .selecao { position: absolute; border: 2px solid #d9962b; border-radius: 12px; pointer-events: none; display: none; }
@@ -125,10 +125,10 @@
   .subiu b { font-size: 20px; color: #f0d080; } .subiu span { font-size: 13px; color: var(--texto); }
   @keyframes subiu { 0% { opacity: 0; transform: scale(0.7); } 12% { opacity: 1; transform: scale(1.08); } 20% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
   .xpInfo { display: flex; flex-direction: column; gap: 1px; font-size: 11px; color: var(--texto2); margin: 4px 0; } .xpInfo b { color: #e0c070; font-size: 13px; }
-  #parceiro { position: absolute; right: calc(80px + var(--sr)); top: calc(10px + var(--st)); display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 26px; background: var(--vidro); border: 1px solid var(--linha); pointer-events: none; min-width: 150px; }
+  #parceiro { position: absolute; right: calc(80px + var(--sr)); top: calc(10px + var(--st)); display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 26px; background: var(--vidro); border: 1px solid var(--linha); pointer-events: none; }
   #parceiro .ret { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--p2); }
   #parceiro .nome { font-size: 13px; font-weight: 650; } #parceiro .onde { font-size: 11px; color: var(--texto2); }
-  #parceiro .trilho { height: 5px; width: 90px; border-radius: 3px; background: rgba(236,230,218,0.13); margin-top: 3px; overflow: hidden; } #parceiro .trilho div { height: 100%; background: var(--vida); }
+  #parceiro.caido { border-color: #c0402c; } #parceiro.caido .onde { color: #ff7a5e; font-weight: 700; }
   .bt { position: absolute; width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--linha); background: var(--vidro); display: grid; place-items: center; padding: 0; }
   .bt:active, .bt.ativo { background: var(--vidro2); border-color: rgba(236,230,218,0.4); }
   .bt canvas { width: 26px; height: 26px; pointer-events: none; }
@@ -267,8 +267,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9.8", "build": "20261227191229"};</script>
-<div id="df-versao">7.9.8</div>
+<script>window.DF_VERSAO = {"n": "7.9.9", "build": "20261227195118"};</script>
+<div id="df-versao">7.9.9</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -647,16 +647,16 @@
       machadinha: { nome: 'Machadinha', tipo: 'arma', classe: 'corpo', slot: 'arma', tier: 2, dano: 19, cd: 0.55, alcance: 1.1, dur: 110 },
       facao:      { nome: 'Machete', tipo: 'arma', classe: 'corpo', slot: 'arma', tier: 2, dano: 22, cd: 0.5, alcance: 1.25, dur: 120 },
       marreta:    { nome: 'Marreta', tipo: 'arma', classe: 'corpo', slot: 'arma', tier: 3, dano: 44, cd: 1.25, alcance: 1.3, dur: 160, empurra: 1.0, atordoa: 0.6 },
-      // armas de disparo (slot "fogo": joystick direito mira e atira)
+      // armas de disparo (slot "fogo"). Sem `dur` = não se gasta: as de fogo não quebram (7.9.9); arco e besta, sim
       // cad = tiros/s; disp = dispersão (rad); pente; recarga (s); vel = m/s; alc = m; proj = projéteis; barulho = raio (m)
       arco:      { nome: 'Arco', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 1, dano: 16, cad: 1.2, disp: 0.03, pente: 1, recarga: 0.6, vel: 32, alc: 18, proj: 1, mun: 'flecha', barulho: 2, dur: 120 },
-      pistola:   { nome: 'Pistola', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 2, dano: 14, cad: 3.5, disp: 0.05, pente: 12, recarga: 1.3, vel: 55, alc: 18, proj: 1, mun: 'mun_9', barulho: 16, dur: 260 },
-      revolver:  { nome: 'Revólver', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 2, dano: 30, cad: 1.6, disp: 0.03, pente: 6, recarga: 2.2, vel: 60, alc: 20, proj: 1, mun: 'mun_38', barulho: 20, dur: 200 },
-      espingarda:{ nome: 'Espingarda', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 3, dano: 11, cad: 1.1, disp: 0.26, pente: 5, recarga: 2.6, vel: 45, alc: 11, proj: 7, mun: 'mun_12', barulho: 24, dur: 220 },
-      submetralhadora: { nome: 'Submetralhadora', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 3, dano: 10, cad: 10, disp: 0.11, pente: 30, recarga: 1.8, vel: 55, alc: 16, proj: 1, mun: 'mun_9', barulho: 20, dur: 500 },
-      lanca_chamas: { nome: 'Lança-chamas caseiro', tipo: 'arma', classe: 'chama', slot: 'fogo', tier: 3, dano: 4, cad: 14, disp: 0.18, pente: 50, recarga: 3, vel: 9, alc: 5, proj: 1, mun: 'combustivel', barulho: 10, dur: 300 },
-      fuzil:     { nome: 'Fuzil', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 4, dano: 22, cad: 6, disp: 0.05, pente: 30, recarga: 2.2, vel: 75, alc: 26, proj: 1, mun: 'mun_556', barulho: 26, dur: 600 },
-      rifle_precisao: { nome: 'Rifle de precisão', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 4, dano: 80, cad: 0.7, disp: 0.008, pente: 5, recarga: 2.8, vel: 110, alc: 40, proj: 1, mun: 'mun_308', barulho: 34, zoom: 1.3, dur: 160 },
+      pistola:   { nome: 'Pistola', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 2, dano: 14, cad: 3.5, disp: 0.05, pente: 12, recarga: 1.3, vel: 55, alc: 18, proj: 1, mun: 'mun_9', barulho: 16 },
+      revolver:  { nome: 'Revólver', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 2, dano: 30, cad: 1.6, disp: 0.03, pente: 6, recarga: 2.2, vel: 60, alc: 20, proj: 1, mun: 'mun_38', barulho: 20 },
+      espingarda:{ nome: 'Espingarda', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 3, dano: 11, cad: 1.1, disp: 0.26, pente: 5, recarga: 2.6, vel: 45, alc: 11, proj: 7, mun: 'mun_12', barulho: 24 },
+      submetralhadora: { nome: 'Submetralhadora', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 3, dano: 10, cad: 10, disp: 0.11, pente: 30, recarga: 1.8, vel: 55, alc: 16, proj: 1, mun: 'mun_9', barulho: 20 },
+      lanca_chamas: { nome: 'Lança-chamas caseiro', tipo: 'arma', classe: 'chama', slot: 'fogo', tier: 3, dano: 4, cad: 14, disp: 0.18, pente: 50, recarga: 3, vel: 9, alc: 5, proj: 1, mun: 'combustivel', barulho: 10 },
+      fuzil:     { nome: 'Fuzil', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 4, dano: 22, cad: 6, disp: 0.05, pente: 30, recarga: 2.2, vel: 75, alc: 26, proj: 1, mun: 'mun_556', barulho: 26 },
+      rifle_precisao: { nome: 'Rifle de precisão', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 4, dano: 80, cad: 0.7, disp: 0.008, pente: 5, recarga: 2.8, vel: 110, alc: 40, proj: 1, mun: 'mun_308', barulho: 34, zoom: 1.3 },
       // arremessáveis (o botão de arremesso usa o primeiro da mochila)
       granada:   { nome: 'Granada', tipo: 'arremesso', pilha: 5, dano: 90, raioArea: 3.2, alc: 11, pavio: 1.6, barulho: 30 },
       molotov:   { nome: 'Molotov', tipo: 'arremesso', pilha: 5, dano: 7, raioArea: 2.6, alc: 10, fogo: 5, barulho: 12 },
@@ -1118,7 +1118,7 @@
     traje_quarentena: { nome: 'Traje de quarentena', tipo: 'armadura', slot: 'tronco', tier: 3, armadura: 14, dur: 240, conjunto: 'quarentena', exclusivo: true },
     facao_bombeiro:   { nome: 'Facão de bombeiro', tipo: 'arma', classe: 'corpo', slot: 'arma', tier: 3, dano: 36, cd: 1.0, alcance: 1.25, dur: 200, atordoa: 0.4, exclusivo: true },
     besta_resgate:    { nome: 'Besta de resgate', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 3, dano: 34, cad: 0.9, disp: 0.02, pente: 1, recarga: 0.9, vel: 45, alc: 22, proj: 1, mun: 'flecha', barulho: 2, recupera: 0.5, dur: 220, exclusivo: true },
-    pistola_forte:    { nome: 'Pistola do carro-forte', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 4, dano: 26, cad: 2.5, disp: 0.03, pente: 8, recarga: 1.6, vel: 70, alc: 20, proj: 1, mun: 'mun_9', barulho: 18, atravessa: 1, dur: 400, exclusivo: true },
+    pistola_forte:    { nome: 'Pistola do carro-forte', tipo: 'arma', classe: 'fogo', slot: 'fogo', tier: 4, dano: 26, cad: 2.5, disp: 0.03, pente: 8, recarga: 1.6, vel: 70, alc: 20, proj: 1, mun: 'mun_9', barulho: 18, atravessa: 1, exclusivo: true },
     mochila_paraquedista: { nome: 'Mochila de paraquedista', tipo: 'mochila', slot: 'mochila', tier: 0, espacos: 14, dur: 999, exclusivo: true }, // só o espaço extra (não guarda mais nada na morte); efeito novo proposto em sim/relatorio_v8.md
     lamina_farol:     { nome: 'Lâmina-Farol', tipo: 'arma', classe: 'corpo', slot: 'arma', tier: 5, dano: 58, cd: 0.7, alcance: 1.3, dur: 500, bonusFixo: ['dano_chefe'], luz: true, exclusivo: true },
   });
@@ -1345,7 +1345,7 @@
   // ======================================================================
   const Item = {
     ehEquip(id) { const t = B.itens[id].tipo; return t === 'ferramenta' || t === 'arma' || t === 'armadura' || t === 'mochila'; },
-    durMax(it) { return Math.round(B.itens[it.i].dur * B.raridades[it.r || 0].dur); },
+    durMax(it) { return B.itens[it.i].dur == null ? null : Math.round(B.itens[it.i].dur * B.raridades[it.r || 0].dur); },
     // raridade × melhorias (cada melhoria multiplica: progresso sem teto)
     mult(it) { return B.raridades[it.r || 0].mult * Math.pow(1 + B.combate.melhoriaPorNivel, it.m || 0); },
     // nível de equipamento da peça
@@ -1354,7 +1354,7 @@
     novo(id, n, rar, rng) {
       if (!Item.ehEquip(id)) return { i: id, n: n || 1 };
       const it = { i: id, n: 1, r: rar || 0, m: 0, b: [] };
-      it.d = Item.durMax(it);
+      if (B.itens[id].dur != null) it.d = Item.durMax(it); // arma de fogo não se gasta
       const nb = B.raridades[it.r].bonus;
       if (nb > 0 && rng) { const ch = Object.keys(B.bonus); while (it.b.length < Math.min(nb, ch.length)) { const c = rng.esc(ch); if (!it.b.includes(c)) it.b.push(c); } }
       if (B.itens[id].pente) it.p = 0; // pente vazio: precisa recarregar
@@ -1763,6 +1763,9 @@
     }
     return max;
   }
+  const mvAng = (j) => (Math.hypot(j.jx, j.jy) > 0.05 ? Math.atan2(j.jy, j.jx) : j.ang);
+  // salvamentos antigos: tira o desgaste das armas que deixaram de se gastar
+  function limpaGasto(o) { if (!o || typeof o !== 'object') return; if (typeof o.i === 'string' && o.d != null && B.itens[o.i] && B.itens[o.i].dur == null) delete o.d; for (const k in o) limpaGasto(o[k]); }
   function enxerga(L, ax, ay, bx, by) {
     const d = U.dist(ax, ay, bx, by); if (d < 0.01) return true;
     return raioGrade(L, ax, ay, (bx - ax) / d, (by - ay) / d, d, BLOQ_VISAO) >= d - 0.3;
@@ -1919,7 +1922,7 @@
       const am = Math.hypot(+e.ax || 0, +e.ay || 0);
       j.mirando = am > 0.2; // versão 7: mirar não atira; o tiro vem do botão ATIRAR (bit 2)
       if (am > 0.2) { j.ax = e.ax / am; j.ay = e.ay / am; j.mira = Math.atan2(j.ay, j.ax); }
-      else if (j.atira) j.mira = j.ang; // ATIRAR sem mirar: atira para onde está virado
+      j.miraAuto = am <= 0.2; // sem o dedo na mira, o tiro procura o alvo sozinho (7.9.9)
       j.agachaPedido = !!(e.b & 4);
     }
     desconecta(pid) { const j = this.jogadores[pid]; if (j) Object.assign(j, { conectado: false, jx: 0, jy: 0, botao: false, atira: false, craft: null, abrindo: null, levantando: null }); }
@@ -2077,14 +2080,15 @@
       j.invuln = Math.max(0, j.invuln - dt); j.protegido = Math.max(0, (j.protegido || 0) - dt); j.cd = Math.max(0, j.cd - dt); j.cdTiro = Math.max(0, j.cdTiro - dt); j.animT = Math.max(0, j.animT - dt);
       if (j.caido > 0) { j.caido -= dt; if (j.caido <= 0) this.morre(j); return; }
       j.preso = Math.max(0, j.preso - dt); j.lento = Math.max(0, j.lento - dt);
+      if (j.atira && j.miraAuto !== false && j.equip.fogo) { const e = this.alvoAuto(j, L, B.itens[j.equip.fogo.i].alc); j.alvoId = e ? e.id : 0; j.mira = e ? Math.atan2(e.y - j.y, e.x - j.x) : mvAng(j); } else j.alvoId = 0;
       const mv = Math.hypot(j.jx, j.jy);
       j.agachado = !!j.agachaPedido && !j.caido;
       j.movendo = mv > 0.05 && j.preso <= 0;
       { const Fb = furt().barulho; j.ruido = !j.movendo ? Fb.parado : j.agachado ? Fb.agachado : mv > 0.85 ? Fb.correndo : Fb.andando; } // raio em que os Mofados ouvem
       if (j.movendo) {
-        const v = B.jogador.velocidade * (1 + this.bonusTotal(j, 'velocidade') + (this.conjunto(j).velocidade || 0)) * dt * (j.atira ? 0.8 : 1) * (j.lento > 0 ? 1 - (j.lentoF || 0.5) : 1) * (j.agachado ? furt().velAgachado : 1);
+        const v = B.jogador.velocidade * (1 + this.bonusTotal(j, 'velocidade') + (this.conjunto(j).velocidade || 0)) * dt * (j.atira ? 0.8 : 1) * ((j.equip.fogo && B.itens[j.equip.fogo.i].peso) || 1) * (j.lento > 0 ? 1 - (j.lentoF || 0.5) : 1) * (j.agachado ? furt().velAgachado : 1);
         this.move(L, j, j.jx * v, j.jy * v, B.jogador.raio, true);
-        if (!j.atira && !(j.mirando && j.equip.fogo)) j.ang = Math.atan2(j.jy, j.jx);
+        if (!j.atira && !(j.mirando && j.equip.fogo) && this.t >= (j.viradoAte || 0)) j.ang = Math.atan2(j.jy, j.jx);
         if (j.craft && mv > 0.3) this.cancelaCraft(j);
       }
       if (this.confereBorda(j)) return; // pisou na faixa verde: foi para o mapa
@@ -2231,7 +2235,9 @@
     }
     executa(j, ctx) {
       const a = ctx.alvo;
-      if (a) j.ang = Math.atan2(a.y - j.y, a.x - j.x);
+      // golpe sem ninguém ao alcance: vira para o Mofado mais perto, como no tiro
+      const vira = a || (ctx.tipo === 'atacar' ? this.alvoAuto(j, this.locais[j.local], 3) : null);
+      if (vira) { j.ang = Math.atan2(vira.y - j.y, vira.x - j.x); if (ctx.tipo === 'atacar') j.viradoAte = this.t + 0.3; }
       switch (ctx.tipo) {
         case 'atacar': return this.golpe(j, a);
         case 'cortar': case 'minerar': case 'colher': this.ruidoColeta(j); return this.coleta(j, a, ctx.tipo);
@@ -2256,7 +2262,20 @@
       this.msg(o.pid, `${j.nome} te levantou!`); this.msg(j.pid, `Você levantou ${o.nome}.`);
     }
 
-    // ---------- tiro (twin-stick) ----------
+    // ---------- tiro ----------
+    // mira sozinha: o mais perto dentro da tela, do alcance e com o caminho do tiro livre; prefere continuar no mesmo alvo
+    alvoAuto(j, L, alc) {
+      if (!L || L.def.pacifico) return null;
+      const c = [];
+      for (const e of L.ents.values()) {
+        if (e.k !== 'I' || (e.flags & 16) || B.inimigos[e.t].pacifico) continue;
+        const dx = e.x - j.x, dy = e.y - j.y; if (dx > 11 || dx < -11 || dy > 6 || dy < -6) continue;
+        const d = Math.hypot(dx, dy) - e.raio; if (d <= alc) c.push([d * (e.id === j.alvoId ? 0.75 : 1) + (e.flags & 1 ? 20 : 0), e]);
+      }
+      c.sort((a, b) => a[0] - b[0]);
+      for (const [, e] of c) { const d = U.dist(e.x, e.y, j.x, j.y) || 0.01; if (raioGrade(L, j.x, j.y, (e.x - j.x) / d, (e.y - j.y) / d, d, BLOQ_TIRO) >= d - (e.flags & 8 ? 1.4 : 0.3)) return e; }
+      return null;
+    }
     atualizaTiro(j, L, dt) {
       const arma = j.equip.fogo;
       if (j.recarga > 0) {
@@ -2361,7 +2380,8 @@
       const L = this.locais[j.local], k = j.mochila.findIndex((s) => s && B.itens[s.i].tipo === 'arremesso');
       if (k < 0) return this.msg(j.pid, 'Nada para arremessar.');
       const it = j.mochila[k], d = B.itens[it.i];
-      const ang = Math.atan2(a.ay || Math.sin(j.ang), a.ax || Math.cos(j.ang)), f = U.limita(+a.f || 0.7, 0.15, 1);
+      let ang = Math.atan2(a.ay || Math.sin(j.ang), a.ax || Math.cos(j.ang)), f = U.limita(+a.f || 0.7, 0.15, 1);
+      if (!a.ax && !a.ay) { const e = this.alvoAuto(j, L, d.alc); ang = e ? Math.atan2(e.y - j.y, e.x - j.x) : j.ang; if (e) f = U.limita(U.dist(e.x, e.y, j.x, j.y) / d.alc, 0.15, 1); } // sem mira: cai no alvo
       const dist = d.alc * f, tx = j.x + Math.cos(ang) * dist, ty = j.y + Math.sin(ang) * dist;
       Inv.remove(j.mochila, it.i, 1); j.versaoInv++;
       const g = { id: this.idSeq++, k: 'G', t: it.i, x: j.x, y: j.y, x0: j.x, y0: j.y, x1: tx, y1: ty, t0: this.t, voo: 0.5 + dist * 0.04, z: 1, pid: j.pid, pousou: false };
@@ -2438,7 +2458,8 @@
           if (F.execucao.barulho) this.barulho(L, j.x, j.y, F.execucao.barulho, j.pid);
         } else { D *= F.costasDano; crit = true; this.evento(j.pid, { t: 'msg_curta', txt: 'Pelas costas!' }); }
       }
-      if (F.barulho.golpe && !(costas && j.agachado)) this.barulho(L, j.x, j.y, F.barulho.golpe, j.pid);
+      const bGolpe = Math.max(F.barulho.golpe || 0, (arma && B.itens[arma.i].barulho) || 0);
+      if (bGolpe && !(costas && j.agachado)) this.barulho(L, j.x, j.y, bGolpe, j.pid);
       if (arma) this.gasta(j, 'arma');
       if (D <= 0) { this.eventoLocal(L.id, { t: 'imune', id: alvo.id, x: alvo.x, y: alvo.y }); return; }
       alvo.dano += D; alvo.golpeT = 0.15; if (!alvo.alvo) alvo.alvo = j.pid;
@@ -2754,7 +2775,7 @@
       const k = a.s, it = a.e ? j.equip[a.e] : j.mochila[k]; if (!it || !Item.ehEquip(it.i) || B.itens[it.i].tipo === 'mochila') return;
       const c = B.custoMelhoria(it.m || 0);
       if (!this.temMateriais(j, c)) return this.msg(j.pid, 'Falta material: ' + Object.entries(c).map(([id, n]) => `${n} ${B.itens[id].nome.toLowerCase()}`).join(', ') + '.');
-      this.tiraMateriais(j, c); it.m = (it.m || 0) + 1; it.d = Item.durMax(it); j.versaoInv++;
+      this.tiraMateriais(j, c); it.m = (it.m || 0) + 1; if (it.d != null) it.d = Item.durMax(it); j.versaoInv++;
       this.msg(j.pid, `${B.itens[it.i].nome} +${it.m}`);
       this.evento(j.pid, { t: 'melhorou', i: it.i, m: it.m });
     }
@@ -3262,6 +3283,7 @@
         case 'reparar': {
           if (!this.temConstrucao('bancada') || j.local !== 'sitio') return this.msg(pid, 'Repare na bancada da base.');
           const it = a.e ? j.equip[a.e] : j.mochila[S(a.s)]; if (!it || !Item.ehEquip(it.i) || B.itens[it.i].tipo === 'mochila') return;
+          if (it.d == null) return this.msg(pid, 'Arma de fogo não se gasta.');
           const c = this.custoReparo(it);
           if (it.d >= Item.durMax(it)) return this.msg(pid, 'Já está inteiro.');
           if (!this.temMateriais(j, c)) return this.msg(pid, 'Falta material para o reparo: ' + Object.entries(c).map(([k, n]) => `${n} ${B.itens[k].nome.toLowerCase()}`).join(', ') + '.');
@@ -3314,7 +3336,7 @@
       return {
         vida: Math.ceil(j.vida), vidaMax: this.vidaMax(j), fome: j.fome, sede: j.sede, energia: j.energia,
         xp: Math.floor(j.xp), xpProx: B.xpPara(j.nivel), xpTotal: Math.floor(j.xp) + Array.from({ length: j.nivel - 1 }, (_, k) => B.xpPara(k + 1)).reduce((a, b) => a + b, 0), nivel: j.nivel, pontos: j.pontos, local: j.local, nomeLocal: L.def.nome, perigo: this.perigo(L), equipNivel: this.nivelEquip(j),
-        chao: this.itensPerto(j), ctx: c.tipo, ctxAlvo: c.alvo ? (c.alvo.id || c.alvo.pid) : 0, ctxT: c.alvo ? (c.alvo.t || 'jogador') : '', caido: j.caido > 0 ? Math.ceil(j.caido) : 0, caidoMax: j.caidoMax,
+        chao: this.itensPerto(j), alvo: j.alvoId || 0, ctx: c.tipo, ctxAlvo: c.alvo ? (c.alvo.id || c.alvo.pid) : 0, ctxT: c.alvo ? (c.alvo.t || 'jogador') : '', caido: j.caido > 0 ? Math.ceil(j.caido) : 0, caidoMax: j.caidoMax,
         dur: ferr ? ferr.d / Item.durMax(ferr) : -1, abrindo: j.abrindo ? j.abrindo.p : j.levantando ? j.levantando.p : 0,
         fogo: f ? { i: f.i, p: f.p || 0, pente: Item.pente(f), mun: Inv.conta(j.mochila, B.itens[f.i].mun), rec: j.recarga > 0 ? 1 - j.recarga / B.itens[f.i].recarga : 0, r: f.r || 0 } : null,
         arremesso: arr ? { i: arr.i, n: Inv.conta(j.mochila, arr.i) } : null,
@@ -3399,6 +3421,7 @@
     static carrega(o, opc) {
       if (!o || o.jogo !== 'dois-farois') throw new Error('Este arquivo não é um mundo de Dois Faróis.');
       if (o.v !== B.versao) throw new Error('Este salvamento é de uma versão antiga do jogo.');
+      limpaGasto(o);
       const M = new Mundo(Object.assign({ semente: o.semente }, opc || {}));
       Object.assign(M, { t: o.t || 0, idSeq: Math.max(o.idSeq || 0, 900000000), ultimaHorda: o.ultimaHorda || 0, chefesVolta: o.chefesVolta || {}, marcos: o.marcos || {}, renov: o.renov || {}, evAtivos: o.evAtivos || [], eventoSeq: o.eventoSeq || 0, proxEvento: o.proxEvento == null ? null : o.proxEvento, hordaPendente: o.hordaPendente || null });
       if (o.ident && o.ident.id) M.ident = { id: o.ident.id, ger: o.ident.ger || 0, hist: (o.ident.hist || []).slice(-300), ht: Object.assign({}, o.ident.ht || {}), aparelhos: Object.assign({}, o.ident.aparelhos || {}) };
@@ -14886,7 +14909,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     construir: 'Escolha a peça, vire o corpo para onde quer pôr e toque em <b>Construir</b>. Paredes podem ser melhoradas.',
     mapa: 'Locais mais perigosos pedem <b>nível, equipamento, veículo</b> e às vezes máscara ou cartão. Viajar gasta energia.',
     borda: 'Vá até a <b class="verde">borda verde</b> para sair: ela abre o mapa. Serve também para fugir.',
-    tiro: 'Arraste o <b>lado direito</b> para mirar e atirar. Correndo a mira abre; parado ela fecha.',
+    tiro: 'Segure <b>Atirar</b>: a mira vai sozinha no mais perto. Arrastar o lado direito mira à mão. Correndo o tiro abre.',
     horda: 'Horda! Os Mofados atacam o <b>ponto mais fraco</b> da base. Torres e espinhos ajudam.',
     caido: 'Caído! O parceiro te levanta segurando a ação por <b>3 s</b>. Se não, você morre: acorda na base sem <b>nada</b> e tudo o que carregava fica no seu corpo, que só você pode pegar.',
     parceiroCaido: 'Seu parceiro caiu! Chegue perto e <b>segure o botão grande por 3 s</b> para levantá-lo.',
@@ -15094,7 +15117,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         h.nivel = el('div', { id: 'nivel' }, [el('span'), el('span')])]);
       // experiência: barra fina com "Nível N" e "x / y XP"; os ganhos sobem ao lado ("+6 XP", somando)
       h.xpHud = el('div', { id: 'xpHud' }, [el('div', { class: 'linha' }, [h.xpNivel = el('b'), h.xpTxt = el('span')]), el('div', { id: 'xp' }, [h.xp = el('div')]), h.xpGanho = el('i', { class: 'ganho' })]);
-      h.parceiro = el('div', { id: 'parceiro', class: 'oculto' }, [el('div', { class: 'ret' }, [icone('pessoa', 40, '#111')]), el('div', {}, [el('div', { class: 'nome' }), el('div', { class: 'onde' }), el('div', { class: 'trilho' }, [el('div')])])]);
+      h.parceiro = el('div', { id: 'parceiro', class: 'oculto' }, [el('div', { class: 'ret' }, [icone('pessoa', 40, '#111')]), el('div', {}, [el('div', { class: 'nome' }), el('div', { class: 'onde' })])]);
       const bt = (id, ic, fn, titulo) => { const b = el('button', { class: 'bt', id, 'aria-label': titulo }, [icone(ic, 52)]); b.addEventListener('pointerdown', (e) => { e.stopPropagation(); fn(e, b); }); return b; };
       h.pausa = bt('b-pausa', 'pausa', () => this.abrePausa(), 'Pausa');
       h.acao = el('button', { class: 'bt', id: 'b-acao', 'aria-label': 'Ação' }, [icone('soco', 88, '#1a1408'), h.acaoRot = el('span', { class: 'rot', text: 'Atacar' })]);
@@ -15187,7 +15210,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         h.parceiro.classList.toggle('fora', fora);
         h.parceiro.querySelector('.nome').textContent = fora ? `${p.nome} — fora do jogo` : p.nome;
         h.parceiro.querySelector('.onde').textContent = fora ? 'dormindo na base' : !p.con ? 'desconectado' : p.caido ? 'caído!' : p.local !== eu.local ? (B.local(p.local) ? B.local(p.local).nome : '') : 'aqui';
-        h.parceiro.querySelector('.trilho div').style.width = (100 * p.vida / p.vidaMax) + '%';
+        h.parceiro.classList.toggle('caido', !!p.caido && !fora);
       }
       // botão de ação: ícone e rótulo pelo contexto (atacar mostra a arma de corpo a corpo atual)
       const ctx = this.J.construir.ativo ? 'construir' : eu.ctx;
@@ -15799,6 +15822,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       };
       if (ent.mov) joy(ent.mov, 'rgba(236,230,218,0.75)');
       if (ent.mir) joy(ent.mir, Math.hypot(ent.mir.x, ent.mir.y) > J.entrada.zona ? 'rgba(217,150,43,0.85)' : 'rgba(236,230,218,0.5)');
+      if (info.alvo) { // alvo do tiro automático: quatro arcos no chão em volta dele
+        const p = info.alvo; g.save(); g.translate(p.x, p.y); g.scale(1, 0.72); g.strokeStyle = 'rgba(224,74,50,0.9)'; g.lineWidth = 2.5;
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.arc(0, 0, p.r, a - 0.42, a + 0.42); g.stroke(); } g.restore();
+      }
       // linha de mira curta e retícula na ponta da direção do joystick direito
       if (info.mira && info.centro) {
         const { x, y } = info.centro, a = info.miraTela, d = info.distMira;
@@ -16488,7 +16515,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     arremessa() {
       const e = this.ultimaEntrada || { ax: 0, ay: 0 }, eu = this.euEnt;
       let ax = e.ax, ay = e.ay;
-      if (Math.hypot(ax, ay) < 0.2 && eu) { ax = Math.cos(eu.a); ay = Math.sin(eu.a); }
+      if (Math.hypot(ax, ay) < 0.2) ax = ay = 0; // sem mira: o jogo escolhe o alvo
       this.acao({ t: 'arremessar', ax, ay, f: 0.75 });
     },
     tecla(k) {
@@ -16656,6 +16683,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         const c0 = this.cena.projeta(eu.x, eu.y, 1.1), c1 = this.cena.projeta(eu.x + Math.cos(ctx.miraAng) * dist, eu.y + Math.sin(ctx.miraAng) * dist, 1.1);
         Object.assign(info, { mira: true, centro: c0, miraTela: Math.atan2(c1.y - c0.y, c1.x - c0.x), distMira: Math.hypot(c1.x - c0.x, c1.y - c0.y), abertura: d.disp * 60 * (Math.hypot(e.jx, e.jy) > 0.1 ? B.combate.dispersaoCorrendo : 1), dispAng: d.disp * (Math.hypot(e.jx, e.jy) > 0.1 ? B.combate.dispersaoCorrendo : 1), atirando: !!(e.b & 2) });
       }
+      const alvo = this.eu && this.eu.alvo && (this.ents || []).find((x) => x.k === 'I' && x.id === this.eu.alvo);
+      if (alvo && this.cena.visao.ve(alvo.x, alvo.y)) { const p = this.cena.projeta(alvo.x, alvo.y, 0), q = this.cena.projeta(alvo.x + 0.55, alvo.y, 0); info.alvo = { x: p.x, y: p.y, r: Math.abs(q.x - p.x) }; }
       const par = (this.ents || []).find((x) => x.k === 'J' && x.id !== this.pid);
       if (par) { const p = this.cena.projeta(par.x, par.y, 1.1); info.parceiro = { pid: par.id, x: p.x, y: p.y, escondido: !this.cena.visao.ve(par.x, par.y) }; }
       // o seu corpo neste local: seta na borda (ou marcador em cima) com a distância
