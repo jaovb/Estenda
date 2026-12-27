@@ -257,8 +257,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9.5", "build": "20261227181006"};</script>
-<div id="df-versao">7.9.5</div>
+<script>window.DF_VERSAO = {"n": "7.9.6", "build": "20261227184011"};</script>
+<div id="df-versao">7.9.6</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -9412,7 +9412,8 @@
         if (O.v2) { const pr = O.curva * 1.3 + 0.12; A.bracoE[0] -= pr; A.bracoD[0] -= pr; } // o tronco curvado não joga os braços para trás: eles pendem para o chão
         if (O.massa) { A.bracoD[2] -= 0.2; A.bracoE[2] += 0.12; A.antebracoD[0] = -0.25; }
       } else if (O.bracos === 'abertos') { A.bracoE[2] = 0.5; A.bracoD[2] = -0.5; A.bracoE[0] = A.bracoD[0] = -0.2; A.antebracoE[0] = A.antebracoD[0] = -0.35; }
-      else if (O.bracos === 'tras') { A.bracoE[0] = A.bracoD[0] = 0.55; A.antebracoE[0] = A.antebracoD[0] = -0.45; }
+      else if (O.bracos === 'tras') { // corredor parado: agachado, mãos soltas à frente, abrindo e fechando (7.9.6: eram os braços para trás)
+        const l = O.ladoManca > 0 ? 'E' : 'D', o = l === 'E' ? 'D' : 'E', k = O.curva * 1.2; A['braco' + l][0] = -k - 0.35 + ruido(2.3, 31) * 0.14; A['braco' + o][0] = -k - 0.05 + ruido(1.9, 32) * 0.14; A['antebraco' + l][0] = -0.75 + ruido(3.1, 33) * 0.2; A['antebraco' + o][0] = -0.45 + ruido(2.7, 34) * 0.2; A.bracoE[2] = 0.16; A.bracoD[2] = -0.16; }
       if (O.faltaE) { A.bracoE[0] = 0.15; A.bracoE[2] = 0.2; }
       if (O.faltaD) { A.bracoD[0] = 0.15; A.bracoD[2] = -0.2; }
     }
@@ -9647,9 +9648,16 @@
           A.cabeca[2] += ruido(4.2, 14) * 0.3; A.mandibula[0] = 0.75;
         } else if (corre && !O.vivo) {
           A.tronco[0] = curva * 0.9 + 0.25; A.peito[0] = curva * 0.6; A.pescoco[0] = 0.1; A.cabeca[0] = -0.5;
-          if (O.bracos === 'tras') { A.bracoE[0] = 0.55 + sf * 0.9; A.bracoD[0] = 0.55 - sf * 0.9; A.antebracoE[0] = A.antebracoD[0] = -0.9; }
+          if (O.bracos === 'tras') { // corredor (7.9.6): caça de corpo baixo, rasgando o ar à frente; um braço busca a presa, o outro puxa por baixo
+            const l = O.ladoManca > 0 ? 'E' : 'D', o = l === 'E' ? 'D' : 'E', sl = l === 'E' ? sf : -sf, dir = l === 'E' ? 1 : -1, bote = Math.max(0, Math.sin(f * 0.5 + semente)); // de dois em dois passos, um bote mais longo
+            A.tronco[0] = curva * 0.5 + 0.42 + bote * 0.12; A.peito[0] = curva * 0.35 + 0.12; A.pescoco[0] = -0.1; A.cabeca[0] = -0.62 + ruido(3.7, 35) * 0.1; A.cabeca[2] += ruido(4.6, 36) * 0.22;
+            const alc = 0.5 - 0.5 * sl, pux = 0.5 + 0.5 * sl; // 1 = todo esticado
+            A['braco' + l][0] = -1.3 - alc * 1.35 - bote * 0.2; A['antebraco' + l][0] = -1.15 + alc * 1.15; A['braco' + l][2] = dir * (0.1 + 0.16 * (1 - alc)); A['braco' + l][1] = -dir * 0.2 * alc;
+            A['braco' + o][0] = -0.4 - pux * 1.85; A['antebraco' + o][0] = -1.3 + pux * 1.1; A['braco' + o][2] = -dir * (0.16 + 0.22 * (1 - pux));
+            A.peito[1] = dir * (0.12 - sl * 0.3); A.quadril[1] = sf * 0.24; A.tronco[2] += sf * 0.06; dy -= 0.05 * O.s + bote * 0.02;
+          }
           else { A.bracoE[0] = -1.4 + sf * 0.3; A.bracoD[0] = -1.4 - sf * 0.3; A.antebracoE[0] = A.antebracoD[0] = -0.3; }
-          A.mandibula[0] = 0.45;
+          A.mandibula[0] = O.bracos === 'tras' ? 0.7 : 0.45;
         } else if (O.vivo) {
           A.bracoE[0] = sf * (corre ? 0.9 : 0.45); A.bracoD[0] = -sf * (corre ? 0.9 : 0.45); A.antebracoE[0] = A.antebracoD[0] = corre ? -1.1 : -0.3;
           A.tronco[0] = corre ? 0.15 : 0.03;
