@@ -257,8 +257,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9.3", "build": "20261227113930"};</script>
-<div id="df-versao">7.9.3</div>
+<script>window.DF_VERSAO = {"n": "7.9.4", "build": "20261227174115"};</script>
+<div id="df-versao">7.9.4</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -10368,6 +10368,29 @@
   }
 
   // ---------------------------------------------------------------------
+  // névoa como sobreposição (7.9.4): camadas e nuvens são pintadas à parte num quadro com 1/16 dos pontos da tela (névoa é
+  // borrada mesmo) e entram na cena em duas folhas, na altura da canela e da cabeça: pés e chão ficam atrás, muro alto fica na frente.
+  // ---------------------------------------------------------------------
+  const DIV = 4, _tam = new THREE.Vector2(), _corA = new THREE.Color();
+  function sobreposicao(C, objs) {
+    const meio = C.ren.capabilities.isWebGL2 && C.ren.extensions.get('EXT_color_buffer_float') ? THREE.HalfFloatType : THREE.UnsignedByteType;
+    const rt = new THREE.WebGLRenderTarget(8, 8, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: meio, depthBuffer: false, stencilBuffer: false, generateMipmaps: false });
+    const sc = new THREE.Scene(); for (const o of objs) sc.add(o);
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, premultipliedAlpha: true, uniforms: { q: { value: rt.texture }, tela: { value: new THREE.Vector2(1, 1) } },
+      vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      // cada folha leva metade: as duas juntas dão exatamente a névoa pintada
+      fragmentShader: 'uniform sampler2D q; uniform vec2 tela; void main() { vec4 c = texture2D(q, gl_FragCoord.xy / tela); float a = 1.0 - sqrt(max(0.0, 1.0 - c.a)); gl_FragColor = vec4(c.rgb * (a / max(c.a, 0.001)), a); }' });
+    const folhas = [0.45, 1.9].map((y, i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(70, 60), m); p.rotation.x = -Math.PI / 2; p.position.y = y; p.renderOrder = 9 + i * 5; p.frustumCulled = false; C.cena.add(p); return p; });
+    return { rt, sc, m, folhas, w: 0, h: 0 };
+  }
+  A.pintaNevoa = function (C) { // logo antes de desenhar a cena
+    const N = C.atmos && C.atmos.sobre; if (!N) return; const R = C.ren; R.getDrawingBufferSize(_tam);
+    if (N.w !== _tam.x || N.h !== _tam.y) { N.w = _tam.x; N.h = _tam.y; N.rt.setSize(Math.ceil(N.w / DIV), Math.ceil(N.h / DIV)); N.m.uniforms.tela.value.copy(_tam); }
+    for (const p of N.folhas) { p.position.x = C.alvo.x; p.position.z = C.alvo.z; }
+    R.getClearColor(_corA); const al = R.getClearAlpha(); R.setClearColor(0x000000, 0); R.setRenderTarget(N.rt); R.render(N.sc, C.cam); R.setRenderTarget(null); R.setClearColor(_corA, al);
+  };
+
+  // ---------------------------------------------------------------------
   // partículas: poeira/cinza/esporos/garoa num volume que acompanha a câmera
   // ---------------------------------------------------------------------
   function particulas() {
@@ -10463,8 +10486,7 @@
     // névoa em volume: três camadas (chão, cintura, acima da cabeça; eram seis) e nuvens soltas
     const t4 = texNuvem4();
     at.nevoa = [[t4, 0.3, 19, 1.7, [0.012, 0.004]], [t4, 1.25, 26, 1.1, [-0.009, 0.006]], [t4, 2.6, 31, 0.75, [0.014, -0.005]]].map((a) => camadaNevoa(...a));
-    for (const p of at.nevoa) C.cena.add(p);
-    at.nuvens = nuvens(t4, 26); C.cena.add(at.nuvens);
+    at.nuvens = nuvens(t4, 26); at.sobre = sobreposicao(C, [...at.nevoa, at.nuvens]);
     at.part = particulas(); C.cena.add(at.part);
     at.overlay = overlay();
     if (C.ren) C.ren.toneMappingExposure = A.DIA.exposicao;
@@ -11764,6 +11786,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (this.atmos) DF.Atmos.quadro(this, dt, ctx);
       this.fx.quadro(dt);
       this.visao.desenha();
+      if (DF.Atmos && DF.Atmos.pintaNevoa) DF.Atmos.pintaNevoa(this);
       this.ren.render(this.cena, this.cam);
     }
     // retrato do sobrevivente com a armadura equipada (painel da mochila)
