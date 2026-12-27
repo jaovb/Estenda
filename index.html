@@ -224,6 +224,16 @@
   #objetivos b { display: block; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: rgba(236,230,218,0.55); margin-bottom: 2px; font-weight: 700; }
   #objetivos div { display: flex; gap: 6px; } #objetivos div::before { content: ''; flex: none; width: 5px; height: 5px; margin-top: 5px; border-radius: 50%; border: 1px solid rgba(236,230,218,0.5); }
   #objetivos.min div { display: none; }
+  /* item no chão: abre a meio metro dele */
+  #itemChao { position: absolute; right: calc(12px + var(--sr)); top: calc(64px + var(--st)); width: 336px; padding: 7px 8px; border-radius: 12px; background: rgba(12,14,16,0.9); border: 1px solid var(--linha); border-left: 3px solid var(--cr, #888); display: flex; gap: 10px; pointer-events: none; }
+  #itemChao .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  #itemChao .topo { display: flex; gap: 8px; align-items: flex-start; } #itemChao canvas { width: 42px; height: 42px; flex: none; padding: 3px; border-radius: 9px; background: rgba(236,230,218,0.06); box-sizing: border-box; }
+  #itemChao .nm { display: block; font-size: 14px; line-height: 1.15; } #itemChao .nm span { font-size: 10.5px; font-weight: 700; color: var(--cr, #888); margin-left: 5px; } #itemChao p { margin: 1px 0 0; font-size: 11px; line-height: 1.25; color: var(--texto2); }
+  #itemChao .ats { gap: 0 12px; } #itemChao .ats .linha { font-size: 11px; line-height: 14px; }
+  #itemChao .pe { display: flex; flex-direction: column; gap: 6px; width: 72px; flex: none; } #itemChao .pe button { pointer-events: auto; border-radius: 9px; border: 1px solid var(--linha); font-weight: 700; font-size: 13px; background: rgba(236,230,218,0.08); padding: 0; min-height: 38px; }
+  #itemChao .pega { flex: 1; background: rgba(217,150,43,0.9) !important; color: #1a1408; }
+  .ats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; } .ats:empty { display: none; } .ats .linha { display: flex; justify-content: space-between; gap: 4px; font-size: 13px; color: var(--texto2); white-space: nowrap; } .ats .linha b { color: var(--texto); }
+  .det .desc { margin: 0; font-size: 13px; line-height: 1.35; color: var(--texto2); font-style: italic; } i.mais { font-style: normal; color: #8fca72; } i.menos { font-style: normal; color: #e0705a; } i.mais, i.menos { margin-left: 4px; font-size: 0.9em; }
   /* dica de primeiro uso */
   #dica { max-width: 100%; padding: 8px 14px; border-radius: 14px; background: rgba(20,22,24,0.9); border: 1px solid rgba(217,150,43,0.55); font-size: 13px; line-height: 1.35; text-align: center; pointer-events: none; animation: aparece 0.25s ease-out; }
   #dica b { color: var(--p1); }
@@ -257,8 +267,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9.7", "build": "20261227185958"};</script>
-<div id="df-versao">7.9.7</div>
+<script>window.DF_VERSAO = {"n": "7.9.8", "build": "20261227191229"};</script>
+<div id="df-versao">7.9.8</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -460,7 +470,8 @@
     // ---------- jogador ----------
     jogador: {
       raio: 0.35, velocidade: 3.4, vidaBase: 100, alcance: 0.75, mochila: 12,
-      pegarRaio: 0.9,          // passar por cima do item pega
+      pegarRaio: 0.9,          // alcance do botão Pegar (o bot do simulador pega ao passar)
+      verItem: 0.7,            // a caixa do item abre a meio metro dele (do corpo) e fecha um pouco depois
       visao: 26,               // alcance da linha de visão (m)
       abrirBau: 1.0,           // segurar 1 s para abrir
     },
@@ -1211,6 +1222,28 @@
 
   if (typeof module !== 'undefined' && module.exports) module.exports = B;
   else { raiz.DF = raiz.DF || {}; raiz.DF.B = B; }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* js/descricoes.js */
+// Uma frase por item, para a caixa do item no chão e para a mochila (7.9.8)
+(function (raiz) {
+  'use strict';
+  const D = {
+    madeira: 'Lenha bruta. A base inteira começa por aqui.', pedra: 'Pesada e sem graça, mas segura uma parede.', fibra: 'Capim seco e resistente. Vira corda.', corda: 'Trançada à mão. Amarra quase tudo.', tabua: 'Madeira serrada, pronta para construir.', carvao: 'Queima devagar e alimenta a forja.', resina: 'Grudenta e rara. Só algumas árvores soltam.',
+    sucata: 'Metal retorcido que ainda serve para alguma coisa.', pano: 'Trapo limpo o bastante para um curativo.', couro: 'Curtido às pressas. Ainda cheira mal.', salitre: 'Pó branco das paredes velhas. Faz pólvora.', polvora: 'Mantenha longe do fogo.', aco: 'Barra pesada. O que separa a sorte da defesa.', chapa: 'Dobrada no martelo, aguenta pancada.', borracha: 'Arrancada de pneus e mangueiras.', componente: 'Placa queimada com peças que ainda funcionam.', semente: 'Alguém guardou pensando no ano seguinte.', feno: 'Seco e leve. Bom para dormir em cima.',
+    fruta: 'Azeda, mas não mata.', peixe: 'Quente. Quase dá para esquecer lá fora.', enlatado: 'Sem rótulo. Melhor não perguntar.', leite_velho: 'Já foi leite. Arrisca?', agua_suja: 'Mata a sede e talvez o resto.', agua_fervida: 'Limpa. Vale mais que ouro.', curativo: 'Pano e pressão. Segura o sangue.', kit_medico: 'Selo intacto. Alguém morreu guardando isto.',
+    mun_9: 'Para pistolas e submetralhadoras.', mun_38: 'Para revólver. Poucas e boas.', mun_12: 'Para espingarda. De perto, não sobra nada.', mun_556: 'Munição militar, para fuzil.', mun_308: 'Para rifle. Um tiro, um corpo.', flecha: 'Silenciosa. Dá para recuperar.', combustivel: 'Meio galão. O cheiro denuncia de longe.',
+    pe_de_cabra: 'Abre o que não quer abrir.', filtro: 'Ar limpo por mais alguns minutos.', peca_motor: 'Suja de graxa e ainda inteira.', pneu: 'Careca, mas roda.', bateria: 'Ainda tem um resto de carga.', cartao_acesso: 'A foto está riscada. A tarja ainda funciona.', ficha: 'Lata carimbada. Os comboios aceitam como dinheiro.',
+    machado_pedra: 'Pedra, corda e paciência.', machado_ferro: 'Corta uma árvore em metade do tempo.', picareta_pedra: 'Quebra pedra e às vezes a si mesma.', picareta_ferro: 'Feita para durar mais que você.', pa_tabua: 'Serve para cavar. Qualquer coisa.', pa_ferro: 'Já abriu covas demais.',
+    faca: 'Pequena, rápida e sempre à mão.', lanca: 'Mantém a morte a dois passos.', porrete: 'Madeira e raiva.', machadinha: 'Boa de lenha, melhor de crânio.', facao: 'Lâmina longa, com o fio refeito muitas vezes.', marreta: 'Lenta. Um golpe costuma bastar.', facao_bombeiro: 'Abria portas para salvar gente.', lamina_farol: 'A lâmina parece guardar luz.',
+    arco: 'Não faz barulho. Lá fora, isso é tudo.', pistola: 'Simples e confiável.', revolver: 'Seis chances. Conte cada uma.', espingarda: 'Resolve tudo o que está perto.', submetralhadora: 'Cospe bala mais rápido do que você acha.', lanca_chamas: 'Um botijão, uma mangueira e nenhum juízo.', fuzil: 'Era do exército. O dono não vem buscar.', rifle_precisao: 'Mata antes de ser ouvido.', besta_resgate: 'Lançava cordas. Agora lança flechas.', pistola_forte: 'Do cofre de um carro-forte. Quase nova.', granada: 'Puxe, jogue, corra.', molotov: 'Garrafa, pano e fogo.',
+    capuz_pano: 'Esconde o rosto. Só isso.', capacete_obra: 'Amarelo demais, mas segura uma pancada.', capacete_moto: 'A viseira está trincada.', capacete_militar: 'Tem um nome riscado por dentro.', mascara_gas: 'Sem ela, a Zona Química é uma cova.', capacete_comboio: 'Soldado à mão por quem vive na estrada.', capuz_quarentena: 'Amarelo de aviso. Ninguém avisou a tempo.',
+    colete_couro: 'Duro no começo. Depois vira pele.', jaqueta_reforcada: 'Placas costuradas por dentro do forro.', colete_placas: 'Pesa, mas você vai agradecer.', colete_balistico: 'Já parou duas balas. Talvez três.', jaqueta_piloto: 'Forro grosso. O avião não teve a mesma sorte.', colete_comboio: 'Pneu, chapa e arame.', traje_quarentena: 'Vedado. O suor fica aí dentro com você.',
+    calca_couro: 'Grossa o bastante para uma mordida.', calca_reforcada: 'Remendo em cima de remendo.', calca_joelheira: 'Para quem vive agachado.', calca_tatica: 'Bolsos para tudo o que sobrou.', calca_piloto: 'Leve e resistente ao fogo.', joelheira_comboio: 'Feita de para-lama.',
+    bolsa_pano: 'Cabe pouco, mas cabe.', mochila_lona: 'Lona de caminhão. Não molha.', mochila_couro: 'Feita para uma viagem longa.', mochila_tatica: 'Cabe uma casa inteira.', mochila_paraquedista: 'O paraquedas ficou preso na árvore.',
+  };
+  raiz.DF = raiz.DF || {}; raiz.DF.Desc = D; if (typeof module !== 'undefined' && module.exports) module.exports = D;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -2073,8 +2106,8 @@
 
       // arma de fogo (joystick direito)
       this.atualizaTiro(j, L, dt);
-      // pegar o que está no chão passando por cima
-      this.pegaDoChao(j, L);
+      // item no chão: o jogador vê a caixa e aperta Pegar (7.9.8); só o bot do simulador pega ao passar por cima
+      if (this.sim || (this.autoPega && this.autoPega[j.pid])) this.pegaDoChao(j, L);
       // ação contextual
       j.ctx = this.contexto(j);
       const borda = j.botao && !j.botaoAnt;
@@ -2571,11 +2604,12 @@
       this.ganhaXp(j, B.xp.escavar);
     }
 
-    // ---------- itens no chão (L): feixe de luz, passar por cima pega ----------
+    // ---------- itens no chão (L): de perto abre a caixa do item, e o botão Pegar pega ----------
     criaItemChao(L, x, y, it, dono, atraso = 0, de) {
       const a = this.rng.ent(0, Math.PI * 2), r = de ? this.rng.ent(1.2, 2.2) : this.rng.ent(0, 0.4);
       let tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r;
       if (BLOQ_MOVE[cod(L, tx, ty)] || cod(L, tx, ty) === G.PAREDE) { tx = x; ty = y; }
+      if (!this.sim) { const p = { k: 'L', x: tx, y: ty }; for (let k = 0; k < 3; k++) this.move(L, p, 0, 0, B.jogador.raio || 0.3, false); tx = p.x; ty = p.y; } // sempre num ponto onde dá para pisar
       const e = { id: this.idSeq++, k: 'L', t: it.i, item: it, x: tx, y: ty, x0: x, y0: y, dono: dono || 0, nasce: this.t + atraso, pousa: this.t + atraso + (de ? 0.55 + 0.6 : 0) /* um respiro para ver o item antes de pegar */, someEm: this.t + B.recarga.itemChaoSome, bloq: null };
       L.ents.set(e.id, e);
       return e;
@@ -2597,14 +2631,23 @@
     pegaDoChao(j, L, forcarId) {
       for (const e of L.ents.values()) {
         if (e.k !== 'L' || (e.dono && e.dono !== j.pid) || this.t < e.pousa) continue;
-        if (forcarId ? e.id !== forcarId : U.dist(e.x, e.y, j.x, j.y) > B.jogador.pegarRaio) continue;
+        if (forcarId ? e.id !== forcarId || U.dist(e.x, e.y, j.x, j.y) > B.jogador.pegarRaio + 0.4 : U.dist(e.x, e.y, j.x, j.y) > B.jogador.pegarRaio) continue;
         if (!forcarId && e.bloq && e.bloq.pid === j.pid && (this.t < e.bloq.ate || U.dist(e.x, e.y, j.x, j.y) < 0.5)) continue;
         if (e.bloq && e.bloq.pid === j.pid && this.t >= e.bloq.ate) e.bloq = null;
         const it = e.item, n0 = it.n, sobra = Inv.adiciona(j.mochila, it);
         if (n0 - sobra > 0) { j.versaoInv++; this.evento(j.pid, { t: 'ganhou', i: it.i, n: n0 - sobra, raro: Item.raridade(it) >= 2 ? 1 : 0, r: Item.raridade(it) }); }
         if (sobra <= 0) L.ents.delete(e.id);
-        else if (!e.avisou) { e.avisou = 1; this.msg(j.pid, 'Mochila cheia.'); }
+        else if (forcarId || !e.avisou) { e.avisou = 1; this.msg(j.pid, 'Mochila cheia.'); }
       }
+    }
+    // itens ao alcance da mão, para a caixa: os raros primeiro; nada enquanto alguém persegue o jogador
+    itensPerto(j) {
+      const L = this.locais[j.local]; if (!L || j.caido > 0 || this.detectado(j)) { j.chao = null; return null; }
+      const antes = j.chao || [], R = B.jogador.verItem, r = [];
+      for (const e of L.ents.values()) if (e.k === 'L' && !(e.dono && e.dono !== j.pid) && this.t >= e.pousa && U.dist(e.x, e.y, j.x, j.y) <= (antes.includes(e.id) ? R + 0.2 : R)) r.push(e);
+      r.sort((a, b) => Item.raridade(b.item) - Item.raridade(a.item) || a.id - b.id); if (r.length > 12) r.length = 12;
+      j.chao = r.map((e) => e.id);
+      return r.length ? r.map((e) => [e.id, e.item]) : null;
     }
     daItem(j, it) {
       const nome = B.itens[it.i].nome, sobra = Inv.adiciona(j.mochila, it);
@@ -3271,7 +3314,7 @@
       return {
         vida: Math.ceil(j.vida), vidaMax: this.vidaMax(j), fome: j.fome, sede: j.sede, energia: j.energia,
         xp: Math.floor(j.xp), xpProx: B.xpPara(j.nivel), xpTotal: Math.floor(j.xp) + Array.from({ length: j.nivel - 1 }, (_, k) => B.xpPara(k + 1)).reduce((a, b) => a + b, 0), nivel: j.nivel, pontos: j.pontos, local: j.local, nomeLocal: L.def.nome, perigo: this.perigo(L), equipNivel: this.nivelEquip(j),
-        ctx: c.tipo, ctxAlvo: c.alvo ? (c.alvo.id || c.alvo.pid) : 0, ctxT: c.alvo ? (c.alvo.t || 'jogador') : '', caido: j.caido > 0 ? Math.ceil(j.caido) : 0, caidoMax: j.caidoMax,
+        chao: this.itensPerto(j), ctx: c.tipo, ctxAlvo: c.alvo ? (c.alvo.id || c.alvo.pid) : 0, ctxT: c.alvo ? (c.alvo.t || 'jogador') : '', caido: j.caido > 0 ? Math.ceil(j.caido) : 0, caidoMax: j.caidoMax,
         dur: ferr ? ferr.d / Item.durMax(ferr) : -1, abrindo: j.abrindo ? j.abrindo.p : j.levantando ? j.levantando.p : 0,
         fogo: f ? { i: f.i, p: f.p || 0, pente: Item.pente(f), mun: Inv.conta(j.mochila, B.itens[f.i].mun), rec: j.recarga > 0 ? 1 - j.recarga / B.itens[f.i].recarga : 0, r: f.r || 0 } : null,
         arremesso: arr ? { i: arr.i, n: Inv.conta(j.mochila, arr.i) } : null,
@@ -11937,7 +11980,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   // ---------------------------------------------------------------------
   class Efeitos {
     constructor(C) {
-      this.C = C; this.lista = []; this.ps = []; this.montaConjuntos(); this.texIcone = new Map();
+      this.C = C; this.lista = []; this.ps = []; this.montaConjuntos();
       this.part = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 500);
       this.part.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(500 * 3), 3);
       this.part.count = 0; this.part.frustumCulled = false; C.cena.add(this.part);
@@ -12035,17 +12078,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       m.rotation.x = -Math.PI / 2; m.position.set(ev.x, 0.05, ev.y); this.C.cena.add(m);
       this.lista.push({ obj: m, vida: 4, max: 4, tipo: 'ping' });
     }
-    // item no chão: objeto pequeno + feixe vertical na cor da raridade + ícone flutuante
-    // item no chão: só o ícone é próprio; caixa, brilho e feixe de todos os itens saem em três desenhos (eram cinco por item)
+    // item no chão: sem ícone nem feixe (7.9.8); a caixa e um brilho discreto de todos os itens saem em dois desenhos. O que
+    // ele é aparece na caixa da tela, de perto
     objLoot(e) {
-      const g = new THREE.Group(), cor = V.raridades[e.s] || V.raridades[0], k = e.t + cor;
-      let mt = this._matIc.get(k); if (!mt) { mt = new THREE.SpriteMaterial({ map: this.texIc(e.t, cor), transparent: true, depthWrite: false, depthTest: false }); mt.userData.fixo = true; this._matIc.set(k, mt); }
-      const ic = new THREE.Sprite(mt); ic.position.y = 0.9; ic.scale.set(0.7, 0.7, 1); ic.renderOrder = 13; g.add(ic);
-      g.userData = { ic, cor, alto: 2.2 + e.s * 0.5, feixe: { visible: true } };
-      return g;
+      const g = new THREE.Group(); g.userData = { cor: V.raridades[e.s] || V.raridades[0], id: e.id }; return g;
     }
     montaConjuntos() {
-      const C = this.C, MAX = 48, L = 64; this._matIc = new Map();
+      const C = this.C, MAX = 48, L = 64;
       const geo = new THREE.CircleGeometry(1, 18), Q = geo.attributes.position, r = U.rng(77); for (let i = 1; i < Q.count; i++) { const f = i === Q.count - 1 ? 0 : 0.65 + r() * 0.55; if (f) Q.setXY(i, Q.getX(i) * f, Q.getY(i) * f); } Q.setXY(Q.count - 1, Q.getX(1), Q.getY(1)); geo.rotateX(-Math.PI / 2);
       const opa = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1); opa.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('opa', opa);
       // escreve profundidade: onde duas poças se cruzam, o ponto é pintado uma vez só
@@ -12055,18 +12094,16 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.pocas = { malha: conj(geo, mat, MAX, -1), opa, vida: new Float32Array(MAX), n: 0, i: -1, max: MAX };
       const fixo = (m) => { m.userData.fixo = true; return m; }, add = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false };
       const caixa = conj(new THREE.BoxGeometry(0.3, 0.12, 0.22).translate(0, 0.06, 0), fixo(new THREE.MeshStandardMaterial({ color: '#5a5448', roughness: 0.92 })), L, 0); caixa.castShadow = true;
-      const halo = conj(new THREE.CircleGeometry(0.6, 20).rotateX(-Math.PI / 2).translate(0, 0.03, 0), fixo(new THREE.MeshBasicMaterial(Object.assign({ map: this.texRadial('#ffffff'), opacity: 0.55 }, add))), L, 0);
-      const feixe = conj(new THREE.PlaneGeometry(0.45, 1).translate(0, 0.5, 0), fixo(new THREE.MeshBasicMaterial(Object.assign({ map: this.texFeixe(), opacity: 0.4, depthTest: false }, add))), L, 12);
-      this.lootM = [caixa, halo, feixe];
+      const halo = conj(new THREE.CircleGeometry(0.6, 20).rotateX(-Math.PI / 2).translate(0, 0.03, 0), fixo(new THREE.MeshBasicMaterial(Object.assign({ map: this.texRadial('#ffffff'), opacity: 0.42 }, add))), L, 0);
+      this.lootM = [caixa, halo];
     }
     desenhaLoot() {
-      const C = this.C, [caixa, halo, feixe] = this.lootM; let n = 0, f = 0;
+      const C = this.C, [caixa, halo] = this.lootM; let n = 0;
       for (const d of C.dyn.values()) {
         if (d.k !== 'L' || !d.obj || !d.obj.visible || n >= 64) continue; const o = d.obj, u = o.userData; if (!u.cor || Math.abs(o.position.x - C.alvo.x) > 17 || Math.abs(o.position.z - C.alvo.z) > 13) continue;
-        _mP.makeTranslation(o.position.x, o.position.y, o.position.z); caixa.setMatrixAt(n, _mP); halo.setMatrixAt(n, _mP); halo.setColorAt(n, _cP.set(u.cor)); n++;
-        if (u.feixe.visible) { _mP.compose(o.position, C.cam.quaternion, _sP.set(1, u.alto, 1)); feixe.setMatrixAt(f, _mP); feixe.setColorAt(f, _cP); f++; }
+        _mP.makeTranslation(o.position.x, o.position.y, o.position.z); caixa.setMatrixAt(n, _mP); halo.setMatrixAt(n, _mP); halo.setColorAt(n, u.id === C.itemSel ? _cP.set(u.cor).multiplyScalar(2) : _cP.set(u.cor)); n++; // o que está na caixa brilha mais
       }
-      for (const [m, q] of [[caixa, n], [halo, n], [feixe, f]]) { m.count = q; m.visible = q > 0; if (q) { m.instanceMatrix.needsUpdate = true; if (m !== caixa) m.instanceColor.needsUpdate = true; } }
+      for (const [m, q] of [[caixa, n], [halo, n]]) { m.count = q; m.visible = q > 0; if (q) { m.instanceMatrix.needsUpdate = true; if (m !== caixa) m.instanceColor.needsUpdate = true; } }
     }
     texFeixe() {
       if (this._feixe) return this._feixe;
@@ -12075,25 +12112,15 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       g.fillStyle = gr; g.fillRect(4, 0, 8, 128); g.globalAlpha = 0.3; g.fillRect(0, 0, 16, 128);
       return (this._feixe = new THREE.CanvasTexture(c));
     }
-    texIc(id, cor) {
-      const k = id + cor; if (this.texIcone.has(k)) return this.texIcone.get(k);
-      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-      g.fillStyle = 'rgba(12,14,16,0.85)'; g.beginPath(); g.arc(32, 32, 28, 0, TAU); g.fill();
-      g.strokeStyle = cor; g.lineWidth = 4; g.stroke();
-      DF.Icones.desenha(g, id, 32, 32, 34, '#ece6da');
-      const t = new THREE.CanvasTexture(c); this.texIcone.set(k, t); return t;
-    }
     atualizaLoot(d, e) {
       const C = this.C, o = d.obj, sal = C.saltos.get(e.id);
       if (sal) {
         const p = (C.t - sal.t0 - sal.atraso) / 0.55;
         if (p < 0) { o.visible = false; return; }
-        if (p < 1) { o.position.set(U.lerp(sal.x0, sal.x, p), Math.sin(p * Math.PI) * 1.4 + 0.5 * (1 - p), U.lerp(sal.y0, sal.y, p)); o.visible = true; o.userData.feixe.visible = false; return; }
+        if (p < 1) { o.position.set(U.lerp(sal.x0, sal.x, p), Math.sin(p * Math.PI) * 1.4 + 0.5 * (1 - p), U.lerp(sal.y0, sal.y, p)); o.visible = true; return; }
         C.saltos.delete(e.id);
       }
-      o.userData.feixe.visible = true;
       o.position.set(e.x, 0, e.y);
-      o.userData.ic.position.y = 0.95 + Math.sin(C.t * 2.5 + e.id) * 0.08;
       o.visible = C.visao.ve(e.x, e.y);
     }
     objFogo(e) {
@@ -14813,6 +14840,27 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     return c;
   }
   const corRar = (r) => V.raridades[r || 0];
+  // status do item em pares; `usado` é o que está vestido no mesmo lugar e dá a diferença (+ melhor, − pior)
+  function statusItem(it, usado) {
+    const D = B.itens[it.i], r = [], eq = DF.Item.ehEquip(it.i), m = eq ? DF.Item.mult(it) : 1;
+    const U0 = usado && usado !== it ? B.itens[usado.i] : null, mu = U0 && DF.Item.ehEquip(usado.i) ? DF.Item.mult(usado) : 1;
+    const N = (a, v, u, txt, menor) => r.push({ a, b: txt || String(v).replace('.', ','), dif: U0 && u != null && v !== u ? Math.round((v - u) * 10) / 10 : 0, menor });
+    if (D.dano) N('Dano', Math.round(D.dano * m) * (D.proj || 1), U0 && U0.dano ? Math.round(U0.dano * mu) * (U0.proj || 1) : null, D.proj > 1 ? `${Math.round(D.dano * m)} × ${D.proj}` : '');
+    if (D.cd) N('Golpes/s', Math.round(10 / D.cd) / 10, U0 && U0.cd ? Math.round(10 / U0.cd) / 10 : null);
+    if (D.cad) N('Tiros/s', D.cad, U0 ? U0.cad : null);
+    if (D.pente) N('Pente', DF.Item.pente(it), U0 && U0.pente ? DF.Item.pente(usado) : null);
+    if (D.alc && D.classe) N('Alcance', D.alc, U0 ? U0.alc : null, `${D.alc} m`);
+    if (D.armadura) N('Proteção', Math.round(D.armadura * m), U0 && U0.armadura ? Math.round(U0.armadura * mu) : null);
+    if (D.espacos) N('Espaços', D.espacos, U0 ? U0.espacos : null, `+${D.espacos}`);
+    if (D.tier != null && D.tipo !== 'mochila') r.push({ a: 'Nível', b: String(DF.Item.nivel(it)) + (it.m ? ` (+${it.m})` : '') });
+    if (D.mun) r.push({ a: 'Usa', b: nomeItem(D.mun) });
+    if (D.gas) r.push({ a: 'Gás', b: 'protege' });
+    if (D.fome) r.push({ a: 'Fome', b: `+${D.fome}` }); if (D.sede) r.push({ a: 'Sede', b: `+${D.sede}` }); if (D.cura) r.push({ a: 'Vida', b: `+${D.cura}` });
+    if (it.d != null) r.push({ a: 'Uso', b: `${Math.round(100 * it.d / DF.Item.durMax(it))}%` });
+    return r;
+  }
+  const linhaStatus = (s) => el('div', { class: 'linha at' }, [el('span', { text: s.a }), el('b', {}, [s.b, ...(s.dif ? [el('i', { class: s.dif > 0 ? 'mais' : 'menos', text: (s.dif > 0 ? '+' : '−') + String(Math.abs(s.dif)).replace('.', ',') })] : [])])]);
+  const usadoNoLugar = (inv, i) => (inv && inv.equip && B.itens[i].slot ? inv.equip[B.itens[i].slot] : null);
   const raridadeItem = (it) => Math.max(it.r || 0, B.itens[it.i].raro ? 2 : 0);
   const nomeItem = (id) => (B.itens[id] ? B.itens[id].nome : id);
   async function copia(txt) {
@@ -14832,7 +14880,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   const DICAS = {
     inicio: 'Arraste do <b>lado esquerdo</b> para andar. O botão grande faz a ação do que está na sua frente.',
     acao: '<b>Segure</b> o botão grande para cortar, minerar e colher. O anel mostra o desgaste da ferramenta.',
-    bau: '<b>Segure 1 s</b> para abrir. Cada um vê o próprio loot; passe por cima dos itens para pegar.',
+    bau: '<b>Segure 1 s</b> para abrir. Cada um vê o próprio loot; chegue perto do item para ver o que é e pegar.',
     mochila: 'Toque num item para equipar. <b>Arma + capacete, tronco e pernas</b> definem o nível de equipamento.',
     criar: '<b>Segure Criar</b> para fabricar. Receitas novas custam pontos ganhos a cada nível.',
     construir: 'Escolha a peça, vire o corpo para onde quer pôr e toque em <b>Construir</b>. Paredes podem ser melhoradas.',
@@ -15073,6 +15121,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         bt('b-ping', 'ping', () => this.abrePing(), 'Ping'),
       ]);
       h.municao = el('div', { id: 'municao' });
+      h.itemChao = el('div', { id: 'itemChao', class: 'oculto' }); h.itemChao.addEventListener('pointerdown', (e) => e.stopPropagation()); this._chao = { sel: 0, chave: '' };
       h.toasts = el('div', { id: 'toasts' });
       h.aviso = el('div', { id: 'aviso', class: 'oculto' });
       h.objetivos = el('div', { id: 'objetivos', onclick: () => h.objetivos.classList.toggle('min') });
@@ -15081,7 +15130,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.pilha = el('div', { id: 'pilhaTopo' }, [h.chefe, h.aviso, h.toasts]);
       // marcadores dos joysticks (só aparecem no modo de edição do HUD; a entrada usa a posição e o tamanho)
       const joyM = el('div', { id: 'joyMov', class: 'joyZona' }, [el('span', { text: 'Mover' })]), joyA = el('div', { id: 'joyMir', class: 'joyZona' }, [el('span', { text: 'Mirar' })]);
-      R.append(joyM, joyA, h.barras, h.xpHud, h.objetivos, h.parceiro, h.pausa, h.acao, h.atirar, h.agachar, h.furtivo, h.recarga, h.troca, h.arremesso, h.fileira, h.municao, h.pilha, h.caido);
+      R.append(joyM, joyA, h.barras, h.xpHud, h.objetivos, h.parceiro, h.pausa, h.acao, h.atirar, h.agachar, h.furtivo, h.recarga, h.troca, h.arremesso, h.fileira, h.municao, h.itemChao, h.pilha, h.caido);
       if (DF.HudLayout) requestAnimationFrame(() => { DF.HudLayout.aplica(); if (DF.HudLayoutObserva) DF.HudLayoutObserva(); });
       this._ic = {};
       this.dica('inicio');
@@ -15096,6 +15145,23 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const d = el('div', { class: 'subiu' }, [el('b', { text: `Nível ${nv}!` }), el('span', { text: `+${n * (DF.B.xp.pontosPorNivel || 1)} ${n > 1 ? 'pontos' : 'ponto'}` })]);
       this.hud.pilha.prepend(d); setTimeout(() => d.remove(), 2600);
       if (this.J.som) this.J.som.nivel();
+    }
+    // caixa do item no chão: foto, nome, raridade, descrição e status; a seta alterna entre os que estão juntos
+    mostraChao(eu, inv) {
+      const h = this.hud, C = this._chao, l = !this.painel && !this.J.construir.ativo && eu.chao || [];
+      let k = l.findIndex((x) => x[0] === C.sel); if (k < 0) k = Math.min(C.k || 0, Math.max(0, l.length - 1));
+      C.lista = l; C.k = k; C.sel = l.length ? l[k][0] : 0; if (this.J.cena) this.J.cena.itemSel = C.sel;
+      const it = l.length ? l[k][1] : null, us = it && usadoNoLugar(inv, it.i), chave = it ? [C.sel, k, l.length, it.n, it.d, us ? us.i + us.r + us.m : ''].join() : '';
+      if (chave === C.chave) return; C.chave = chave;
+      h.itemChao.classList.toggle('oculto', !it); if (!it) return;
+      const rar = raridadeItem(it), D = B.itens[it.i];
+      h.itemChao.style.setProperty('--cr', corRar(rar)); h.itemChao.textContent = '';
+      const passa = () => { const n = C.lista.length; if (n < 2) return; C.k = (C.k + 1) % n; C.sel = C.lista[C.k][0]; this.mostraChao(this.J.eu, this.J.inv); };
+      h.itemChao.append(
+        el('div', { class: 'txt' }, [
+          el('div', { class: 'topo' }, [icone(it.i, 84), el('div', {}, [el('b', { class: 'nm' }, [D.nome + (it.n > 1 ? ` ×${it.n}` : ''), el('span', { text: B.raridades[rar].nome })]), el('p', { text: DF.Desc[it.i] || '' })])]),
+          el('div', { class: 'ats' }, [...statusItem(it, us).filter((x) => x.a !== 'Nível').map(linhaStatus), ...(it.b || []).map((b) => el('div', { style: { color: corRar(rar), fontSize: '11px', lineHeight: '14px', fontWeight: 600 }, text: B.bonus[b].nome }))])]),
+        el('div', { class: 'pe' }, [el('button', { class: 'pega', onpointerdown: () => this.J.acao({ t: 'pegar', id: C.sel }), text: 'Pegar' }), ...(l.length > 1 ? [el('button', { class: 'seta', 'aria-label': 'Próximo item', onpointerdown: passa, text: `${k + 1}/${l.length} ›` })] : [])]));
     }
     setBarra(b, v, max) { const f = Math.max(0, Math.min(1, v / max)); b.querySelector('.cheio').style.width = (f * 100).toFixed(1) + '%'; b.classList.toggle('baixo', f < 0.25 && !b.classList.contains('vida')); }
     atualizaHud(eu, inv, pub) {
@@ -15161,6 +15227,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       h.aviso.textContent = av; h.aviso.classList.toggle('oculto', !av);
       if (eu.horda > 0) this.dica('horda'); if (eu.gas) this.dica('gas');
       const vin = document.getElementById('vinheta'); if (vin) vin.classList.toggle('gas', !!eu.gas);
+      this.mostraChao(eu, inv);
       // próximos objetivos
       const obj = (eu.objetivos || []).join('|');
       if (obj !== this._ic.obj) { this._ic.obj = obj; h.objetivos.innerHTML = ''; h.objetivos.append(el('b', { text: 'Próximos objetivos' }), ...(eu.objetivos || []).map((t) => el('div', { text: t }))); }
@@ -15254,18 +15321,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (!it) { d.append(el('p', { style: { color: 'var(--texto2)' }, text: 'Toque num item para ver os detalhes.' })); return d; }
       const D = B.itens[it.i], rar = raridadeItem(it);
       d.append(el('h3', { text: D.nome }), el('div', {}, [el('span', { class: 'tag', style: { background: corRar(rar) }, text: B.raridades[it.r || 0].nome + (D.raro && !it.r ? ' · raro' : '') }), el('span', { style: { color: 'var(--texto2)', fontSize: '12px', marginLeft: '8px' }, text: { material: 'Material', comida: 'Comida', bebida: 'Bebida', cura: 'Cura', municao: 'Munição', especial: 'Especial', ferramenta: 'Ferramenta', arma: D.classe === 'corpo' ? 'Arma corpo a corpo' : 'Arma de disparo', armadura: 'Armadura', arremesso: 'Arremessável' }[D.tipo] || '' })]));
-      const L = (a, b) => d.appendChild(el('div', { class: 'linha' }, [el('span', { text: a }), el('b', { text: b })]));
-      const m = DF.Item.ehEquip(it.i) ? DF.Item.mult(it) : 1;
-      if (D.dano) L('Dano', Math.round(D.dano * m) + (D.proj > 1 ? ` × ${D.proj}` : ''));
-      if (D.cad) L('Cadência', `${D.cad} tiros/s`);
-      if (D.pente) L('Pente', `${it.p || 0} / ${DF.Item.pente(it)} · ${nomeItem(D.mun)}`);
-      if (D.alc && D.classe) L('Alcance', `${D.alc} m`);
-      if (D.armadura) L('Proteção', Math.round(D.armadura * m));
-      if (D.espacos) L('Espaços extras', `+${D.espacos}`);
-      if (D.tier != null && D.tipo !== 'mochila') L('Nível do equipamento', String(DF.Item.nivel(it)) + (it.m ? ` (+${it.m})` : ''));
-      if (D.gas) L('Protege do gás', 'sim');
-      if (D.fome) L('Fome', `+${D.fome}`); if (D.sede) L('Sede', `+${D.sede}`); if (D.cura) L('Vida', `+${D.cura}`);
-      if (it.d != null) L('Durabilidade', `${it.d} / ${DF.Item.durMax(it)}`);
+      d.appendChild(el('p', { class: 'desc', text: DF.Desc[it.i] || '' }));
+      d.appendChild(el('div', { class: 'ats' }, statusItem(it, this.sel.e ? null : usadoNoLugar(inv, it.i)).map(linhaStatus)));
       for (const b of it.b || []) d.appendChild(el('div', { style: { color: corRar(rar), fontSize: '13px', fontWeight: 600 }, text: B.bonus[b].nome }));
       const ac = el('div', { class: 'acoes' });
       const A = (txt, fn, pri, des) => ac.appendChild(el('button', { class: 'bt2' + (pri ? ' pri' : ''), onclick: fn, ...(des ? { disabled: '' } : {}) }, [txt]));
@@ -15307,7 +15364,11 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         }
         const R = B.receitas[sel], d = el('div', { class: 'det' });
         d.append(el('h3', { text: nomeItem(R.produz.i) + (R.produz.n > 1 ? ` ×${R.produz.n}` : '') }), el('div', { style: { color: 'var(--texto2)', fontSize: '13px' }, text: `Leva ${R.tempo} s · nível ${R.nivel}` }));
-        for (const [id, n] of Object.entries(R.mat)) { const t = tem(id); d.appendChild(el('div', { class: 'mat' }, [icone(id, 40), el('span', { class: t < n ? 'falta' : '', text: `${nomeItem(id)}: ${t} / ${n}` })])); }
+        d.appendChild(el('p', { class: 'desc', text: DF.Desc[R.produz.i] || '' }));
+        d.appendChild(el('div', { class: 'ats' }, statusItem({ i: R.produz.i, n: 1 }, usadoNoLugar(J.inv, R.produz.i)).map(linhaStatus)));
+        const oque = el('p', { class: 'desc oculto' });
+        for (const [id, n] of Object.entries(R.mat)) { const t = tem(id); d.appendChild(el('div', { class: 'mat', onclick: () => { oque.textContent = `${nomeItem(id)}: ${DF.Desc[id] || ''}`; oque.classList.remove('oculto'); } }, [icone(id, 40), el('span', { class: t < n ? 'falta' : '', text: `${nomeItem(id)}: ${t} / ${n}` })])); }
+        d.appendChild(oque);
         const lib = J.pub && J.pub.liberadas.includes(sel), nv = J.eu.nivel >= R.nivel;
         const ac = el('div', { class: 'acoes', style: { gridTemplateColumns: '1fr' } });
         if (!lib) ac.appendChild(el('button', { class: 'bt2 pri', onclick: () => J.acao({ t: 'liberar', r: sel }), ...(!nv || J.eu.pontos < R.pontos ? { disabled: '' } : {}) }, [nv ? `Liberar (${R.pontos} ponto${R.pontos > 1 ? 's' : ''})` : `Precisa do nível ${R.nivel}`]));
@@ -15840,7 +15901,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     ['joyMov', 'Joystick de mover', false], ['joyMir', 'Área de mira', false], ['b-acao', 'Ação', false], ['b-troca', 'Trocar arma', false],
     ['b-atirar', 'Atirar', false], ['b-agachar', 'Agachar', false], ['furtivo', 'Furtividade', true], ['b-recarga', 'Recarregar', false], ['b-arremesso', 'Arremessar', false], ['b-mochila', 'Mochila', false],
     ['b-ping', 'Ping', true], ['b-construir', 'Construir', false], ['b-pausa', 'Pausa', false], ['barras', 'Vida e fome', false], ['xpHud', 'Experiência', true],
-    ['parceiro', 'Parceiro', true], ['objetivos', 'Objetivos', true], ['municao', 'Munição', true],
+    ['parceiro', 'Parceiro', true], ['objetivos', 'Objetivos', true], ['municao', 'Munição', true], ['itemChao', 'Item no chão', false],
   ];
   const ROT = Object.fromEntries(ITENS.map(([id, r, o]) => [id, { r, o }]));
   const le = () => { try { return JSON.parse(DF.U.ls.get(CHAVE) || '{}') || {}; } catch (e) { return {}; } };
