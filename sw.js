@@ -1,7 +1,7 @@
 // Service worker: guarda o jogo para abrir sem internet. Arquivos do próprio site: rede primeiro
 // (com limite de 3 s) e cópia em cache; bibliotecas de CDN (PeerJS, jsQR): cache primeiro.
-const VERSAO = 'dois-farois-7.8-20261226211520';
-const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png'];
+const VERSAO = 'dois-farois-7.9-20261226214848';
+const ARQUIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/apple-touch-icon.png', 'modelos/v8/andarilho.dfm', 'modelos/v8/brutamontes.dfm', 'modelos/v8/corredor.dfm', 'modelos/v8/inchado.dfm'];
 // bibliotecas da CDN (PeerJS e jsQR) pré-carregadas no install, para o convite por QR funcionar sem internet
 const CDN = ['https://cdn.jsdelivr.net/npm/peerjs@1/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'];
 const guardaCdn = (c) => Promise.all(CDN.map((u) => fetch(u, { mode: 'no-cors' }).then((res) => c.put(u, res)).catch(() => null)));
@@ -17,6 +17,10 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin !== location.origin) return;
+  if (url.pathname.endsWith('.dfm')) { // modelos: cópia primeiro, sem limite de tempo e sem trocar por index.html
+    e.respondWith(caches.open(VERSAO).then((c) => c.match(req, { ignoreSearch: true }).then((r) => r || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
   e.respondWith(comLimite(fetch(req), 3000).then((res) => { if (res.ok) { const cp = res.clone(); caches.open(VERSAO).then((c) => c.put(req, cp)); } return res; })
     .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
 });

@@ -92,6 +92,7 @@
   #hudPainel .fila { display: flex; gap: 8px; } #hudPainel .fila .bt2 { flex: 1; height: 44px; min-height: 44px; font-size: 13px; padding: 0 8px; }
   /* número da versão: bem pequeno, no cantinho inferior esquerdo, sem pegar toque */
   #df-versao { position: fixed; left: calc(3px + var(--sl)); bottom: calc(1px + var(--sb)); font-size: 10px; line-height: 1; color: rgba(255,255,255,0.35); pointer-events: none; z-index: 80; font-family: var(--fonte); }
+  #df-medidor { position: fixed; left: calc(26px + var(--sl)); bottom: calc(1px + var(--sb)); font-size: 10px; line-height: 1; color: rgba(255,255,255,0.6); pointer-events: none; z-index: 80; font-family: var(--fonte); white-space: nowrap; }
   #avisoAtualiza { position: fixed; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 16px; background: rgba(20,22,24,0.95); border: 1px solid rgba(217,150,43,0.7); font-size: 13px; color: var(--texto); }
   #avisoAtualiza .bt2 { height: 40px; min-height: 40px; padding: 0 14px; font-size: 13px; }
   #erroJogo { position: absolute; left: calc(12px + var(--sl)); bottom: calc(12px + var(--sb)); z-index: 50; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 14px; background: rgba(90,24,20,0.92); font-size: 13px; pointer-events: auto; }
@@ -256,8 +257,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.8", "build": "20261226211520"};</script>
-<div id="df-versao">7.8</div>
+<script>window.DF_VERSAO = {"n": "7.9", "build": "20261226214848"};</script>
+<div id="df-versao">7.9</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -8052,6 +8053,102 @@
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>window.DF_ESC_ABERTURA = ['andarilho', 'brutamontes*', 'corredor*', 'inchado*'];</script>
+<script>/* js/esculpidos.js */
+// Modelos esculpidos da versão 8 (modelos/v8/<tipo>.dfm, feitos em arte/): malha única com pele, pintura e relevo assados.
+//   DF.Esc.carrega(tipo) -> promessa do conjunto; DF.Esc.tem(tipo) -> conjunto pronto ou null (quem chama usa o modelo antigo enquanto isso)
+//   conjunto: { n, itens, def(i, espelho), geometria(i, espelho), material(i, tom), tons }
+//   DF.Esc.pronto -> promessa: tudo o que foi pedido na abertura já chegou, com as texturas decodificadas
+(function (raiz) {
+  'use strict';
+  const DF = raiz.DF;
+  const NOMES = ['raiz', 'quadril', 'tronco', 'peito', 'pescoco', 'cabeca', 'mandibula', 'bracoE', 'antebracoE', 'maoE', 'bracoD', 'antebracoD', 'maoD', 'coxaE', 'canelaE', 'peE', 'coxaD', 'canelaD', 'peD'], NO = NOMES.length;
+  const troca = (n) => (/E$/.test(n) ? n.slice(0, -1) + 'D' : /[a-z]D$/.test(n) ? n.slice(0, -1) + 'E' : n);
+  const TONS = ['#ffffff', '#d9e0cf', '#e8d6c4', '#c9cdd2']; // multiplica a pintura; o primeiro é o tom aprovado
+  const CONTORNO = { value: new THREE.Color(0.12, 0.13, 0.15) }, BRILHO = { value: 0.6 }, VIVO = { value: new THREE.Vector4(1, 1, 1, 0) }; // cor dos personagens no jogo: ganho geral, ganho sob luz forte, saturação, contorno só onde há luz
+
+  // descompressão "deflate" síncrona (o Safari só tem DecompressionStream a partir do iOS 16.4)
+  const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LE = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+  const DB = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577], DE = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+  function infla(s, tam) {
+    const o = new Uint8Array(tam); let p = 0, q = 0, bb = 0, bn = 0;
+    const bits = (n) => { while (bn < n) { bb |= s[p++] << bn; bn += 8; } const v = bb & ((1 << n) - 1); bb >>>= n; bn -= n; return v; };
+    const arv = (ls) => { const c = new Uint16Array(16), of = new Uint16Array(16), sy = new Uint16Array(ls.length); for (const l of ls) c[l]++; c[0] = 0; for (let i = 1; i < 16; i++) of[i] = of[i - 1] + c[i - 1]; for (let i = 0; i < ls.length; i++) if (ls[i]) sy[of[ls[i]]++] = i; return { c, sy }; };
+    const le = (a) => { let cod = 0, pri = 0, ind = 0; for (let l = 1; l < 16; l++) { cod |= bits(1); const n = a.c[l]; if (cod - n < pri) return a.sy[ind + cod - pri]; ind += n; pri = (pri + n) << 1; cod <<= 1; } throw new Error('dfm: dado corrompido'); };
+    for (let fim = 0; !fim;) {
+      fim = bits(1); const t = bits(2); let L, D;
+      if (t === 0) { bb = bn = 0; const n = s[p] | s[p + 1] << 8; p += 4; o.set(s.subarray(p, p + n), q); p += n; q += n; continue; }
+      if (t === 1) { const a = new Uint8Array(288).fill(8); a.fill(9, 144, 256); a.fill(7, 256, 280); L = arv(a); D = arv(new Uint8Array(30).fill(5)); }
+      else { const nl = bits(5) + 257, nd = bits(5) + 1, nc = bits(4) + 4, cl = new Uint8Array(19), ls = new Uint8Array(nl + nd); for (let i = 0; i < nc; i++) cl[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = bits(3); const C = arv(cl);
+        for (let i = 0; i < nl + nd;) { const c = le(C); if (c < 16) ls[i++] = c; else { const v = c === 16 ? ls[i - 1] : 0; let n = c === 16 ? 3 + bits(2) : c === 17 ? 3 + bits(3) : 11 + bits(7); while (n--) ls[i++] = v; } } L = arv(ls.subarray(0, nl)); D = arv(ls.subarray(nl)); }
+      for (;;) { const c = le(L); if (c < 256) o[q++] = c; else if (c === 256) break; else { const n = LB[c - 257] + bits(LE[c - 257]), dc = le(D), d = DB[dc] + bits(DE[dc]); for (let i = 0; i < n; i++, q++) o[q] = o[q - d]; } }
+    }
+    if (q !== tam) throw new Error('dfm: tamanho errado'); return o;
+  }
+
+  function Conjunto(bytes, preguica) { // preguica: cada textura só é decodificada quando a peça é usada pela primeira vez
+    const dv = new DataView(bytes); if (dv.getUint32(0) !== 0x44464d31) throw new Error('dfm: formato desconhecido');
+    const nj = dv.getUint32(4, true), itens = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 8, nj))), ini = 8 + nj, parte = (r) => new Uint8Array(bytes, ini + r[0], r[1]);
+    const GEO = new Map(), MATS = new Map(), TEX = [], esperas = [];
+    function textura(r, srgb) {
+      const t = new THREE.Texture(); t.anisotropy = 4; if (srgb) t.encoding = THREE.sRGBEncoding; t.userData = { fixo: true };
+      const im = new Image(), url = URL.createObjectURL(new Blob([parte(r)], { type: 'image/webp' })); esperas.push(new Promise((ok) => { im.onload = () => { t.image = im; t.needsUpdate = true; URL.revokeObjectURL(url); ok(); }; im.onerror = ok; })); im.src = url; return t;
+    }
+    const tex = (i) => TEX[i] || (TEX[i] = { cor: textura(itens[i].cor, true), nor: textura(itens[i].nor, false), ok: Promise.all(esperas.slice(-2)) });
+    if (!preguica) itens.forEach((d, i) => tex(i));
+    function def(i, espelho) { const o = itens[i].ossos; return espelho ? o.map(([n, pai, t, r]) => [troca(n), pai && troca(pai), [-t[0], t[1], t[2]], [r[0], -r[1], -r[2]]]) : o; }
+    function geometria(i, espelho) {
+      const ch = i + (espelho ? 'm' : ''); if (GEO.has(ch)) return GEO.get(ch);
+      const { nv, nu, nf, lo, esc, geo } = itens[i], s = infla(parte(geo), nu * 6 + nv * 4 + nu * 2 + nu * NO + nv * 2 + nf * 6); let o = 0;
+      const u16 = (n) => { const a = new Uint16Array(n); for (let k = 0; k < n; k++) a[k] = s[o + k] | s[o + n + k] << 8; o += n * 2; return a; }, zz = (v) => (v & 1 ? -((v + 1) >> 1) : v >> 1);
+      const dp = u16(nu * 3), du = u16(nv * 2), on = o, ow = o + nu * 2; o += nu * (2 + NO); const mu = u16(nv), mi = u16(nf * 3), sx = espelho ? -1 : 1;
+      const P = new Float32Array(nu * 3), N = new Int8Array(nu * 4), SI = new Uint8Array(nu * 4), SW = new Uint8Array(nu * 4), B = new Uint8Array(nu);
+      for (let c = 0; c < 3; c++) for (let k = 0, a = 0; k < nu; k++) { a += zz(dp[c * nu + k]); P[k * 3 + c] = (lo[c] + a * esc) * (c ? 1 : sx); }
+      for (let k = 0, a = 0, b = 0; k < nu; k++) { a = (a + s[on + k]) << 24 >> 24; b = (b + s[on + nu + k]) << 24 >> 24; let x = a / 127, y = b / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const x0 = x; x = (1 - Math.abs(y)) * (x0 >= 0 ? 1 : -1); y = (1 - Math.abs(x0)) * (y >= 0 ? 1 : -1); } const l = 127 / Math.hypot(x, y, z); N[k * 4] = Math.round(x * l) * sx; N[k * 4 + 1] = Math.round(y * l); N[k * 4 + 2] = Math.round(z * l); }
+      const ac = new Uint8Array(NO), w = new Uint8Array(NO);
+      for (let k = 0; k < nu; k++) { let soma = 0; for (let b = 0; b < NO; b++) { ac[b] += s[ow + b * nu + k]; w[b] = ac[b]; } if (w[0] & 128) { B[k] = 255; w[0] &= 127; } for (let j = 0; j < 4; j++) { let m = 0; for (let b = 1; b < NO; b++) if (w[b] > w[m]) m = b; SI[k * 4 + j] = m; SW[k * 4 + j] = w[m]; soma += w[m]; w[m] = 0; } let r = 255; for (let j = 3; j > 0; j--) { const v = Math.round(SW[k * 4 + j] / soma * 255); SW[k * 4 + j] = v; r -= v; } SW[k * 4] = r; }
+      const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), br = new Uint8Array(nv), uv = new Float32Array(nv * 2), ind = new Uint16Array(nf * 3);
+      for (let k = 0, top = -1, a = 0, b = 0; k < nv; k++) { const u = top + 1 - mu[k]; if (u > top) top = u; for (let c = 0; c < 3; c++) pos[k * 3 + c] = P[u * 3 + c]; for (let c = 0; c < 4; c++) { nor[k * 4 + c] = N[u * 4 + c]; si[k * 4 + c] = SI[u * 4 + c]; sw[k * 4 + c] = SW[u * 4 + c]; } br[k] = B[u]; a += zz(du[k]); b += zz(du[nv + k]); uv[k * 2] = a / 4095; uv[k * 2 + 1] = b / 4095; }
+      for (let k = 0, top = -1; k < ind.length; k++) { const t = top + 1 - mi[k]; if (t > top) top = t; ind[k] = t; }
+      if (espelho) for (let k = 0; k < ind.length; k += 3) { const t = ind[k + 1]; ind[k + 1] = ind[k + 2]; ind[k + 2] = t; } // def() troca os nomes E/D na mesma ordem: os índices de osso continuam valendo
+      const g = new THREE.BufferGeometry(), at = (n, a, c, z) => g.setAttribute(n, new THREE.BufferAttribute(a, c, !!z));
+      at('position', pos, 3); at('normal', nor, 4, true); at('uv', uv, 2); at('skinIndex', si, 4); at('skinWeight', sw, 4, true); at('brilho', br, 1, true); g.setIndex(new THREE.BufferAttribute(ind, 1)); g.computeBoundingSphere();
+      GEO.set(ch, g); return g;
+    }
+    function material(i, tom, o) { // o: ajustes do material (cor de identidade, brilho do metal)
+      const ch = i + ':' + (tom || 0) + (o ? JSON.stringify(o) : ''), TX = tex(i); if (MATS.has(ch)) return MATS.get(ch);
+      const m = new THREE.MeshStandardMaterial({ color: TONS[(tom || 0) % TONS.length], map: TX.cor, normalMap: TX.nor, roughness: 0.86, metalness: 0, skinning: true }); if (o) m.setValues(o);
+      m.normalScale.set(0.9, 0.9);
+      // olhos acesos (atributo brilho) e luz de contorno fria, que recorta a silhueta vista de cima
+      m.onBeforeCompile = (sh) => {
+        if (itens[i].asp) sh.fragmentShader = sh.fragmentShader // aspereza por ponto no azul do relevo: couro, pano, pele e metal brilham cada um do seu jeito
+          .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(texture2D(normalMap, vUv).b, 0.15, 1.0);')
+          .replace('#include <normal_fragment_maps>', '{ vec3 mN = vec3(texture2D(normalMap, vUv).xy * 2.0 - 1.0, 0.0); mN.z = sqrt(max(0.05, 1.0 - dot(mN.xy, mN.xy))); normal = perturbNormal2Arb(-vViewPosition, normal, mN, faceDirection); }');
+        sh.uniforms.contorno = CONTORNO; sh.uniforms.kBrilho = BRILHO; sh.uniforms.vivo = VIVO;
+        sh.vertexShader = 'attribute float brilho; varying float vBrilho;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvBrilho = brilho;');
+        sh.fragmentShader = 'uniform vec3 contorno; uniform vec4 vivo; uniform float kBrilho; varying float vBrilho;\n' + sh.fragmentShader
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += vBrilho * kBrilho * diffuseColor.rgb * vec3(1.0, 0.62, 0.30);')
+          .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', '{ float bc = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); outgoingLight += contorno * bc * bc * bc * (0.25 + 3.0 * dot(diffuseColor.rgb, vec3(0.333))) * (0.35 + 0.65 * clamp(normal.y, 0.0, 1.0)); float ln = dot(outgoingLight, vec3(0.299, 0.587, 0.114)), ld = dot(reflectedLight.directDiffuse, vec3(0.333)) / max(0.02, dot(diffuseColor.rgb, vec3(0.333))), fo = smoothstep(0.10, 0.45, ld); outgoingLight = max(vec3(0.0), mix(vec3(ln), outgoingLight, vivo.z)) * mix(vivo.x, vivo.y, fo) + contorno * vivo.w * bc * bc * fo; }\n\tgl_FragColor = vec4( outgoingLight, diffuseColor.a );');
+      };
+      m.customProgramCacheKey = () => 'esculpido' + (itens[i].asp || ''); m.userData = { fixo: true }; MATS.set(ch, m); return m;
+    }
+    return { n: itens.length, itens, def, geometria, material, indice: Object.fromEntries(itens.map((d, i) => [d.nome, i])), espera: (i) => tex(i).ok, textura: tex, solta: (i) => { if (TEX[i]) { TEX[i].cor.dispose(); TEX[i].nor.dispose(); } if (GEO.has(i + '')) GEO.get(i + '').dispose(); }, tons: TONS.length, decodificado: Promise.all(esperas) };
+  }
+
+  const PRONTOS = {}, PEDIDOS = {};
+  // se a rede falhar (ou vier outra coisa no lugar do modelo), tenta de novo: 3, 6, 12, 24 e 48 s; até lá vale o modelo antigo
+  function busca(tipo, preguica, n) {
+    return fetch((DF.Esc.base || 'modelos/v8/') + tipo + '.dfm', n > 0 && n % 2 === 0 ? { cache: 'reload' } : {}).then((r) => { if (!r.ok) throw new Error('modelo ' + tipo + ': ' + r.status); return r.arrayBuffer(); })
+      .then((b) => { const c = Conjunto(b, preguica); return c.decodificado.then(() => (PRONTOS[tipo] = c)); })
+      .catch((e) => { console.warn('[esculpidos]', e.message); if (n >= 5) { delete PEDIDOS[tipo]; return null; } return new Promise((ok) => setTimeout(ok, 3000 * 2 ** n)).then(() => busca(tipo, preguica, n + 1)); });
+  }
+  function carrega(tipo, preguica) { return PEDIDOS[tipo] || (PEDIDOS[tipo] = busca(tipo, preguica, 0)); }
+  function setNoite(f) { if (raiz.DF.Atmos) VIVO.value.set(1.5 - 0.5 * f, 1.65 - 0.80 * f, 1.6 + 0.35 * f, 1.4 - 1.1 * f); /* de noite, sem lanterna em cima, o brilho não muda: ninguém é visto de mais longe */ BRILHO.value = 0.35 + 0.75 * f; CONTORNO.value.setRGB(0.13 - 0.06 * f, 0.14 - 0.06 * f, 0.16 - 0.05 * f); }
+  DF.Esc = { base: raiz.DF_ESC_BASE, carrega, tem: (t) => PRONTOS[t] || null, setNoite, infla };
+  DF.Esc.pronto = Promise.all((raiz.DF_ESC_ABERTURA || ['andarilho', 'jogadores*', 'equipamentos*', 'armas*', 'brutamontes*', 'corredor*', 'inchado*']).map((t) => carrega(t.replace('*', ''), t.includes('*'))));
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>/* js/zumbis3d.js */
 // Mofados, chefes e sobreviventes 3D procedurais.
 // Cada personagem é UM SkinnedMesh contínuo: tronco, braços e pernas são tubos com pesos suaves
@@ -9424,6 +9521,13 @@
       A.peito[0] += wP * resp * 0.03; A.pescoco[0] -= wP * resp * 0.015; A.bracoE[2] += wP * (0.04 + resp * 0.015); A.bracoD[2] -= wP * (0.04 + resp * 0.015);
       A.quadril[2] += wP * Math.sin(st.t * 0.4) * 0.03; A.cabeca[1] += wP * Math.sin(st.t * 0.31) * 0.12;
       A.canelaE[0] += wP * 0.05; A.canelaD[0] += wP * 0.05;
+      if (O.briga) { // pronta para brigar: pés afastados, joelhos dobrados, peso numa perna, tronco inclinado, braços longe do corpo, cabeça baixa olhando para a frente
+        const r4 = Math.sin(st.t * 1.7 - 0.5), p4 = Math.sin(st.t * 0.45), c4 = Math.cos(f), g = wP + wAnda * (1 - wCorre) * 0.55;
+        A.coxaE[2] += 0.15 * g; A.coxaD[2] -= 0.17 * g; A.coxaE[0] -= 0.40 * wP + 0.10 * wAnda; A.canelaE[0] += 0.52 * wP + 0.14 * wAnda; A.peE[0] -= 0.14 * wP; A.coxaD[0] -= 0.02 * wP + 0.10 * wAnda; A.canelaD[0] += 0.40 * wP + 0.14 * wAnda; A.peD[0] -= 0.40 * wP; A.coxaE[1] += 0.18 * g; A.coxaD[1] -= 0.30 * g;
+        A.quadril[1] += 0.22 * wP; A.quadril[2] += (0.045 + 0.02 * p4) * wP + 0.055 * sf * wAnda; A.tronco[0] += 0.15 * wP + 0.09 * wAnda + 0.02 * r4 * wP; A.tronco[2] -= 0.05 * wP + 0.035 * sf * wAnda; A.peito[0] += 0.10 * wP + 0.05 * wAnda + 0.03 * r4 * wP; A.peito[1] -= 0.12 * wP + 0.10 * sf * wAnda; A.pescoco[0] -= 0.10; A.cabeca[0] -= 0.02 * wP + 0.06 * wAnda; A.cabeca[1] -= 0.10 * wP - 0.10 * p4 * wP;
+        A.bracoE[2] += 0.26 * g + 0.10 * wCorre; A.bracoD[2] -= 0.26 * g + 0.10 * wCorre; A.bracoE[0] -= 0.12 * wP; A.bracoD[0] += 0.02 * wP; A.antebracoE[0] -= 0.62 * wP + 0.25 * wAnda * (1 - wCorre); A.antebracoD[0] -= 0.50 * wP + 0.25 * wAnda * (1 - wCorre); A.maoE[0] = -0.12; A.maoD[0] = -0.10;
+        A.tronco[0] += 0.05 * Math.abs(c4) * wAnda; dy -= 0.02 * Math.abs(c4) * wAnda;
+      }
       // tronco virado para a mira, independente das pernas (pescoço completa)
       const tor = x && x.tor ? x.tor : 0;
       A.tronco[1] += tor * 0.3; A.peito[1] += tor * 0.45; A.pescoco[1] += tor * 0.15; A.cabeca[1] += tor * 0.1;
@@ -9461,6 +9565,10 @@
       } else if (x && x.mira && !acao) {
         if (x.arma === 'longa') { A.bracoD[0] = -1.35; A.bracoD[1] = 0.15; A.bracoD[2] = -0.25; A.antebracoD[0] = -0.45; A.bracoE[0] = -1.45; A.bracoE[1] = -0.55; A.bracoE[2] = 0.05; A.antebracoE[0] = -0.25; A.peito[1] += 0.25; A.cabeca[1] -= 0.2; A.cabeca[2] = 0.1; }
         else { A.bracoD[0] = -1.55; A.bracoD[1] = 0.1; A.antebracoD[0] = -0.05; A.bracoE[0] = -1.3; A.bracoE[1] = -0.6; A.bracoE[2] = 0.1; A.antebracoE[0] = -0.45; }
+        if (O.v8) { // corpo esculpido: coronha junto do ombro e a mão esquerda embaixo do cano; pistola com as duas mãos à frente do peito
+          if (x.arma === 'longa') { A.peito[1] -= 0.72; A.cabeca[1] += 0.68; A.bracoD[0] = -0.2; A.bracoD[1] = 0; A.bracoD[2] = 0.02; A.antebracoD[0] = -1.36; A.bracoE[0] = -1.02; A.bracoE[1] = 0; A.bracoE[2] = -0.6; A.antebracoE[0] = -0.36; }
+          else { A.bracoD[0] = -1.36; A.bracoD[1] = 0; A.bracoD[2] = 0.32; A.antebracoD[0] = -0.24; A.bracoE[0] = -1.30; A.bracoE[1] = 0; A.bracoE[2] = -0.36; A.antebracoE[0] = -0.34; }
+        }
         A.tronco[0] = Math.min(A.tronco[0], 0.12);
       }
       // recuo do tiro: braços e peito sobem e voltam
@@ -9607,9 +9715,43 @@
         if (O.jeito !== 'bruto') { A.cabeca[0] -= 0.35; A.pescoco[0] -= 0.1; }
         A.coxaE[0] -= 0.24; A.coxaD[0] -= 0.24; A.canelaE[0] += 0.46; A.canelaD[0] += 0.46; A.peE[0] -= 0.2; A.peD[0] -= 0.2; dy -= 0.055 * O.s;
       }
+      if (O.fraco && estado !== 'especial') dy = poseFraco(A, estado, dt, vel, flags, dy);
       tique(A, dt);
       st.dyA = dy;
       feridoAplica(A, dt);
+    }
+    // ---- andarilho v8 ----
+    // Ciclo em dois tempos desiguais: um passo pesado na perna boa (o corpo despenca sobre ela) e um arrasto longo da perna ruim.
+    // De cima lê-se: braços compridos à frente em alturas diferentes, ombros tortos, cabeça pendida que dá trancos.
+    function poseFraco(A, estado, dt, vel, flags, dy) {
+      const lm = O.ladoManca, boa = lm > 0 ? 'D' : 'E', ruim = lm > 0 ? 'E' : 'D', cv = O.curva;
+      if (estado === 'andar') {
+        const f = st.fase, w = f + 0.55 * Math.sin(f), sf = Math.sin(w), cf = Math.cos(w); // tempo torcido: arrasto lento, passo brusco
+        const cai = Math.pow(Math.max(0, sf), 2), puxa = Math.max(0, -sf);
+        A['coxa' + boa][0] = -0.24 + 0.32 * cf; A['canela' + boa][0] = 0.26 + 0.75 * puxa * Math.max(0, 0.7 + cf); A['pe' + boa][0] = -(A['coxa' + boa][0] + A['canela' + boa][0]) * 0.85 + 0.25 * puxa;
+        A['coxa' + ruim][0] = -0.14 - 0.24 * cf; A['canela' + ruim][0] = 0.32 + 0.12 * cai; A['pe' + ruim][0] = -(A['coxa' + ruim][0] + A['canela' + ruim][0]) * 0.8 + 0.22 * cai; // arrasta a sola, com a ponta riscando o chão
+        A['coxa' + ruim][2] = 0.12 * lm; A['pe' + ruim][1] = 0.45 * lm; A['coxa' + ruim][1] = 0.22 * lm; A['coxa' + boa][2] = -0.05 * lm;
+        A.quadril[1] = -0.20 * cf * lm; A.quadril[2] = lm * (0.10 * cai - 0.05); A.quadril[0] = 0;
+        A.tronco[0] = cv * 0.62 + 0.20 * cai + ruido(1.1, 5) * 0.05; A.tronco[1] = 0.16 * cf * lm; A.tronco[2] = -lm * (0.20 * cai - 0.10 * puxa) + O.tomba * 0.12;
+        A.peito[0] = cv * 0.50; A.peito[1] = 0.14 * cf * lm; A.peito[2] = lm * 0.10 * cai + O.ladoCaido * 0.10;
+        A.pescoco[0] = cv * 0.50 + 0.10 * cai; A.cabeca[2] = O.tomba * 0.75 - lm * 0.22 * cai; dy -= 0.02 * cai;
+        const bl = lm * (0.18 * cai - 0.10 * puxa); // os braços balançam atrasados, como peso morto
+        A.bracoE[0] += 0.10 * Math.sin(w - 1.0) - Math.max(0, bl) * 0.4; A.bracoD[0] -= 0.10 * Math.sin(w - 1.0) + Math.max(0, -bl) * 0.4;
+        A.bracoE[2] += 0.16 + 0.12 * cai; A.bracoD[2] -= 0.16 + 0.12 * cai;
+      } else if (estado === 'parado') {
+        const q = Math.sin(st.t * 0.55 + semente);
+        A.tronco[2] += 0.10 * q; A.quadril[2] += -0.05 * q; A.cabeca[2] += O.tomba * 0.35; A.peito[2] += O.ladoCaido * 0.10; A.pescoco[0] += 0.12;
+        A['coxa' + ruim][2] = 0.10 * lm; A['pe' + ruim][1] = 0.4 * lm; A['coxa' + ruim][1] = 0.2 * lm; A.bracoE[2] += 0.12; A.bracoD[2] -= 0.12;
+      } else if (estado === 'golpe') { // agarra e puxa para a boca, um braço por cima do outro
+        A.tronco[0] = cv * 0.5 + 0.42; A.tronco[2] = 0.16 * lm; A.peito[0] = 0.28; A.peito[1] = -0.22 * lm; A.pescoco[0] = 0.30; A.cabeca[0] = -0.55; A.cabeca[2] = -0.25 * lm; A.mandibula[0] = 0.10;
+        A.bracoE[0] = -1.55 - 0.25 * lm; A.bracoD[0] = -1.55 + 0.25 * lm; A.antebracoE[0] = -0.85; A.antebracoD[0] = -0.95; A.bracoE[2] = 0.30; A.bracoD[2] = -0.30;
+      }
+      if (estado === 'andar' || estado === 'parado') { // pulsos quebrados, dedos para baixo: garra
+        A.maoE[0] = 0.34 + ruido(0.8, 23) * 0.35; A.maoD[0] = 0.26 + ruido(0.7, 24) * 0.35; A.maoE[2] = ruido(0.6, 25) * 0.3; A.maoD[2] = ruido(0.5, 26) * 0.3;
+        A.antebracoE[1] = 0.25; A.antebracoD[1] = -0.25;
+        if (!(flags & 2)) A.mandibula[0] = Math.max(A.mandibula[0], O.mandAberta) + Math.max(0, ruido(2.3, 27) - 0.35) * 0.5;
+      } else { A.maoE[0] = 0.25; A.maoD[0] = 0.25; }
+      return dy;
     }
     function feridoAplica(A, dt) {
       if (st.ferido > 0) { // recua ao levar tiro
@@ -9643,6 +9785,15 @@
       st.dz += (st.dzA - st.dz) * (rapido ? 1 : 1 - Math.exp(-dt * 10));
       b.quadril.position.y = yQ0 + st.dy;
       b.raiz.position.z = st.dz;
+      if (O.v8 && !st.morreu && Math.abs(atual.raiz[0]) < 0.2) { // o pé mais baixo toca o chão (sem flutuar nem afundar)
+        let baixo = 1e9;
+        for (const l of ['E', 'D']) {
+          let a = atual.quadril[0], y = 0, z = 0; const soma = (ly, lz) => { y += ly * Math.cos(a) - lz * Math.sin(a); z += ly * Math.sin(a) + lz * Math.cos(a); };
+          const co = b['coxa' + l].position, k2 = Math.cos(atual['coxa' + l][2] + atual.quadril[2]); soma(co.y, co.z); y += Math.sin(atual.quadril[2]) * co.x; a += atual['coxa' + l][0]; soma(b['canela' + l].position.y * k2, 0); a += atual['canela' + l][0]; soma(b['pe' + l].position.y, 0); a += atual['pe' + l][0];
+          for (const [py, pz] of [[-0.070, -0.045], [-0.070, 0.115]]) baixo = Math.min(baixo, y + py * Math.cos(a) - pz * Math.sin(a));
+        }
+        b.quadril.position.y = -baixo + 0.004;
+      }
       if (O.jeito === 'rasteja') b.raiz.position.y = 0.13 * O.s * (1 - st.morte * 0.6);
       else if (st.morte > 0) b.raiz.position.y = st.dy;
     }
@@ -9659,13 +9810,13 @@
 
   // brilho dos olhos: dois pontos macios presos à cabeça que atravessam a névoa (surgem antes do corpo). Um desenho por Mofado.
   let MATO = null;
-  function olhosAcesos(O, cabeca) {
+  function olhosAcesos(O, cabeca, pontos) {
     if (!MATO) {
       const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.22, 'rgba(255,255,255,0.75)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
       MATO = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), color: '#ff5a12', size: 0.24, transparent: true, opacity: 0.5, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
     }
     const h = O.cabecaEsc * O.s, um = O.massa, y = (um ? 0.112 : 0.115) * h, z = (um ? 0.19 : 0.122) * h, x = 0.041 * h;
-    const pts = um ? [0.052 * h, y, z] : O.olhoFalta === 1 ? [-x, y, z] : O.olhoFalta === -1 ? [x, y, z] : [-x, y, z, x, y, z];
+    const pts = pontos ? pontos : um ? [0.052 * h, y, z] : O.olhoFalta === 1 ? [-x, y, z] : O.olhoFalta === -1 ? [x, y, z] : [-x, y, z, x, y, z];
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     const p = new THREE.Points(ge, MATO); p.renderOrder = 20; p.frustumCulled = false; p.name = 'olhos'; cabeca.add(p); return p;
   }
@@ -9683,9 +9834,31 @@
     return { obj, mesh, ossos: ossos.b, mao: ossos.b.maoD, peito: ossos.b.peito, cabeca: ossos.b.cabeca, altura: 1.75 * O.s * (O.semPernas ? 0.35 : 1), O,
       anima: an.anima, ferir: an.ferir, tiro: an.tiro, morrer() { an.st.morreu = true; if (olhos) olhos.visible = false; }, st: an.st };
   }
+  // ---------------------------------------------------------------------
+  // andarilho v8: corpo esculpido (js/esculpidos.js, modelos/v8/andarilho.dfm). Mesmos ossos, estados e interface dos outros.
+  // cada variação = escultura × espelho × tom de pele × porte × jeito de andar
+  // ---------------------------------------------------------------------
+  let MATO8 = null, NOITE8 = 0; const matOlhoFraco = () => { if (!MATO8) { MATO8 = MATO.clone(); MATO8.size = 0.2; MATO8.opacity = 0.25 + 0.65 * NOITE8; } return MATO8; };
+  function montaFraco(O, variacao, ajuste) {
+    const F = DF.Esc.tem('andarilho'), r = DF.U.rng(DF.U.hash('fraco', variacao | 0));
+    const i = ajuste && ajuste.escultura != null ? ajuste.escultura : Math.floor(r() * F.n), esp = ajuste && ajuste.espelho != null ? !!ajuste.espelho : r() < 0.5, tom = ajuste && ajuste.tom != null ? ajuste.tom : Math.floor(r() * F.tons);
+    Object.assign(O, { v8: true, fraco: true, s: ajuste && ajuste.s ? ajuste.s : 1.05 + r() * 0.1, cabecaEsc: 1, faltaE: false, faltaD: false, olhoFalta: 0, umBraco: r() < 0.35, ladoCaido: esp ? -1 : 1, ladoManca: (F.itens[i].manca || 1) * (esp ? -1 : 1), manca: 0.35 + r() * 0.4, arrasta: r() < 0.4, mandAberta: 0.12 + r() * 0.3, mandLado: (r() - 0.5) * 0.14, curva: 0.62 + r() * 0.2, tomba: (r() - 0.5) * 0.9, largura: 0.96 + r() * 0.09 });
+    const def = F.def(i, esp), b = {}, lista = [];
+    for (const [nome, pai, p, rt] of def) { const o = new THREE.Bone(); o.name = nome; o.position.fromArray(p); o.rotation.set(rt[0], rt[1], rt[2]); if (pai) b[pai].add(o); b[nome] = o; lista.push(o); }
+    b.raiz.updateMatrixWorld(true);
+    const mesh = new THREE.SkinnedMesh(F.geometria(i, esp), F.material(i, tom)); mesh.add(b.raiz); mesh.bind(new THREE.Skeleton(lista), new THREE.Matrix4()); // a pose da escultura é a de ligação
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.scale.set(O.s * O.largura, O.s, O.s * O.largura);
+    b.cabeca.scale.setScalar(1.07);
+    const obj = new THREE.Group(); obj.add(mesh);
+    const ol = F.itens[i].olhos.map((p) => [esp ? -p[0] : p[0], p[1], p[2] + 0.012]), olhos = ol.length ? olhosAcesos(O, b.cabeca, [].concat(...ol)) : null; if (olhos) olhos.material = matOlhoFraco();
+    const an = novoAnimador({ b, lista }, Object.assign({}, O, { s: 1 })); an.anima('parado', 0.016, 0);
+    return { obj, mesh, ossos: b, mao: b.maoD, peito: b.peito, cabeca: b.cabeca, altura: 1.75 * O.s, O, anima: an.anima, ferir: an.ferir, tiro: an.tiro, morrer() { an.st.morreu = true; if (olhos) olhos.visible = false; }, st: an.st, escultura: i };
+  }
   // ajuste (opcional, vitrine/testes): sobrescreve opções
   function criaZumbi(tipo, variacao, ajuste) {
     const { O, r } = opcoes(tipo, variacao);
+    if (tipo === 'andarilho' && DF.Esc && DF.Esc.tem('andarilho')) { const z = montaFraco(O, variacao, ajuste); z.tipo = tipo; return z; }
+    const mu = DF.Mut && DF.Mut.cria(tipo, O, variacao, ajuste, { animador: novoAnimador, olhos: olhosAcesos, noite: () => NOITE8 }); if (mu) { mu.tipo = tipo; return mu; } // v8 (js/mutantes3d.js)
     if (ajuste) { Object.assign(O, ajuste); }
     const z = monta(`z:${tipo}:${variacao | 0}${ajuste ? ':' + JSON.stringify(ajuste) : ''}`, O, r); z.tipo = tipo; return z;
   }
@@ -9719,6 +9892,7 @@
     mochila_paraquedista: { mochila: { k: 1.3, cor: '#4a5236' } },
   };
   function criaSobrevivente(pid, visu) {
+    const novo = DF.Sob && DF.Sob.cria(pid, visu, novoAnimador); if (novo) return novo; // v8 (js/sobreviventes3d.js); null enquanto os arquivos não chegam
     const V = DF.V, r = DF.U.rng(DF.U.hash('sobrevivente', pid));
     // jogador 1: moça de chanel vermelho; jogador 2: rapaz de cabelo castanho curto. Colete tático cinza, calça cargo,
     // lanterna na mão; o detalhe âmbar/azul fica na faixa do braço e no remendo do colete.
@@ -9778,9 +9952,42 @@
     if (O.capacete && O.capacete !== 'capuz') { O.careca = true; O.chanel = false; }
     const h = monta(`h:${tipo}:${va | 0}`, O, r); h.tipo = 'humano'; return h;
   }
-  function setNoite(f) { const k = DF.V.mofoDia + (DF.V.mofoNoite - DF.V.mofoDia) * f; material().emissiveIntensity = k; if (MATO) MATO.opacity = 0.7 + 0.3 * f; CONTORNO.value.setRGB(0.16 - 0.07 * f, 0.18 - 0.08 * f, 0.2 - 0.08 * f); if (MATZ) { MATZ.emissiveIntensity = k; MATZ.color.setRGB(1.05 - 0.05 * f, 1.0 - 0.04 * f, 0.95); } } 
+  function setNoite(f) { if (DF.Esc) DF.Esc.setNoite(f); if (DF.Mut) DF.Mut.setNoite(f); const k = DF.V.mofoDia + (DF.V.mofoNoite - DF.V.mofoDia) * f; material().emissiveIntensity = k; if (MATO) MATO.opacity = 0.7 + 0.3 * f; NOITE8 = f; if (MATO8) MATO8.opacity = 0.25 + 0.65 * f; CONTORNO.value.setRGB(0.16 - 0.07 * f, 0.18 - 0.08 * f, 0.2 - 0.08 * f); if (MATZ) { MATZ.emissiveIntensity = k; MATZ.color.setRGB(1.05 - 0.05 * f, 1.0 - 0.04 * f, 0.95); } } 
 
   DF.Z3 = { criaZumbi, criaSobrevivente, criaHumano, setNoite, material, TIPOS_COM_MODELO: Object.keys(TIPOS) };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>/* js/mutantes3d.js */
+// Mofados esculpidos da versão 8 além do andarilho: um arquivo por tipo em modelos/v8/<tipo>.dfm (feitos em arte/mutantes).
+//   DF.Mut.cria(tipo, O, variacao, ajuste, util) -> mesma interface dos outros, ou null enquanto o arquivo não chega (o jogo usa o V2)
+// Cada variação = escultura × espelho × tom × porte. O animador e os brilhos dos olhos são os de js/zumbis3d.js.
+(function (raiz) {
+  'use strict';
+  const DF = raiz.DF;
+  // espelha: pode trocar os lados (o bombado não: os golpes contam com o braço enorme na direita)
+  const T = {
+    brutamontes: { espelha: false, tons: ['#ffffff', '#e6dccf', '#d6cfd0'], olho: 0.24, larg: [0.98, 0.06] },
+    corredor: { espelha: true, tons: ['#ffffff', '#dfe6e2', '#ecd9c8', '#cfd0d6'], olho: 0.17, larg: [0.95, 0.07] },
+    inchado: { espelha: true, tons: ['#ffffff', '#e2ead0', '#ecdcc0'], olho: 0.18, larg: [0.97, 0.08] },
+  };
+  const OLHOS = {};
+  function cria(tipo, O, variacao, ajuste, util) {
+    const C = T[tipo], F = C && DF.Esc && DF.Esc.tem(tipo); if (!F) return null; const a = ajuste || {}, r = DF.U.rng(DF.U.hash('mutante', tipo, variacao | 0));
+    const i = a.escultura != null ? a.escultura : Math.floor(r() * F.n), es = r() < 0.5, esp = C.espelha && (a.espelho != null ? !!a.espelho : es), tom = C.tons[a.tom != null ? a.tom : Math.floor(r() * C.tons.length)], lar = C.larg[0] + r() * C.larg[1], s = a.s || O.s;
+    Object.assign(O, a, { v8: true, s, cabecaEsc: 1, faltaE: false, faltaD: false, olhoFalta: 0 });
+    const b = {}, lista = []; for (const [nome, pai, p, rt] of F.def(i, esp)) { const o = new THREE.Bone(); o.name = nome; o.position.fromArray(p); o.rotation.set(rt[0], rt[1], rt[2]); if (pai) b[pai].add(o); b[nome] = o; lista.push(o); }
+    b.raiz.updateMatrixWorld(true);
+    const mat = F.material(i, 0, { color: tom }), mesh = new THREE.SkinnedMesh(F.geometria(i, esp), mat); mesh.add(b.raiz); mesh.bind(new THREE.Skeleton(lista), new THREE.Matrix4());
+    if (!mat.map.image) { mesh.visible = false; F.espera(i).then(() => { mesh.visible = true; }); }
+    mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.scale.set(s * lar, s, s * lar);
+    const obj = new THREE.Group(); obj.add(mesh); const ol = (F.itens[i].olhos || []).map((p) => [esp ? -p[0] : p[0], p[1], p[2] + 0.012]); let olhos = null;
+    if (ol.length) { olhos = util.olhos(O, b.cabeca, [].concat(...ol)); if (!OLHOS[tipo]) { OLHOS[tipo] = olhos.material.clone(); OLHOS[tipo].size = C.olho; } olhos.material = OLHOS[tipo]; OLHOS[tipo].opacity = 0.3 + 0.6 * util.noite(); }
+    const an = util.animador({ b, lista }, Object.assign({}, O, { s: 1 })); an.anima('parado', 0.016, 0);
+    return { obj, mesh, ossos: b, mao: b.maoD, peito: b.peito, cabeca: b.cabeca, altura: 1.75 * s, O, anima: an.anima, ferir: an.ferir, tiro: an.tiro, morrer() { an.st.morreu = true; if (olhos) olhos.visible = false; }, st: an.st, escultura: i };
+  }
+  function setNoite(f) { for (const k in OLHOS) OLHOS[k].opacity = 0.3 + 0.6 * f; }
+  DF.Mut = { cria, setNoite, TIPOS: Object.keys(T) };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -15317,6 +15524,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       corpo.appendChild(this.botaoTelaCheia());
       B2('Personalizar HUD', () => DF.HudLayout.edita(this));
       B2('Destravar (controles ou conexão presos)', () => J.destravar());
+      if (DF.Medidor) B2('Copiar medição de desempenho', async () => { const txt = DF.Medidor.texto(); try { await navigator.clipboard.writeText(txt); this.toast('Medição copiada: cole na conversa.'); } catch (e) { this.fecha(); this.copiaTexto(txt); } });
       B2('Copiar diagnóstico', async () => {
         const ex = `papel ${J.papel} pid ${J.pid} cliente ${J.cli ? J.cli.estado : '-'} entrada ativa ${J.entrada.ativo} painel ${!!this.painel} sobre ${!!this.sobre} HUD ${DF.U.ls.get('df-hud') || '{}'}`;
         const txt = DF.U.diagTexto(ex);
@@ -15743,6 +15951,42 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
+<script>/* js/medidor.js */
+// Medidor de desempenho (7.9): quadros por segundo no cantinho e resumo por local para "Copiar medição". Só mede, não muda nada no jogo.
+(function (raiz) {
+  'use strict';
+  const DF = raiz.DF, CH = 'df-med-viva', LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* */ } } };
+  const locais = {}, minutos = []; let ant = 0, cpu = 0, janela = [], ultimo = 0, t0 = 0, min = null, caiu = null, el = null, atual = null, pior10 = [];
+  try { const v = JSON.parse(LS.get(CH) || 'null'); if (v) caiu = v; } catch (e) { /* */ } LS.set(CH, null);
+  const novo = () => ({ n: 0, soma: 0, cpu: 0, hist: new Uint32Array(201), travas: 0, zMax: 0, tri: 0, cham: 0, tex: 0, geo: 0 });
+  const baixo = (h, n) => { let a = 0; for (let i = 200; i >= 0; i--) { a += h[i]; if (a >= n * 0.01) return i; } return 0; }; // ms do 1% mais lento
+  const fps = (ms) => (ms > 0 ? Math.min(120, Math.round(1000 / ms)) : 0);
+  function zumbis(J) { let n = 0; if (J.cena && J.cena.dyn) for (const d of J.cena.dyn.values()) if (d.z && d.z.tipo !== 'sobrevivente' && d.z.tipo !== 'humano' && d.obj && d.obj.visible) n++; return n; }
+  function quadro(ts, J, gasto) { // chamado no fim de cada quadro do jogo
+    const dt = ts - ant; ant = ts; if (!J.eu || !J.cena || !(dt > 0) || dt > 1500 || document.hidden) return;
+    const id = J.eu.local || '?', L = atual = locais[id] || (locais[id] = novo()); L.n++; L.soma += dt; L.cpu += gasto; L.hist[Math.min(200, Math.round(dt))]++; if (dt > 100) L.travas++;
+    janela.push(dt); cpu += gasto; if (!t0) t0 = ts;
+    if (ts - ultimo < 1000) return; ultimo = ts;
+    const m = janela.reduce((a, b) => a + b, 0) / janela.length, p = Math.max(...janela), z = zumbis(J), R = J.cena.ren && J.cena.ren.info; janela = []; cpu = 0;
+    L.zMax = Math.max(L.zMax, z); if (R) { L.tri = Math.max(L.tri, R.render.triangles); L.cham = Math.max(L.cham, R.render.calls); L.tex = Math.max(L.tex, R.memory.textures); L.geo = Math.max(L.geo, R.memory.geometries); }
+    pior10.push(p); if (pior10.length > 10) pior10.shift();
+    const k = Math.floor((ts - t0) / 60000); if (!min || min.k !== k) { min = { k, s: 0, n: 0 }; minutos.push(min); if (minutos.length > 90) minutos.shift(); } min.s += m; min.n++;
+    if (!el) { el = document.createElement('div'); el.id = 'df-medidor'; document.body.appendChild(el); }
+    el.textContent = `${fps(m)} fps · pior ${fps(Math.max(...pior10))} · ${z} ${z === 1 ? 'zumbi' : 'zumbis'}`;
+    LS.set(CH, JSON.stringify({ local: id, fps: fps(m), z, min: k }));
+  }
+  function texto() {
+    const r = raiz.devicePixelRatio || 1, l = [`MEDIÇÃO Dois Faróis ${raiz.DF_VERSAO ? raiz.DF_VERSAO.n : '(dev)'} · tela ${raiz.innerWidth}x${raiz.innerHeight} @${r} · ${navigator.userAgent}`];
+    if (caiu) l.push(`A página fechou sozinha na vez anterior: ${caiu.local}, ${caiu.fps} fps, ${caiu.z} zumbis, minuto ${caiu.min}`);
+    for (const id in locais) { const L = locais[id]; if (L.n > 30) l.push(`${id}: ${Math.round(L.soma / 1000)} s · média ${fps(L.soma / L.n)} fps · 1% pior ${fps(baixo(L.hist, L.n))} fps · travadas ${L.travas} · jogo ${(L.cpu / L.n).toFixed(1)} ms · até ${L.zMax} zumbis · ${Math.round(L.tri / 1000)} mil triângulos · ${L.cham} desenhos · ${L.tex} texturas · ${L.geo} malhas`); }
+    l.push('fps por minuto: ' + minutos.map((m) => fps(m.s / m.n)).join(' ')); return l.join('\n');
+  }
+  // sair do jogo ou trocar de app não conta como queda
+  const some = () => LS.set(CH, null); raiz.addEventListener('pagehide', some); document.addEventListener('visibilitychange', () => { if (document.hidden) some(); });
+  DF.Medidor = { quadro, texto };
+})(window);
+
+</script>
 <script>/* js/jogo.js */
 // Dois Faróis — orquestra tudo: telas, sala, laço fixo, rede, câmera, entrada, salvamento.
 (function (raiz) {
@@ -16167,7 +16411,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // ======================================================================
     quadro(ts, manual) {
       if (!manual) requestAnimationFrame((t) => this.quadro(t));
-      try { this.quadroInterno(ts); } catch (e) { U.erro(e, 'quadro'); } // um quadro com erro não para o laço
+      const m0 = performance.now(); try { this.quadroInterno(ts); } catch (e) { U.erro(e, 'quadro'); } if (DF.Medidor && !manual) DF.Medidor.quadro(ts, this, performance.now() - m0); // um quadro com erro não para o laço
     },
     quadroInterno(ts) {
       this._ultimoQuadro = performance.now();
