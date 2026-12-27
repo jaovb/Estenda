@@ -257,8 +257,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9.6", "build": "20261227184011"};</script>
-<div id="df-versao">7.9.6</div>
+<script>window.DF_VERSAO = {"n": "7.9.7", "build": "20261227185958"};</script>
+<div id="df-versao">7.9.7</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -9369,6 +9369,7 @@
   function geometria(chave, O, r) {
     let c = CACHE.get(chave);
     if (c) return c;
+    if (CACHE.size > 28) for (const [k, v] of CACHE) { if (CACHE.size <= 24) break; if (!(v.geo.userData.usos > 0)) { v.geo.dispose(); CACHE.delete(k); } } // guardava toda variação já vista, sem limite
     const def = defOssos(O), os = criaOssos(def);
     os.b.raiz.updateMatrixWorld(true);
     c = { geo: O.v2 ? constroiV2(O, os, r) : constroiCorpo(O, os, r), def };
@@ -9826,13 +9827,13 @@
     const h = O.cabecaEsc * O.s, um = O.massa, y = (um ? 0.112 : 0.115) * h, z = (um ? 0.19 : 0.122) * h, x = 0.041 * h;
     const pts = pontos ? pontos : um ? [0.052 * h, y, z] : O.olhoFalta === 1 ? [-x, y, z] : O.olhoFalta === -1 ? [x, y, z] : [-x, y, z, x, y, z];
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    const p = new THREE.Points(ge, MATO); p.renderOrder = 20; p.frustumCulled = false; p.name = 'olhos'; cabeca.add(p); return p;
+    ge.userData.usos = 1; const p = new THREE.Points(ge, MATO); p.renderOrder = 20; p.frustumCulled = false; p.name = 'olhos'; cabeca.add(p); return p;
   }
 
   function monta(chave, O, r) {
     const { geo, def } = geometria(chave, O, r);
     const ossos = criaOssos(def);
-    const mesh = new THREE.SkinnedMesh(geo, O.v2 ? materialZ() : material());
+    geo.userData.usos = (geo.userData.usos || 0) + 1; const mesh = new THREE.SkinnedMesh(geo, O.v2 ? materialZ() : material());
     mesh.add(ossos.b.raiz);
     mesh.bind(new THREE.Skeleton(ossos.lista));
     mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
@@ -10608,7 +10609,7 @@
   // número de luzes no meio do jogo recompila todos os materiais e trava por um instante
   const luzPedida = (cor, forca, alcance, queda) => { const o = new THREE.Object3D(); Object.assign(o, { pedeLuz: true, color: new THREE.Color(cor), intensity: forca, distance: alcance, decay: queda || 1 }); if (raiz.DF.Atmos) raiz.DF.Atmos.pedidos.add(o); return o; };
   // tira da cena; personagens soltam a textura de ossos do esqueleto (criada pelo renderer para cada SkinnedMesh)
-  const tira3d = (o) => { if (!o) return; if (o.parent) o.parent.remove(o); if (o.traverse) o.traverse((k) => { if (k.isSkinnedMesh && k.skeleton && k.skeleton.dispose) k.skeleton.dispose(); }); };
+  const tira3d = (o) => { if (!o) return; if (o.parent) o.parent.remove(o); if (o.traverse) o.traverse((k) => { if (k.isSkinnedMesh && k.skeleton && k.skeleton.dispose) k.skeleton.dispose(); if (k.geometry && k.geometry.userData.usos > 0 && --k.geometry.userData.usos === 0) k.geometry.dispose(); }); }; // último corpo com esta malha: sai da memória da placa (antes ficava para sempre)
   // chão em camadas: detalhe A (2 escalas) e B misturados por máscara de ruído, × textura macro do local, com normal map
   function materialChao(macro, ter) {
     const D = DF.Tex.detalheChao(ter.solo === 'urbano' ? 'urbano' : 'mato');
@@ -11931,11 +11932,12 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   }
 
   // ---------------------------------------------------------------------
+  const _mP = new THREE.Matrix4(), _vP = new THREE.Vector3(), _sP = new THREE.Vector3(), _qP = new THREE.Quaternion(), _eP = new THREE.Euler(), _cP = new THREE.Color();
   // Efeitos: traçadores, clarão do cano, cápsulas, sangue, poças, loot com feixe
   // ---------------------------------------------------------------------
   class Efeitos {
     constructor(C) {
-      this.C = C; this.lista = []; this.ps = []; this.decais = []; this.texIcone = new Map();
+      this.C = C; this.lista = []; this.ps = []; this.montaConjuntos(); this.texIcone = new Map();
       this.part = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.6 }), 500);
       this.part.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(500 * 3), 3);
       this.part.count = 0; this.part.frustumCulled = false; C.cena.add(this.part);
@@ -11953,7 +11955,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, cor); gr.addColorStop(0.4, cor + '88'); gr.addColorStop(1, cor + '00');
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
     }
-    limpa() { for (const e of this.lista) { if (e.obj) tira3d(e.obj); if (e.luz) e.luz.intensity = 0; } this.lista = []; this.ps = []; for (const d of this.decais) tira3d(d); this.decais = []; }
+    limpa() { for (const e of this.lista) { if (e.obj) tira3d(e.obj); if (e.luz) e.luz.intensity = 0; } this.lista = []; this.ps = []; const P = this.pocas; P.n = 0; P.i = -1; P.vida.fill(0); P.malha.count = 0; P.malha.visible = false; for (const m of this.lootM) { m.count = 0; m.visible = false; } }
     particula(x, y, z, vx, vy, vz, vida, cor, tam, grav = 9, chao = true) { if (this.ps.length < 480) this.ps.push({ x, y, z, vx, vy, vz, vida, max: vida, cor: new THREE.Color(cor).convertSRGBToLinear(), tam, grav, chao, r: Math.random() * 3 }); }
     tiro(ev) {
       const C = this.C, a = ev.a, ca = Math.cos(a), sa = Math.sin(a), def = B.itens[ev.arma] || {}, z = ev.z || 1.2;
@@ -11977,13 +11979,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (Math.random() < 0.5) this.poca(x + Math.cos(a) * 0.6, y + Math.sin(a) * 0.6, 0.35);
     }
     poca(x, y, r, cor = '#090101', vida = 25) {
-      // poça irregular de sangue escuro (sem luz própria para não virar vermelho vivo)
-      const geo = new THREE.CircleGeometry(r * (0.7 + Math.random() * 0.4), 16), P = geo.attributes.position;
-      for (let i = 1; i < P.count; i++) { const f = 0.65 + Math.random() * 0.55; P.setXY(i, P.getX(i) * f, P.getY(i) * f); }
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.8, depthWrite: false }));
-      m.rotation.x = -Math.PI / 2; m.scale.y = 0.7 + Math.random() * 0.5; m.position.set(x, 0.025 + Math.random() * 0.005, y); this.C.cena.add(m);
-      this.decais.push(m); m.userData.vida = vida;
-      if (this.decais.length > 40) tira3d(this.decais.shift());
+      // todas as poças num desenho só (7.9.7): eram até 40 malhas transparentes empilhadas, cada uma pintada por cima da outra
+      const P = this.pocas, i = P.i = (P.i + 1) % P.max, k = r * (0.7 + Math.random() * 0.4); P.n = Math.min(P.max, P.n + 1); P.vida[i] = vida; P.opa.array[i] = 1;
+      _eP.set(0, Math.random() * TAU, 0); _mP.compose(_vP.set(x, 0.022, y), _qP.setFromEuler(_eP), _sP.set(k, 1, k * (0.7 + Math.random() * 0.5)));
+      P.malha.setMatrixAt(i, _mP); P.malha.setColorAt(i, _cP.set(cor)); P.malha.count = P.n; P.malha.visible = true; P.malha.instanceMatrix.needsUpdate = P.malha.instanceColor.needsUpdate = P.opa.needsUpdate = true;
     }
     lascas(x, y, tipo) {
       const cor = tipo === 'arvore' ? '#8a6a44' : tipo === 'pedra' || tipo === 'entulho' ? '#8a8a84' : tipo === 'sucata' ? '#7a6a5a' : tipo === 'constr' ? '#7a6a54' : '#6a5a40';
@@ -12037,18 +12036,37 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.lista.push({ obj: m, vida: 4, max: 4, tipo: 'ping' });
     }
     // item no chão: objeto pequeno + feixe vertical na cor da raridade + ícone flutuante
+    // item no chão: só o ícone é próprio; caixa, brilho e feixe de todos os itens saem em três desenhos (eram cinco por item)
     objLoot(e) {
-      const g = new THREE.Group(), cor = V.raridades[e.s] || V.raridades[0];
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.22), new THREE.MeshStandardMaterial({ color: '#5a5448', roughness: 0.7 }));
-      base.position.y = 0.06; base.castShadow = true; g.add(base);
-      const feixe = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texFeixe(), color: cor, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false }));
-      feixe.center.set(0.5, 0); feixe.scale.set(0.45, 2.2 + e.s * 0.5, 1); feixe.renderOrder = 12; g.add(feixe);
-      const ic = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.texIc(e.t, cor), transparent: true, depthWrite: false, depthTest: false }));
-      ic.position.y = 0.9; ic.scale.set(0.7, 0.7, 1); ic.renderOrder = 13; g.add(ic);
-      const halo = new THREE.Mesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshBasicMaterial({ map: this.texRadial(cor), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-      halo.rotation.x = -Math.PI / 2; halo.position.y = 0.03; g.add(halo);
-      g.userData = { ic, feixe };
+      const g = new THREE.Group(), cor = V.raridades[e.s] || V.raridades[0], k = e.t + cor;
+      let mt = this._matIc.get(k); if (!mt) { mt = new THREE.SpriteMaterial({ map: this.texIc(e.t, cor), transparent: true, depthWrite: false, depthTest: false }); mt.userData.fixo = true; this._matIc.set(k, mt); }
+      const ic = new THREE.Sprite(mt); ic.position.y = 0.9; ic.scale.set(0.7, 0.7, 1); ic.renderOrder = 13; g.add(ic);
+      g.userData = { ic, cor, alto: 2.2 + e.s * 0.5, feixe: { visible: true } };
       return g;
+    }
+    montaConjuntos() {
+      const C = this.C, MAX = 48, L = 64; this._matIc = new Map();
+      const geo = new THREE.CircleGeometry(1, 18), Q = geo.attributes.position, r = U.rng(77); for (let i = 1; i < Q.count; i++) { const f = i === Q.count - 1 ? 0 : 0.65 + r() * 0.55; if (f) Q.setXY(i, Q.getX(i) * f, Q.getY(i) * f); } Q.setXY(Q.count - 1, Q.getX(1), Q.getY(1)); geo.rotateX(-Math.PI / 2);
+      const opa = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1); opa.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('opa', opa);
+      // escreve profundidade: onde duas poças se cruzam, o ponto é pintado uma vez só
+      const mat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: true, depthFunc: THREE.LessDepth }); mat.userData.fixo = true;
+      mat.onBeforeCompile = (sh) => { sh.vertexShader = 'attribute float opa; varying float vOpa;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvOpa = opa;'); sh.fragmentShader = 'varying float vOpa;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n\tif (vOpa < 0.02) discard; diffuseColor.a *= vOpa;'); };
+      const conj = (g, m, n, ordem) => { const im = new THREE.InstancedMesh(g, m, n); im.setColorAt(0, _cP.set('#ffffff')); im.count = 0; im.visible = false; im.frustumCulled = false; im.renderOrder = ordem; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); C.cena.add(im); return im; };
+      this.pocas = { malha: conj(geo, mat, MAX, -1), opa, vida: new Float32Array(MAX), n: 0, i: -1, max: MAX };
+      const fixo = (m) => { m.userData.fixo = true; return m; }, add = { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false };
+      const caixa = conj(new THREE.BoxGeometry(0.3, 0.12, 0.22).translate(0, 0.06, 0), fixo(new THREE.MeshStandardMaterial({ color: '#5a5448', roughness: 0.92 })), L, 0); caixa.castShadow = true;
+      const halo = conj(new THREE.CircleGeometry(0.6, 20).rotateX(-Math.PI / 2).translate(0, 0.03, 0), fixo(new THREE.MeshBasicMaterial(Object.assign({ map: this.texRadial('#ffffff'), opacity: 0.55 }, add))), L, 0);
+      const feixe = conj(new THREE.PlaneGeometry(0.45, 1).translate(0, 0.5, 0), fixo(new THREE.MeshBasicMaterial(Object.assign({ map: this.texFeixe(), opacity: 0.4, depthTest: false }, add))), L, 12);
+      this.lootM = [caixa, halo, feixe];
+    }
+    desenhaLoot() {
+      const C = this.C, [caixa, halo, feixe] = this.lootM; let n = 0, f = 0;
+      for (const d of C.dyn.values()) {
+        if (d.k !== 'L' || !d.obj || !d.obj.visible || n >= 64) continue; const o = d.obj, u = o.userData; if (!u.cor || Math.abs(o.position.x - C.alvo.x) > 17 || Math.abs(o.position.z - C.alvo.z) > 13) continue;
+        _mP.makeTranslation(o.position.x, o.position.y, o.position.z); caixa.setMatrixAt(n, _mP); halo.setMatrixAt(n, _mP); halo.setColorAt(n, _cP.set(u.cor)); n++;
+        if (u.feixe.visible) { _mP.compose(o.position, C.cam.quaternion, _sP.set(1, u.alto, 1)); feixe.setMatrixAt(f, _mP); feixe.setColorAt(f, _cP); f++; }
+      }
+      for (const [m, q] of [[caixa, n], [halo, n], [feixe, f]]) { m.count = q; m.visible = q > 0; if (q) { m.instanceMatrix.needsUpdate = true; if (m !== caixa) m.instanceColor.needsUpdate = true; } }
     }
     texFeixe() {
       if (this._feixe) return this._feixe;
@@ -12123,7 +12141,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         if (e.tipo === 'luz' && e.luz && e.max) e.luz.intensity = 3 * Math.max(0, e.vida / e.max);
         if (e.vida <= 0) { if (e.obj) tira3d(e.obj); if (e.luz) e.luz.intensity = 0; if (e.fim) e.fim(); this.lista.splice(i, 1); }
       }
-      for (let i = this.decais.length - 1; i >= 0; i--) { const d = this.decais[i]; d.userData.vida -= dt; if (d.userData.vida < 5) d.material.opacity = Math.max(0, d.userData.vida / 5) * 0.85; if (d.userData.vida <= 0) { tira3d(d); this.decais.splice(i, 1); } }
+{ const P = this.pocas; let vivas = 0, mudou = false; for (let i = 0; i < P.n; i++) { if (P.vida[i] <= 0) continue; P.vida[i] -= dt; if (P.vida[i] > 0) vivas++; if (P.vida[i] < 5) { P.opa.array[i] = Math.max(0, P.vida[i] / 5); mudou = true; } } if (mudou) P.opa.needsUpdate = true; if (!vivas && P.n) { P.n = 0; P.i = -1; P.malha.count = 0; P.malha.visible = false; } }
+      this.desenhaLoot();
     }
   }
 
@@ -16027,7 +16046,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 (function (raiz) {
   'use strict';
   const DF = raiz.DF, CH = 'df-med-viva', LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* */ } } };
-  const locais = {}, minutos = []; let ant = 0, cpu = 0, janela = [], ultimo = 0, t0 = 0, min = null, caiu = null, el = null, atual = null, pior10 = [];
+  const locais = {}, minutos = []; let ant = 0, cpu = 0, janela = [], ultimo = 0, t0 = 0, min = null, caiu = null, el = null, atual = null, pior10 = [], grava = 0;
   try { const v = JSON.parse(LS.get(CH) || 'null'); if (v) caiu = v; } catch (e) { /* */ } LS.set(CH, null);
   const novo = () => ({ n: 0, soma: 0, cpu: 0, hist: new Uint32Array(201), travas: 0, zMax: 0, tri: 0, cham: 0, tex: 0, geo: 0 });
   const baixo = (h, n) => { let a = 0; for (let i = 200; i >= 0; i--) { a += h[i]; if (a >= n * 0.01) return i; } return 0; }; // ms do 1% mais lento
@@ -16044,7 +16063,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     const k = Math.floor((ts - t0) / 60000); if (!min || min.k !== k) { min = { k, s: 0, n: 0 }; minutos.push(min); if (minutos.length > 90) minutos.shift(); } min.s += m; min.n++;
     if (!el) { el = document.createElement('div'); el.id = 'df-medidor'; document.body.appendChild(el); }
     el.textContent = `${fps(m)} fps · pior ${fps(Math.max(...pior10))} · ${z} ${z === 1 ? 'zumbi' : 'zumbis'} · nitidez ${DF.Resolucao ? Math.round(DF.Resolucao.valor() / 2 * 100) : 100}%`;
-    LS.set(CH, JSON.stringify({ local: id, fps: fps(m), z, min: k }));
+    if (++grava % 5 === 0) LS.set(CH, JSON.stringify({ local: id, fps: fps(m), z, min: k }));
   }
   function texto() {
     const r = raiz.devicePixelRatio || 1, l = [`MEDIÇÃO Dois Faróis ${raiz.DF_VERSAO ? raiz.DF_VERSAO.n : '(dev)'} · tela ${raiz.innerWidth}x${raiz.innerHeight} @${r} · ${navigator.userAgent}`];
@@ -16072,8 +16091,9 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   function janela(J, fps, ts) { // decide a cada 2,5 s
     if (pula > 0) { pula--; return; } // a troca de resolução mexe no quadro: não conta
     if (prova) { const p = prova; prova = null;
-      if (p.d > 0 && fps < p.fps * 1.06 && fps < 52) { nivel--; aplica(J); pula = 1; calmaAte = ts + castigo; castigo = Math.min(600000, castigo * 2); return; } // baixar não ajudou: volta
-      if (p.d < 0 && fps < 53) { nivel++; aplica(J); pula = 1; calmaAte = ts + castigo; castigo = Math.min(600000, castigo * 2); return; } // subiu demais: volta
+      // só desfaz quando é a trava de 30 do modo Pouca Energia: numa horda o fps cai por outro motivo, e voltar a subir piorava tudo
+      if (p.d > 0 && Math.abs(fps - p.fps) < 1.5 && fps > 28 && fps < 31.5) { nivel--; aplica(J); pula = 1; calmaAte = ts + castigo; castigo = Math.min(240000, castigo * 2); return; } // baixar não ajudou: volta
+      if (p.d < 0 && fps < 53) { nivel++; aplica(J); pula = 1; calmaAte = ts + castigo; castigo = Math.min(240000, castigo * 2); return; } // subiu demais: volta
     }
     if (fps < 52) { boas = 0; if (++ruins >= 2 && nivel < NIVEIS.length - 1 && ts > calmaAte) vai(J, 1, ts, fps); }
     else { ruins = 0; if (fps > 57 && ++boas >= 8 && nivel > 0 && NIVEIS[nivel] < dpr && ts > calmaAte) vai(J, -1, ts, fps); }
