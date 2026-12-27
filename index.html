@@ -257,8 +257,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "7.9.4", "build": "20261227174115"};</script>
-<div id="df-versao">7.9.4</div>
+<script>window.DF_VERSAO = {"n": "7.9.5", "build": "20261227181006"};</script>
+<div id="df-versao">7.9.5</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -10712,6 +10712,15 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   }
   let _texCopa = null, _sombraCopa = null;
   const mapaCopa = () => { if (!_texCopa) { _texCopa = texCopa(); _texCopa.userData = { fixo: true }; } return _texCopa; };
+  // copa que some por inteiro (7.9.5): 'sumida' vai de 0 a 1 em cada árvore; as folhas rareiam e, em 1, nada é desenhado na tela
+  // (sem custo por ponto). A sombra tem material próprio e continua no chão: a mata não clareia quando a copa some.
+  function folhaSome(mat) {
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'attribute float sumida; varying float vSumida;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n\tvSumida = sumida; if (sumida > 0.98) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
+      sh.fragmentShader = 'varying float vSumida;\n' + sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n\tif (vSumida > 0.01 && fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy * 0.5), vec2(0.06711056, 0.00583715)))) < vSumida) discard;');
+    };
+    return mat;
+  }
   // a sombra também respeita o recorte das folhas
   const sombraCopa = () => _sombraCopa || (_sombraCopa = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: mapaCopa(), alphaTest: 0.4, side: THREE.DoubleSide }));
   function copaGeo(sem, cartoes = 120) {
@@ -10858,7 +10867,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       concreto: std({ map: T.concreto() }), grade: std({ map: T.chapa(), metalness: 0.35, roughness: 0.6 }), chapa: std({ map: T.chapa(), metalness: 0.3, roughness: 0.65 }),
       azulejo: std({ map: T.ladrilho() }), carro: std({ roughness: 0.55, metalness: 0.35 }),
       feno: std({ map: T.feno() }), metal: std({ map: T.chapa(), metalness: 0.5, roughness: 0.5 }), escuro: std({}), pedra: std({ map: T.rocha() }),
-      casca: std({ map: T.casca() }), folhas: std({ map: mapaCopa(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }),
+      casca: std({ map: T.casca() }), folhas: folhaSome(std({ map: mapaCopa(), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 })),
       terra: std({ map: T.terra() }), tecido: std({ map: T.terra(), roughness: 1 }), borracha: std({ roughness: 0.95 }),
       vidro: std({ roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.7 }), emissivo: new THREE.MeshBasicMaterial({ vertexColors: true }),
       piso: { // pisos não têm cor por vértice
@@ -11095,7 +11104,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         mk('tronco', new THREE.CylinderGeometry(0.1, 0.2, 1, 7).translate(0, 0.5, 0), M.casca, n);
         const copa = mk('copa', copaGeo(11), M.folhas, n); copa.customDepthMaterial = sombraCopa();
         grupos.arvore.forEach((e, i) => { this.nos.idx.set(e.id, i); copa.setColorAt(i, new THREE.Color(coresCopa[e.c % coresCopa.length])); });
-        this.transp = [0, 1].map(() => { const m = new THREE.Mesh(copa.geometry, new THREE.MeshStandardMaterial({ map: M.folhas.map, vertexColors: true, color: '#5a6040', transparent: true, opacity: 0.3, alphaTest: 0.12, roughness: 1, depthWrite: false })); m.visible = false; m.matrixAutoUpdate = false; this.estatico.add(m); return m; });
+        copa.geometry.setAttribute('sumida', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); copa.geometry.attributes.sumida.setUsage(THREE.DynamicDrawUsage);
+        this.nos.copas = grupos.arvore.map((e, i) => { const vr = (e.c || 0) / 10; return { id: e.id, i, x: e.x, y: e.y, alt: 3.4 + vr * 1.6, R: 1.3 * (1.5 + vr * 0.9), some: 0, alvo: 0 }; });
       }
       this.nos.var = new Map();
       if (grupos.pedra) { // 4 variações (aglomerados de 1–3 pedras) + sombra de contato
@@ -11168,7 +11178,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const piv = new THREE.Group(); g.add(piv);
       const casca = this._cascaQueda || (this._cascaQueda = new THREE.MeshStandardMaterial({ map: M.casca.map, color: V.arvore.tronco, roughness: 0.95 })); casca.userData.fixo = true;
       const tr = new THREE.Mesh(m.tronco.geometry, casca); tr.scale.set(1 + vr * 0.3, alt, 1 + vr * 0.3); tr.position.y = 0.45; tr.castShadow = true; piv.add(tr); // começa acima do toco
-      const cp = new THREE.Mesh(m.copa.geometry, M.folhas.clone()); cp.material.userData = {}; const ci = this.nos.idx.get(e.id), cc = new THREE.Color();
+      const gq = m.copa.geometry.clone(); gq.deleteAttribute('sumida'); const cp = new THREE.Mesh(gq, M.folhas.clone()); cp.material.userData = {}; const ci = this.nos.idx.get(e.id), cc = new THREE.Color();
       if (m.copa.instanceColor && ci != null) { m.copa.getColorAt(ci, cc); cp.material.color.copy(cc); }
       cp.customDepthMaterial = sombraCopa(); cp.scale.setScalar(esc); cp.position.y = alt + 0.2; cp.castShadow = true; piv.add(cp);
       let ox = 1, oz = 0; // direção da queda: para longe do jogador mais perto
@@ -11225,23 +11235,19 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         if (m.d) { if (m.d.z) m.d.z.anima('morto', dt); if (m.t > 5) m.d.obj.position.y = -(m.t - 5) * 0.5 * (m.d.z ? m.d.z.O.s : 1); }
         if (m.t > 7) { if (m.d) tira3d(m.d.obj); this.mortos.delete(id); }
       }
-      // copa semitransparente quando alguém passa embaixo
-      if (this.nos && this.nos.malhas.copa) {
-        const copa = this.nos.malhas.copa; let k = 0;
-        // devolve as copas escondidas — só das árvores que continuam em pé (a cortada já tem a copa fora: não pode voltar a flutuar)
-        if (this._copaEsc) for (const [i, mtx, id] of this._copaEsc) if (this.nosEstado.get(id) === 1) copa.setMatrixAt(i, mtx);
-        if (this._copaEsc && this._copaEsc.length) copa.instanceMatrix.needsUpdate = true;
-        this._copaEsc = [];
-        for (const t of this.transp) t.visible = false;
-        for (const j of ents) if (j.k === 'J') for (const n of this.nosLista) {
-          if (n.t !== 'arvore' || k >= this.transp.length || this.nosEstado.get(n.id) !== 1) continue;
-          if (U.dist2(n.x, n.y, j.x, j.y) > 2.4 * 2.4) continue;
-          const i = this.nos.idx.get(n.id), mtx = new THREE.Matrix4(); copa.getMatrixAt(i, mtx);
-          if (mtx.elements[13] < -10) continue;
-          this._copaEsc.push([i, mtx.clone(), n.id]);
-          this.transp[k].matrix.copy(mtx); this.transp[k].visible = true; k++;
-          copa.setMatrixAt(i, comp(0, -60, 0, 0)); copa.instanceMatrix.needsUpdate = true;
+      // copas que tapam a vista de quem joga somem por inteiro (as do parceiro, só as que estão em cima dele)
+      if (this.nos && this.nos.copas) {
+        const at = this.nos.malhas.copa.geometry.attributes.sumida, tg = Math.tan(DF.Atmos ? DF.Atmos.CAMERA.inclinacao : 0.5), gente = []; let mudou = false;
+        for (const j of ents) if (j.k === 'J') gente.push([j.x, j.y, this.eu && j.id === this.eu.id ? 2.2 : 0.4]);
+        const passo = Math.min(1, dt * 5);
+        for (const c of this.nos.copas) {
+          // a câmera é inclinada: na tela, a copa cobre o chão que fica atrás dela
+          const cy = c.y - c.alt * tg; let alvo = 0;
+          for (const [x, y, folga] of gente) { const l = c.R + folga + (c.alvo ? 0.7 : 0); if (U.dist2(c.x, cy, x, y) < l * l || U.dist2(c.x, c.y, x, y) < 1.6 * 1.6) { alvo = 1; break; } }
+          c.alvo = alvo; if (c.some === alvo) continue;
+          c.some = alvo > c.some ? Math.min(1, c.some + passo) : Math.max(0, c.some - passo); at.array[c.i] = c.some; mudou = true;
         }
+        if (mudou) at.needsUpdate = true;
       }
       // telhados somem quando eu estou embaixo (para ver dentro da casa)
       if (this.eu) for (const d of this.dyn.values()) if (d.teto) d.obj.visible = U.dist2(d.obj.position.x, d.obj.position.z, this.eu.x, this.eu.y) > 3.4 * 3.4;
