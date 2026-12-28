@@ -268,8 +268,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "8.0", "build": "20261228130906"};</script>
-<div id="df-versao">8.0</div>
+<script>window.DF_VERSAO = {"n": "8.0.1", "build": "20261228142002"};</script>
+<div id="df-versao">8.0.1</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -8306,10 +8306,13 @@
   // se a rede falhar (ou vier outra coisa no lugar do modelo), tenta de novo: 3, 6, 12, 24 e 48 s; até lá vale o modelo antigo
   function busca(tipo, preguica, n) {
     return fetch((DF.Esc.base || 'modelos/v8/') + (DF.arqModelo || String)(tipo + '.dfm'), n > 0 && n % 2 === 0 ? { cache: 'reload' } : {}).then((r) => { if (!r.ok) throw new Error('modelo ' + tipo + ': ' + r.status); return r.arrayBuffer(); })
-      .then((b) => { const c = Conjunto(b, preguica); return c.decodificado.then(() => (PRONTOS[tipo] = c)); })
-      .catch((e) => { console.warn('[esculpidos]', e.message); if (n >= 5) { delete PEDIDOS[tipo]; return null; } return new Promise((ok) => setTimeout(ok, 3000 * 2 ** n)).then(() => busca(tipo, preguica, n + 1)); });
+      .then((b) => { const c = Conjunto(b, preguica); return c.decodificado.then(() => { PRONTOS[tipo] = c; BAIXA.n--; conta(); if (DF.Esc.aoChegar) try { DF.Esc.aoChegar(tipo); } catch (e) { console.warn('[esculpidos]', e.message); } return c; }); })
+      .catch((e) => { console.warn('[esculpidos]', e.message); if (n >= 5) { delete PEDIDOS[tipo]; BAIXA.n--; conta(); return null; } return new Promise((ok) => setTimeout(ok, 3000 * 2 ** n)).then(() => busca(tipo, preguica, n + 1)); });
   }
-  function carrega(tipo, preguica) { return PEDIDOS[tipo] || (PEDIDOS[tipo] = busca(tipo, preguica, 0)); }
+  // canto da tela, ao lado da versão: mostra enquanto ainda faltam modelos (até lá aparece o antigo)
+  const BAIXA = { n: 0 };
+  function conta() { const v = typeof document !== 'undefined' && document.getElementById('df-versao'); if (!v) return; let s = v.querySelector('span'); if (!s) { s = document.createElement('span'); s.style.cssText = 'position:absolute;left:0;bottom:13px;white-space:nowrap'; v.appendChild(s); } s.textContent = BAIXA.n > 0 ? 'baixando gráficos…' : ''; }
+  function carrega(tipo, preguica) { if (PEDIDOS[tipo]) return PEDIDOS[tipo]; BAIXA.n++; conta(); return (PEDIDOS[tipo] = busca(tipo, preguica, 0)); }
   function setNoite(f) { if (raiz.DF.Atmos) VIVO.value.set(1.5 - 0.5 * f, 1.65 - 0.80 * f, 1.6 + 0.35 * f, 1.4 - 1.1 * f); /* de noite, sem lanterna em cima, o brilho não muda: ninguém é visto de mais longe */ BRILHO.value = 0.35 + 0.75 * f; CONTORNO.value.setRGB(0.13 - 0.06 * f, 0.14 - 0.06 * f, 0.16 - 0.05 * f); }
 
   // ---------- sombra leve: malha reduzida que só existe no passe de sombra (nada é desenhado na imagem) ----------
@@ -11839,6 +11842,12 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     }
 
     // ---------------- entidades dinâmicas ----------------
+    // um modelo novo terminou de baixar no meio do jogo: refaz quem ainda está com o antigo (na próxima sincronização)
+    modeloChegou(tipo) {
+      const gente = tipo === 'jogadores' || tipo === 'equipamentos' || tipo === 'armas'; if (gente && !(DF.Esc.tem('jogadores') && DF.Esc.tem('equipamentos'))) return;
+      for (const [id, d] of [...this.dyn]) if (gente ? d.k === 'J' : d.k === 'I' && d.t === tipo) { this.tira(id, d); this.dyn.delete(id); }
+      if (gente) this._rtK = null;
+    }
     tira(id, d) { if (d.obj) tira3d(d.obj); if (d.luz) { d.luz.intensity = 0; d.luz.shadow.autoUpdate = false; } }
     // ents: objetos interpolados {id,k,t,x,y,a,s,v,c,e,mira,r}; ctx: {pid, noite, dt}
     sincroniza(ents, ctx) {
@@ -16977,7 +16986,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 
     iniciar() {
       const c3d = document.getElementById('c3d');
-      this.cena = new DF.Cena(c3d); this.cena.opc.numeros = this.opc.numeros;
+      this.cena = new DF.Cena(c3d); if (DF.Esc) DF.Esc.aoChegar = (tipo) => this.cena.modeloChegou(tipo); this.cena.opc.numeros = this.opc.numeros;
       this.hudCv = document.getElementById('hud'); this.hudG = this.hudCv.getContext('2d');
       this.entrada = new DF.Entrada(c3d); this.entrada.autoTiro = DF.U.ls.get('df-autotiro') === '1'; // versão 7: desligado por padrão
       this.entrada.aoTecla = (k) => this.tecla(k);
