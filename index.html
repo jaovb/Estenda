@@ -80,7 +80,7 @@
   .resumoMundo { font-size: 12px; color: var(--texto2); margin: -4px 0 4px; }
   .escolhaMundo { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 8px 10px; border-radius: 10px; background: rgba(236,230,218,0.07); font-size: 12px; } .escolhaMundo b { font-size: 13px; } .escolhaMundo span { color: var(--texto2); }
   body.editandoHud .hudSobre { outline: 2px dashed #e05040 !important; }
-  #parceiro.fora { opacity: 0.55; padding: 3px 10px 3px 4px; } #parceiro.fora .ret { width: 26px; height: 26px; } #parceiro.fora .ret canvas { width: 17px !important; height: 17px !important; } #parceiro.fora .nome { font-size: 11px; font-weight: 500; }
+  .par.fora { opacity: 0.55; padding: 3px 10px 3px 4px; } .par.fora .ret { width: 26px; height: 26px; } .par.fora .ret canvas { width: 17px !important; height: 17px !important; } .par.fora .nome { font-size: 11px; font-weight: 500; }
   #hudEdicao { position: fixed; inset: 0; z-index: 60; touch-action: none; }
   #hudEdicao .grade { position: absolute; inset: 0; background-image: linear-gradient(rgba(236,230,218,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(236,230,218,0.05) 1px, transparent 1px); background-size: 24px 24px; pointer-events: none; }
   #hudEdicao .selecao { position: absolute; border: 2px solid #d9962b; border-radius: 12px; pointer-events: none; display: none; }
@@ -125,10 +125,12 @@
   .subiu b { font-size: 20px; color: #f0d080; } .subiu span { font-size: 13px; color: var(--texto); }
   @keyframes subiu { 0% { opacity: 0; transform: scale(0.7); } 12% { opacity: 1; transform: scale(1.08); } 20% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
   .xpInfo { display: flex; flex-direction: column; gap: 1px; font-size: 11px; color: var(--texto2); margin: 4px 0; } .xpInfo b { color: #e0c070; font-size: 13px; }
-  #parceiro { position: absolute; right: calc(80px + var(--sr)); top: calc(10px + var(--st)); display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 26px; background: var(--vidro); border: 1px solid var(--linha); pointer-events: none; }
+  #parceiro { position: absolute; right: calc(80px + var(--sr)); top: calc(10px + var(--st)); display: flex; flex-direction: row-reverse; gap: 6px; pointer-events: none; }
+  .sobre input.grande { text-transform: none; letter-spacing: normal; font-size: 22px; }
+  .par { display: flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 26px; background: var(--vidro); border: 1px solid var(--linha); max-width: 150px; box-sizing: border-box; } .par .nome, .par .onde { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 88px; } .par.fora { max-width: none; } .par.fora .nome { max-width: none; } #parceiro .par.oculto { display: none; }
   #parceiro .ret { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--p2); }
   #parceiro .nome { font-size: 13px; font-weight: 650; } #parceiro .onde { font-size: 11px; color: var(--texto2); }
-  #parceiro.caido { border-color: #c0402c; } #parceiro.caido .onde { color: #ff7a5e; font-weight: 700; }
+  #parceiro .par.caido { border-color: #c0402c; } #parceiro .par.caido .onde { color: #ff7a5e; font-weight: 700; }
   .bt { position: absolute; width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--linha); background: var(--vidro); display: grid; place-items: center; padding: 0; }
   .bt:active, .bt.ativo { background: var(--vidro2); border-color: rgba(236,230,218,0.4); }
   .bt canvas { width: 26px; height: 26px; pointer-events: none; }
@@ -268,8 +270,8 @@
 <div id="vinheta"></div>
 <div id="ui"></div>
 <!-- módulos (o build.py junta tudo num arquivo só) -->
-<script>window.DF_VERSAO = {"n": "8.0.1", "build": "20261228142002"};</script>
-<div id="df-versao">8.0.1</div>
+<script>window.DF_VERSAO = {"n": "8.0.2", "build": "20261228144626"};</script>
+<div id="df-versao">8.0.2</div>
 <script>/* js/three.min.js */
 /**
  * @license
@@ -1300,8 +1302,8 @@
   'use strict';
   const V = {
     // os dois jogadores se distinguem pela cor da lanterna e por um detalhe da roupa
-    jogadores: { 1: '#d9962b', 2: '#4f9fc0' },       // detalhe de roupa (lenço/faixa)
-    lanterna: { 1: '#ffc477', 2: '#a9dcff' },
+    jogadores: { 1: '#d9962b', 2: '#4f9fc0', 3: '#7fb45a' },       // detalhe de roupa (lenço/faixa)
+    lanterna: { 1: '#ffc477', 2: '#a9dcff', 3: '#d6f0b8' },
 
     material: { rugosidade: 0.92, metal: 0.0 },
 
@@ -1860,12 +1862,12 @@
         const L = this.locais.sitio;
         j = this.jogadores[pid] = {
           pid, nome: nome || `Jogador ${pid}`, token: token || null, local: 'sitio',
-          x: L.spawn.x + (pid === 1 ? -0.8 : 0.8), y: L.spawn.y, ang: -Math.PI / 2,
+          x: L.spawn.x + (pid === 1 ? -0.8 : pid === 2 ? 0.8 : 0), y: L.spawn.y, ang: -Math.PI / 2,
           vida: B.jogador.vidaBase, fome: 100, sede: 100, energia: 100, xp: 0, nivel: 1, pontos: 0,
           mochila: Inv.cria(B.jogador.mochila), equip: {}, objFeitos: [],
         };
       }
-      if (token) j.token = token; if (nome) j.nome = nome;
+      if (token) j.token = token; if (nome) j.nome = nome; if (!j.corpo) j.corpo = +pid === 2 ? 'ele' : 'ela'; // aparência: do personagem, não da vaga
       for (const s of SLOTS) if (!(s in j.equip)) j.equip[s] = null;
       j.estat = Object.assign({ mortes: 0, abates: 0, coletas: 0, tiros: 0, viagens: {}, baus: 0, crafts: {}, levantou: 0 }, j.estat || {});
       j.objFeitos = j.objFeitos || [];
@@ -1877,7 +1879,14 @@
       this.ajustaMochila(j);
       return j;
     }
-    parceiro(pid) { for (const k in this.jogadores) if (+k !== +pid) return this.jogadores[k]; return null; }
+    outros(pid) { const l = []; for (const k in this.jogadores) if (+k !== +pid) l.push(this.jogadores[k]); return l; }
+    // o parceiro que importa agora: conectado antes de quem está fora, no mesmo local, o mais perto (até 3 jogadores)
+    parceiro(pid) {
+      const j = this.jogadores[pid]; let m = null, mp = Infinity;
+      for (const o of this.outros(pid)) { const p = (o.conectado ? 0 : 4e6) + (o.naSessao ? 0 : 2e6) + (j && o.local === j.local ? U.dist(o.x, o.y, j.x, j.y) : 1e6); if (p < mp) { mp = p; m = o; } }
+      return m;
+    }
+    fatorGrupo(n) { return 1 + B.perigo.vidaDupla * Math.max(0, n - 1); } // cada jogador a mais no local deixa os inimigos mais duros
     bonusTotal(j, nome) { let v = 0; for (const s of SLOTS) v += Item.bonus(j.equip[s], nome); return v; }
     vidaMax(j) { return B.jogador.vidaBase + B.xp.vidaPorNivel * (j.nivel - 1) + this.bonusTotal(j, 'vida'); }
     capacidade(j) { const m = j.equip.mochila; return B.jogador.mochila + (m ? B.itens[m.i].espacos || 0 : 0); }
@@ -1891,7 +1900,7 @@
     }
     perigo(L) { return L.def.perigo || 0; }
     jogadoresEm(local) { return Object.values(this.jogadores).filter((j) => j.local === local && j.conectado); }
-    emDupla(j) { const o = this.parceiro(j.pid); return !!(o && o.conectado && j.conectado && o.local === j.local && !o.caido && !j.caido && U.dist(j.x, j.y, o.x, o.y) <= B.combate.duplaDist); }
+    emDupla(j) { return !!(j.conectado && !j.caido && this.outros(j.pid).some((o) => o.conectado && o.local === j.local && !o.caido && U.dist(j.x, j.y, o.x, o.y) <= B.combate.duplaDist)); }
     sorteDe(j, extra) {
       let S = this.perigoLoot(j) * B.perigo.sortePorNivel + (extra || 0) + this.bonusTotal(j, 'sorte');
       if (this.emDupla(j)) S += B.combate.duplaSorte;
@@ -1948,7 +1957,7 @@
     combustivelViagem(id) { const V = B.viagem.combustivelVeiculo, d = B.local(id); if (!d) return 0; return V[id] || (d.semFim ? V.arrasada : 0) || 0; }
     combustivelDisponivel(j) { return Inv.conta(j.mochila, 'combustivel') + this.contaNaBase('combustivel'); }
     gastaCombustivel(j, n) { const falta = Inv.remove(j.mochila, 'combustivel', n); if (falta > 0) this.tiraDaBase('combustivel', falta); j.versaoInv++; this.msg(j.pid, `A viagem de veículo gastou ${n} de combustível.`); }
-    parceiroVisitou(j, id) { const o = this.parceiro(j.pid); return !!(o && o.estat.viagens[id]); }
+    parceiroVisitou(j, id) { return this.outros(j.pid).some((o) => o.estat.viagens[id]); }
     // requisitos de todos os locais (para o mapa)
     reqs(j) {
       const out = {};
@@ -2212,13 +2221,12 @@
     }
     // caiu: espera o parceiro levantar (segurar 3 s); senão volta à base perdendo metade dos recursos
     cai(j) {
-      const o = this.parceiro(j.pid), M = B.morte;
-      const ajuda = o && o.conectado && !o.caido && o.local === j.local;
-      j.vida = 0; j.caido = j.caidoMax = ajuda ? M.caidoSegundos : (o && o.conectado && !o.caido ? M.caidoSegundos : M.caidoSozinho);
+      const M = B.morte, vivos = this.outros(j.pid).filter((o) => o.conectado), dePe = vivos.filter((o) => !o.caido), ajuda = dePe.some((o) => o.local === j.local);
+      j.vida = 0; j.caido = j.caidoMax = dePe.length ? M.caidoSegundos : M.caidoSozinho;
       j.craft = null; j.abrindo = null; j.levantando = null; j.preso = 0; j.atira = j.ataca = false;
       this.eventoLocal(j.local, { t: 'caiu', id: j.pid, x: j.x, y: j.y });
       this.msg(j.pid, ajuda ? 'Você caiu! Seu parceiro pode te levantar.' : 'Você caiu!');
-      if (o && o.conectado) this.msg(o.pid, o.local === j.local ? `${j.nome} caiu! Segure a ação perto dele por 3 s.` : `${j.nome} caiu em ${B.local(j.local).nome}!`);
+      for (const o of vivos) this.msg(o.pid, o.local === j.local ? `${j.nome} caiu! Segure a ação perto dele por 3 s.` : `${j.nome} caiu em ${B.local(j.local).nome}!`);
     }
     desistir(j) { if (j.caido > 0) j.caido = 0.001; }
     morre(j) { // substituída em js/morte.js (perde tudo, corpo no local); esta fica só como referência da v6
@@ -2269,8 +2277,8 @@
         if (prio < mPrio || (prio === mPrio && dd < mD)) { melhor = { tipo, alvo }; mPrio = prio; mD = dd; }
       };
       // parceiro caído ou preso nas raízes vem primeiro
-      const o = this.parceiro(j.pid);
-      if (o && o.conectado && o.local === j.local) {
+      for (const o of this.outros(j.pid)) {
+        if (!o.conectado || o.local !== j.local) continue;
         const d = U.dist(o.x, o.y, j.x, j.y);
         if (o.caido > 0 && d <= B.morte.levantarDist) considera('levantar', o, d, -1);
         else if (o.preso > 0.2 && o.presoRaiz && d <= B.morte.levantarDist) considera('soltar', o, d, -1);
@@ -2491,8 +2499,8 @@
     vidaMaxInimigo(L, e) {
       const d = B.inimigos[e.t];
       if (e.vidaMax) return e.vidaMax;
-      const jj = this.jogadoresEm(L.id).length >= 2 ? 1 : 0;
-      return d.vida * B.fatorVida(this.perigo(L)) * (1 + B.perigo.vidaDupla * jj) * (1 + B.risco.vidaPorDeficit * this.deficitLocal(L)) * (e.horda ? 1 + (B.horda.vidaPorHorda != null ? B.horda.vidaPorHorda : 0.1) * (this.estat.hordas || 0) : 1);
+      const grupo = this.fatorGrupo(this.jogadoresEm(L.id).length);
+      return d.vida * B.fatorVida(this.perigo(L)) * grupo * (1 + B.risco.vidaPorDeficit * this.deficitLocal(L)) * (e.horda ? 1 + (B.horda.vidaPorHorda != null ? B.horda.vidaPorHorda : 0.1) * (this.estat.hordas || 0) : 1);
     }
     calcDano(j, arma, A, alvo) {
       const C = B.combate, base = arma ? B.itens[arma.i].dano * Item.mult(arma) : C.maos.dano;
@@ -2540,7 +2548,7 @@
       if (quem && !d.semXp) {
         const xp = B.xp.inimigoPorPerigo * p + (e.horda ? B.xp.hordaPorZumbi : 0);
         this.ganhaXp(quem, xp); quem.estat.abates++;
-        const o = this.parceiro(quem.pid); if (o && o.local === L.id && o.conectado && !o.caido) this.ganhaXp(o, xp);
+        for (const o of this.outros(quem.pid)) if (o.local === L.id && o.conectado && !o.caido) this.ganhaXp(o, xp);
       }
       // drop compartilhado (os dois veem)
       const r = this.rng;
@@ -3063,7 +3071,7 @@
       else this.evento(0, { t: 'msg', txt: 'A horda chegou ao Sítio e está esperando. Voltem antes do amanhecer ou as paredes vão sofrer.' });
     }
     soltaHorda(n) {
-      const L = this.locais.sitio, F = this.hordaForca(n), jj = this.jogadoresEm('sitio').length >= 2 ? 1 : 0;
+      const L = this.locais.sitio, F = this.hordaForca(n), grupo = this.fatorGrupo(this.jogadoresEm('sitio').length);
       const lista = Object.entries(F.tipos).map(([t, p]) => ({ t, p })).filter((x) => B.inimigos[x.t]);
       this.horda = { ini: this.t, total: F.qtd, vivos: F.qtd, perigo: F.perigo, eq: F.eq };
       for (let i = 0; i < F.qtd; i++) {
@@ -3072,7 +3080,7 @@
         const [x, y] = [[u, 1.5], [L.w - 1.5, u], [u, L.h - 1.5], [1.5, u]][lado];
         const e = this.criaInimigo(L, tipo, x, y, null, 300 + this.rng.int(0, 99)); e.horda = true; e.perigoH = F.perigo;
         // como num local de perigo F.perigo com a dupla um degrau abaixo do recomendado
-        e.vidaMax = d.vida * B.fatorVida(F.perigo) * (1 + B.perigo.vidaDupla * jj) * (1 + B.risco.vidaPorDeficit * F.deficit) * F.vida;
+        e.vidaMax = d.vida * B.fatorVida(F.perigo) * grupo * (1 + B.risco.vidaPorDeficit * F.deficit) * F.vida;
         e.forca = (e.forca || 1) * B.fatorDano(F.perigo) * (1 + B.risco.danoPorDeficit * F.deficit) * F.dano;
       }
       this.fluxo = null;
@@ -3338,7 +3346,7 @@
           const e = this.criaItemChao(this.locais[j.local], j.x, j.y, it, 0); e.bloq = { pid, ate: this.t + 3 }; j.versaoInv++; return;
         }
         case 'dar': {
-          const o = this.parceiro(pid), it = a.e ? j.equip[a.e] : j.mochila[S(a.s)];
+          const o = (a.para && +a.para !== pid && this.jogadores[+a.para]) || this.parceiro(pid), it = a.e ? j.equip[a.e] : j.mochila[S(a.s)];
           if (!it) return; if (!o) return this.msg(pid, 'Ainda não há parceiro neste mundo.');
           const nome = B.itens[it.i].nome, n0 = it.n, sobra = Inv.adiciona(o.mochila, it);
           if (sobra === n0) return this.msg(pid, 'A mochila do parceiro está cheia.');
@@ -3366,7 +3374,8 @@
           return this.msg(pid, `Reparo feito: ${B.itens[it.i].nome}.`);
         }
         case 'viajar': return this.viajar(j, a.l);
-        case 'ir_parceiro': { const o = this.parceiro(pid); if (o) this.viajar(j, o.local); return; }
+        case 'aparencia': if (a.corpo === 'ela' || a.corpo === 'ele') j.corpo = a.corpo; if (a.nome) j.nome = String(a.nome).slice(0, 16); j.versaoInv++; return;
+        case 'ir_parceiro': { const o = (a.p && +a.p !== pid && this.jogadores[+a.p]) || this.parceiro(pid); if (o) this.viajar(j, o.local); return; }
         case 'desistir': return;
         case 'ping': if (!['aqui', 'perigo', 'ajuda', 'loot'].includes(a.tipo)) return;
           return this.evento(0, { t: 'ping', tipo: a.tipo, de: pid, local: j.local, x: j.x + Math.cos(j.ang) * 1.2, y: j.y + Math.sin(j.ang) * 1.2 });
@@ -3396,13 +3405,14 @@
       for (const k in this.jogadores) {
         const o = this.jogadores[k]; if (o.local !== j.local) continue;
         const flags = (this.emDupla(o) ? 1 : 0) | (o.conectado ? 0 : 2) | (o.atira || (o.mirando && this.fogoNaMao(o)) ? 4 : 0) | (o.recarga > 0 ? 8 : 0) | (this.fogoNaMao(o) ? 16 : 0) | (o.preso > 0 ? 32 : 0) | (o.levantando ? 64 : 0) | (o.agachado ? 128 : 0);
-        const visu = ['cabeca', 'tronco', 'pernas', 'mochila'].map((s) => (o.equip[s] ? o.equip[s].i : '')).join('|');
+        const visu = ['cabeca', 'tronco', 'pernas', 'mochila'].map((s) => (o.equip[s] ? o.equip[s].i : '')).join('|') + '|' + o.corpo;
         out.push([o.pid, 'J', o.usando || (this.fogoNaMao(o) || o.equip.arma || { i: '' }).i, q(o.x), q(o.y), q(o.ang), o.caido > 0 ? 3 : o.anim, Math.round(100 * o.vida / this.vidaMax(o)), flags, q(o.mira), o.equip.fogo ? o.equip.fogo.r || 0 : 0, visu]);
       }
       return out;
     }
     eu(pid) {
       const j = this.jogadores[pid]; if (!j) return null;
+      const resumo = (o) => ({ pid: o.pid, nome: o.nome, local: o.local, x: o.x, y: o.y, vida: Math.ceil(o.vida), vidaMax: this.vidaMax(o), con: o.conectado ? 1 : 0, sessao: o.naSessao ? 1 : 0, caido: o.caido > 0 ? Math.ceil(o.caido) : 0 });
       const o = this.parceiro(pid), c = j.ctx || {}, f = this.fogoNaMao(j), L = this.locais[j.local];
       const ferr = { cortar: j.equip.machado, minerar: j.equip.picareta, cavar: j.equip.pa, atacar: j.equip.arma }[c.tipo];
       const arr = j.mochila.find((s) => s && B.itens[s.i].tipo === 'arremesso');
@@ -3420,7 +3430,7 @@
         recomendado: this.recomendado(L), deficit: this.deficit(j), filtro: L.def.gas && j.filtroT > 0 ? Math.ceil(j.filtroT) : 0, conjunto: Object.keys(this.conjunto(j)).length ? 1 : 0,
         dupla: this.emDupla(j) ? 1 : 0, horda: this.horda ? this.horda.vivos : 0, hordaInfo: this.tick % 30 === 0 || !this._hInfo ? (this._hInfo = this.infoHorda()) : this._hInfo, furtivo: j.agachado ? (this.detectado(j) ? 2 : 1) : (this.detectado(j) ? 3 : 0), preso: j.preso > 0 ? 1 : 0, gas: L.def.gas ? (j.equip.cabeca && B.itens[j.equip.cabeca.i].gas ? 1 : -1) : 0,
         chefe, objetivos: this.objetivosDe(j), protecao: Math.round(this.protecao(j)),
-        parceiro: o ? { pid: o.pid, nome: o.nome, local: o.local, x: o.x, y: o.y, vida: Math.ceil(o.vida), vidaMax: this.vidaMax(o), con: o.conectado ? 1 : 0, sessao: o.naSessao ? 1 : 0, caido: o.caido > 0 ? Math.ceil(o.caido) : 0 } : null,
+        nome: j.nome, corpo: j.corpo, parceiro: o ? resumo(o) : null, parceiros: this.outros(pid).map(resumo),
       };
     }
     inv(pid) { const j = this.jogadores[pid]; return j ? { v: j.versaoInv, mochila: j.mochila, equip: j.equip, reqs: this.reqs(j), cap: this.capacidade(j) } : null; }
@@ -3470,7 +3480,7 @@
       for (const pid in this.jogadores) {
         const j = this.jogadores[pid];
         jog[pid] = { pid: j.pid, nome: j.nome, token: j.token, local: j.local, x: j.x, y: j.y, ang: j.ang, vida: Math.max(1, j.vida), fome: j.fome, sede: j.sede,
-          energia: j.energia, xp: j.xp, nivel: j.nivel, pontos: j.pontos, mochila: j.mochila, equip: j.equip, mao: j.mao, estat: j.estat, objFeitos: j.objFeitos };
+          energia: j.energia, xp: j.xp, nivel: j.nivel, pontos: j.pontos, mochila: j.mochila, equip: j.equip, mao: j.mao, corpo: j.corpo, estat: j.estat, objFeitos: j.objFeitos };
       }
       const locais = {};
       for (const id in this.locais) {
@@ -3500,7 +3510,7 @@
       limpaGasto(o);
       const M = new Mundo(Object.assign({ semente: o.semente }, opc || {}));
       Object.assign(M, { t: o.t || 0, idSeq: Math.max(o.idSeq || 0, 900000000), ultimaHorda: o.ultimaHorda || 0, chefesVolta: o.chefesVolta || {}, marcos: o.marcos || {}, renov: o.renov || {}, evAtivos: o.evAtivos || [], eventoSeq: o.eventoSeq || 0, proxEvento: o.proxEvento == null ? null : o.proxEvento, hordaPendente: o.hordaPendente || null });
-      if (o.ident && o.ident.id) M.ident = { id: o.ident.id, ger: o.ident.ger || 0, hist: (o.ident.hist || []).slice(-300), ht: Object.assign({}, o.ident.ht || {}), aparelhos: Object.assign({}, o.ident.aparelhos || {}) };
+      if (o.ident && o.ident.id) M.ident = { id: o.ident.id, ger: o.ident.ger || 0, hist: (o.ident.hist || []).slice(-300), ht: Object.assign({}, o.ident.ht || {}), aparelhos: Object.assign({}, o.ident.aparelhos || {}), vagas: o.ident.vagas || 0 };
       M.estat = Object.assign(M.estat, o.estat || {});
       let volta = 0; for (const r of o.liberadas || []) if (B.receitas[r]) M.liberadas.add(r); else volta++; // receita que saiu do jogo (balas): o ponto volta para quem hospeda
       for (const id in o.locais) M.local(id);
@@ -4115,9 +4125,9 @@
       const c = L.chefe;
       if (c.ent) { if (!L.ents.has(c.ent.id)) c.ent = null; return; }
       if (this.t < (this.chefesVolta[L.id] || 0)) return;
-      const D = B.chefes[c.tipo], jj = this.jogadoresEm(L.id).length >= 2 ? 1 : 0, forca = L.def.forcaChefe || 1;
+      const D = B.chefes[c.tipo], grupo = this.fatorGrupo(this.jogadoresEm(L.id).length), forca = L.def.forcaChefe || 1;
       const e = this.criaInimigo(L, c.tipo, c.x, c.y, null, 0);
-      Object.assign(e, { chefe: true, fase: 1, forca, vidaMax: D.vida * forca * (1 + B.perigo.vidaDupla * jj), ang: Math.PI });
+      Object.assign(e, { chefe: true, fase: 1, forca, vidaMax: D.vida * forca * grupo, ang: Math.PI });
       e.mem = { cdI: 2, cdG: 5, cdP: 0, cdR: 1.5, cdT: 2, cdA: 4, cdC: 6, aneis: [], chuvas: [], brotos: 0, filhos: [], uivo: 0 };
       if (L.chefeSalvo) { // a luta recomeça da última fase alcançada (salvo); a fase de corações da Matriarca volta ao começo dela
         const f = L.chefeSalvo; L.chefeSalvo = null;
@@ -4365,7 +4375,7 @@
     },
     criaCoracao(L, mae, x, y) {
       const c = this.criaInimigo(L, 'coracao', x, y, null, 0);
-      c.parte = true; c.vidaMax = B.inimigos.coracao.vida * (mae.forca || 1) * (this.jogadoresEm(L.id).length >= 2 ? 1 + B.perigo.vidaDupla : 1);
+      c.parte = true; c.vidaMax = B.inimigos.coracao.vida * (mae.forca || 1) * this.fatorGrupo(this.jogadoresEm(L.id).length);
       mae.mem.morteCor = mae.mem.morteCor || {}; mae.mem.morteCor[c.id + 'p'] = { x, y };
       return c;
     },
@@ -5331,7 +5341,7 @@
       const nome = (B.local(onde) || { nome: onde }).nome;
       this.msg(j.pid, temAlgo ? `Você morreu. Seus itens ficaram no seu corpo em ${nome}.` : 'Você morreu.');
       this.evento(j.pid, { t: 'acordou', corpo: temAlgo ? onde : '', nome });
-      const o = this.parceiro(j.pid); if (o && o.conectado) this.msg(o.pid, `${j.nome} morreu${temAlgo ? ` e deixou o corpo em ${nome}` : ''}.`);
+      for (const o of this.outros(j.pid)) if (o.conectado) this.msg(o.pid, `${j.nome} morreu${temAlgo ? ` e deixou o corpo em ${nome}` : ''}.`);
     },
     // o dono abre o corpo: o equipamento volta para os espaços vazios, o resto para a mochila; o que não couber fica
     pegaCorpo(j, L, bau) {
@@ -5721,10 +5731,10 @@
       if (j.mapa) { // no mapa só se escolhe para onde ir
         if (a.t === 'voltar') return this.voltar(j);
         if (a.t === 'viajar') return this.viajar(j, a.l);
-        if (a.t === 'ir_parceiro') { const o = this.parceiro(pid); if (o && !o.mapa) this.viajar(j, o.local); return; }
+        if (a.t === 'ir_parceiro') { const o = (a.p && +a.p !== pid && this.jogadores[+a.p]) || this.parceiro(pid); if (o && !o.mapa) this.viajar(j, o.local); return; }
         return;
       }
-      if (a.t === 'ir_parceiro') { const o = this.parceiro(pid); if (o && o.mapa) return; }
+      if (a.t === 'ir_parceiro') { const o = (a.p && +a.p !== pid && this.jogadores[+a.p]) || this.parceiro(pid); if (o && o.mapa) return; }
       return ant.acao.call(this, pid, a);
     },
     atualizaJogador(j, dt) {
@@ -5736,7 +5746,7 @@
     visao(pid) { const j = this.jogadores[pid]; return j && j.mapa ? [] : ant.visao.call(this, pid); },
     eu(pid) {
       const e = ant.eu.call(this, pid), j = this.jogadores[pid], o = this.parceiro(pid); if (!e) return e;
-      e.onde = this.localVisto(j); if (j.mapa) e.mapaDe = j.mapa.de; if (e.parceiro && o) e.parceiro.onde = this.localVisto(o); return e;
+      e.onde = this.localVisto(j); if (j.mapa) e.mapaDe = j.mapa.de; if (e.parceiro && o) e.parceiro.onde = this.localVisto(o); for (const p of e.parceiros || []) p.onde = this.localVisto(this.jogadores[p.pid]); return e;
     },
     terreno(id) { const t = ant.terreno.call(this, id); if (this.bordaAtiva()) t.borda = cfg().largura; return t; },
     // o que cai no chão não fica na faixa (não daria para pegar sem sair)
@@ -10509,7 +10519,7 @@
   // novo desenho dela (26/12): corpo robusto, membros mais curtos, cabeça e mãos maiores
   const ESTREITA = { quadril: [1.08, 1, 1.12], tronco: [1.10, 1, 1.10], peito: [1.06, 1, 1.06], pescoco: [1.08, 1, 1.05], cabeca: [1.10, 1.11, 1.10], mandibula: [1.10, 1.11, 1.10], braco: [1.24, 0.96, 1.24], antebraco: [1.22, 0.96, 1.22], mao: [1.2, 1.1, 1.2], coxa: [1.12, 0.93, 1.12], canela: [1.12, 0.94, 1.12], pe: [1.12, 1, 1.08] },
     LARGO = { quadril: [1.14, 1, 1.16], tronco: [1.22, 1, 1.20], peito: [1.20, 1, 1.15], pescoco: [1.20, 1, 1.18], cabeca: [1.10, 1.09, 1.10], mandibula: [1.08, 1.08, 1.08], braco: [1.40, 1.01, 1.40], antebraco: [1.40, 1, 1.40], mao: [1.32, 1.2, 1.32], coxa: [1.22, 0.99, 1.22], canela: [1.22, 1, 1.22], pe: [1.21, 1, 1.17] };
-  const COR = { 1: '#d8901e', 2: '#4a96b8' };
+  const COR = { 1: '#d8901e', 2: '#4a96b8', 3: '#6f9f4c' };
 
   function osso(def) {
     const b = {}, lista = []; for (const [nome, pai, p, r] of def) { const o = new THREE.Bone(); o.name = nome; o.position.fromArray(p); o.rotation.set(r[0], r[1], r[2]); if (pai) b[pai].add(o); b[nome] = o; lista.push(o); }
@@ -10524,16 +10534,16 @@
   }
   function cria(pid, visu, animador) {
     const J = DF.Esc && DF.Esc.tem('jogadores'), E = DF.Esc && DF.Esc.tem('equipamentos'); if (!J || !E) return null;
-    const eu = pid === 2 ? 'ele' : 'ela', [cab, tro, per, cos] = String(visu || '').split('|'), eq = (id) => id && E.indice['eq_' + id] != null;
+    const [cab, tro, per, cos, corpo0] = String(visu || '').split('|'), eu = corpo0 === 'ele' || corpo0 === 'ela' ? corpo0 : pid === 2 ? 'ele' : 'ela', dele = eu === 'ele', eq = (id) => id && E.indice['eq_' + id] != null;
     const pecas = [[J, eu + '_cabeca'], [J, eu + '_bracos'], [J, CURTO.has(cab) && eq(cab) ? eu + '_curto' : eu + '_cabelo'], eq(tro) ? [E, 'eq_' + tro] : [J, eu + '_tronco'], eq(per) ? [E, 'eq_' + per] : [J, eu + '_pernas']];
     if (eq(cab)) pecas.push([E, 'eq_' + cab, null, DURO.has(cab)]); if (eq(cos)) pecas.push([E, 'eq_' + cos]); if (eq(tro)) pecas.push([E, 'eq_faixa', { color: COR[pid] || COR[1] }]);
     if (J.indice[eu + '_pano'] != null) pecas.push([J, eu + '_pano', null, SEM_PANO.has(cab)]); // sob máscara, capacete fechado e capuz de quarentena fica abaixado no pescoço
     if (J.indice[eu + '_no'] != null && !CURTO.has(cab)) pecas.push([J, eu + '_no']); // nó atrás da cabeça: não cabe embaixo de capacete nem capuz
-    const q = osso(J.def(J.indice[eu + '_cabeca'])), b = q.b, obj = new THREE.Group(), corpo = new THREE.Group(), s = pid === 2 ? 0.985 : 0.965, mk = pid === 2 ? 1.34 : 1.22; corpo.add(b.raiz); obj.add(corpo);
-    const eskJ = new THREE.Skeleton(q.lista), eskE = new THREE.Skeleton(q.lista, inversas(E)[pid === 2 ? 2 : 1]); let mesh = null; const faltam = [];
+    const q = osso(J.def(J.indice[eu + '_cabeca'])), b = q.b, obj = new THREE.Group(), corpo = new THREE.Group(), s = dele ? 0.985 : 0.965, mk = dele ? 1.34 : 1.22; corpo.add(b.raiz); obj.add(corpo);
+    const eskJ = new THREE.Skeleton(q.lista), eskE = new THREE.Skeleton(q.lista, inversas(E)[dele ? 2 : 1]); let mesh = null; const faltam = [];
     for (const [C, nome, cor, extra] of pecas) {
       const i = C.indice[nome]; if (i == null) continue; const m = new THREE.SkinnedMesh(extra && C === J ? abaixado(C.geometria(i)) : C.geometria(i), C.material(i, 0, cor));
-      m.bind(C === J ? eskJ : extra ? new THREE.Skeleton(q.lista, INV[pid === 2 ? 4 : 3]) : eskE, new THREE.Matrix4()); m.name = nome; m.castShadow = m.receiveShadow = true; m.userData.peca = [C, i, nome]; m.frustumCulled = false; corpo.add(m); if (/tronco/.test(nome) || nome === 'eq_' + tro) mesh = m;
+      m.bind(C === J ? eskJ : extra ? new THREE.Skeleton(q.lista, INV[dele ? 4 : 3]) : eskE, new THREE.Matrix4()); m.name = nome; m.castShadow = m.receiveShadow = true; m.userData.peca = [C, i, nome]; m.frustumCulled = false; corpo.add(m); if (/tronco/.test(nome) || nome === 'eq_' + tro) mesh = m;
       if (!C.material(i, 0, cor).map.image) { m.visible = false; faltam.push(C.espera(i).then(() => { m.visible = true; })); } // primeira vez: aparece quando a pintura terminar de abrir
     }
     corpo.scale.setScalar(s);
@@ -11841,6 +11851,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       }
     }
 
+    // lanterna de cada um: a de quem joga neste aparelho e a do segundo fazem sombra; a do terceiro nasce só quando ele aparece, sem sombra
+    lanternaDe(id) {
+      const D = this._donoLuz || (this._donoLuz = []), meu = DF.jogo ? DF.jogo.pid : 1; let i = D.indexOf(id);
+      if (i < 0) { i = id === meu ? 0 : D[1] == null ? 1 : 2; D[i] = id; }
+      if (!this.lanternas[i]) { const l = new THREE.SpotLight(V.lanterna[id], 0, 20, 0.52, 0.55, 1.3); l.target = new THREE.Object3D(); this.cena.add(l, l.target); this.lanternas[i] = l; }
+      return this.lanternas[i];
+    }
     // ---------------- entidades dinâmicas ----------------
     // um modelo novo terminou de baixar no meio do jogo: refaz quem ainda está com o antigo (na próxima sincronização)
     modeloChegou(tipo) {
@@ -11909,7 +11926,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         case 'J': {
           d.z = DF.Z3.criaSobrevivente(e.id, e.visu); d.obj = d.z.obj; d.visu = e.visu; (this._visuJog = this._visuJog || {})[e.id] = e.visu;
           d.arma = new THREE.Group(); d.z.mao.add(d.arma); d.armaId = null;
-          d.luz = this.lanternas[e.id === 2 ? 1 : 0]; d.luz.color.set(V.lanterna[e.id] || '#fff');
+          d.luz = this.lanternaDe(e.id); d.luz.color.set(V.lanterna[e.id] || '#fff');
           d.anel = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.7, 32), new THREE.MeshBasicMaterial({ color: V.jogadores[e.id] || '#fff', transparent: true, opacity: 0.55, depthWrite: false }));
           d.anel.rotation.x = -Math.PI / 2; d.anel.position.y = 0.03; d.obj.add(d.anel);
           break;
@@ -14164,10 +14181,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       gr.add(cr, mand, haste, aro); cena.add(gr); return gr;
     };
     const eventos = nos.filter((d) => d.ev).map((d) => { const p = P(d); return marcadorPulso(p.x, p.z, '#ffb040'); });
-    const pinEu = alfinete(V.jogadores[J.pid] || '#d9962b'), pinPar = alfinete(eu.parceiro ? V.jogadores[eu.parceiro.pid] : '#4f9fc0');
+    const pinEu = alfinete(V.jogadores[J.pid] || '#d9962b'), pinsPar = {};
     const poe = (pin, id, dx) => { const d = nos.find((n) => n.id === id); if (!d) return; const p = P(d); pin.position.set(p.x + dx, topo(d) + 0.3, p.z); pin.visible = true; };
     poe(pinEu, eu.onde || eu.local, 0);
-    let ondePar = null; const parceiro = (p) => { const l = p && (p.sessao || p.con) ? p.onde || p.local : null; if (l === ondePar) return; ondePar = l; pinPar.visible = false; if (l) poe(pinPar, l, 1.0); }; parceiro(eu.parceiro); // muda ao vivo
+    const parceiro = (l) => { (l || []).forEach((p, i) => { const o = pinsPar[p.pid] || (pinsPar[p.pid] = { pin: alfinete(V.jogadores[p.pid] || '#4f9fc0'), onde: '' }), onde = p.sessao || p.con ? p.onde || p.local : null; if (onde === o.onde) return; o.onde = onde; o.pin.visible = false; if (onde) poe(o.pin, onde, 1.0 + i * 0.9); }); }; parceiro(eu.parceiros); // muda ao vivo
     // corpos (versão 8): caveira com a cor do dono, ao lado do local
     const caveiras = [];
     for (const c of o.corpos || []) { const d = nos.find((n) => n.id === c.local); if (!d) continue; const p = ponto(d), k = caveira(V.jogadores[c.pid] || '#c8c2b6'), x = p.x - (p.raio || 1.5) - 0.4 + caveiras.length * 0.9, z = p.z + (p.raio || 1.5) * 0.6; k.position.set(x, altura(x, z), z); caveiras.push({ k, c }); }
@@ -14819,11 +14836,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       }
       return 'conflito';
     },
-    // troca os personagens 1 e 2 num salvamento (mochila, nível, posição, baús já abertos, sacolas e itens no chão)
-    trocaJogadores(o) {
-      const sw = (v) => (v === 1 ? 2 : v === 2 ? 1 : v);
-      const swK = (m) => { if (!m) return m; const a = m['1'], b = m['2']; delete m['1']; delete m['2']; if (b !== undefined) m['1'] = b; if (a !== undefined) m['2'] = a; return m; };
+    // troca o personagem 1 com o p (2 ou 3) num salvamento (mochila, nível, posição, baús já abertos, sacolas, corpos e itens no chão)
+    trocaJogadores(o, p = 2) {
+      const sw = (v) => (v === 1 ? p : v === p ? 1 : v);
+      const swK = (m) => { if (!m) return m; const a = m[1], b = m[p]; delete m[1]; delete m[p]; if (b !== undefined) m[1] = b; if (a !== undefined) m[p] = a; return m; };
       const J = o.jogadores || {};
+      for (const k in J) if (!J[k].corpo) J[k].corpo = +k === 2 ? 'ele' : 'ela'; // a aparência vai com o personagem
+      swK(o.corpos); for (const k in o.corpos || {}) o.corpos[k].pid = +k;
       swK(J); for (const k in J) J[k].pid = +k;
       swK(o.marcos);
       for (const id in o.locais || {}) {
@@ -14845,13 +14864,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const A = I.aparelhos = I.aparelhos || {};
       let p = A[ap];
       if (p == null) {
-        const dono1 = Object.keys(A).find((k) => A[k] === 1), dono2 = Object.keys(A).find((k) => A[k] === 2);
+        const dono1 = Object.keys(A).find((k) => A[k] === 1), livre = [2, 3].find((q) => o.jogadores && o.jogadores[q] && !Object.values(A).includes(q));
         if (!dono1) p = 1;                                                   // mundo antigo ou sem dono: fica com o 1
-        else if (!dono2 && o.jogadores && o.jogadores['2']) p = 2;          // o 2 não tem aparelho ainda: é este
+        else if (livre) p = livre;                                          // personagem que ainda não tem aparelho: é este
         else { for (const k in A) if (A[k] === 1) delete A[k]; p = 1; }     // arquivo de outro aparelho: assume o 1
         A[ap] = p;
       }
-      if (p === 2) C.trocaJogadores(o);
+      if (p > 1 && o.jogadores && o.jogadores[p]) C.trocaJogadores(o, p);
       return o;
     },
     resumo(inf) {
@@ -14898,13 +14917,14 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
 <script>/* js/rede.js */
 // Sessão de rede: o host tem autoridade total e roda a simulação; o cliente manda comandos
 // e desenha o que recebe, suavizando entre um estado e outro.
-// Mensagens (JSON): ola, bemvindo, cheio, entrada, acao, estado, evento, inv, pub, terreno, ping, pong, pausa
+// Até 3 jogadores: quem hospeda é o 1; cada convidado tem o seu personagem (2 ou 3), ligado ao aparelho dele.
+// Mensagens (JSON): ola, quem, bemvindo, cheio, entrada, acao, estado, evento, inv, pub, terreno, ping, pong, pausa
 (function (raiz) {
   'use strict';
   const DF = raiz.DF, B = DF.B;
   // versão do PROTOCOLO (inteiro próprio; sobe quando as mensagens mudam). O número exibido do jogo (6.5, 7...) só aparece
   // na mensagem de versões diferentes.
-  const PROTOCOLO = 5, VERSAO = 'df' + PROTOCOLO;
+  const PROTOCOLO = 6, VERSAO = 'df' + PROTOCOLO;
   const numeroJogo = () => (raiz.DF_VERSAO && raiz.DF_VERSAO.n) || '?';
   // limitador de reconexão: no máximo 1 tentativa a cada 2 s, espera crescente até 15 s, para depois de 10 falhas seguidas
   // (uma conexão que cai antes de 20 s também conta como falha: evita o laço "entra e cai")
@@ -14933,15 +14953,18 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
   // ======================================================================
   // Host
   // ======================================================================
+  const MAX = 3; // jogadores por mundo
   class Host {
     constructor(mundo, aoMudar) {
       this.mundo = mundo; this.aoMudar = aoMudar || (() => {});
-      this.cli = null;             // { canal, pid, ultimo: Map, envios, visto, vInv, vPub, local }
+      this.clis = new Map();       // pid -> { canal, pid, ultimo: Map, envios, visto, vInv, vPub, L }
       this.pausado = false;
     }
+    get cli() { return this.clis.values().next().value || null; } // o primeiro conectado (null = ninguém)
+    de(canal) { for (const c of this.clis.values()) if (c.canal === canal) return c; return null; }
     aceita(canal) {
       canal.onmensagem = (txt) => this.recebe(canal, txt);
-      canal.onfechar = () => { if (this.cli && this.cli.canal === canal) this.cai('fechou'); };
+      canal.onfechar = () => { const c = this.de(canal); if (c) this.cai(c, 'fechou'); };
       canal._quando = agora();
     }
     envia(canal, obj) { canal.enviar(JSON.stringify(obj)); }
@@ -14952,79 +14975,99 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (m.k === 'mundo_parte' || m.k === 'sinc') { if (this.aoSinc) try { this.aoSinc(canal, m); } catch (e) { DF.U.erro && DF.U.erro(e, 'host.sinc'); } return; }
       this.recebeJogo(canal, m);
     }
+    vivo(c) { return !!c && c.canal.aberto && agora() - c.visto < QUEDA_HOST; }
+    // personagem de quem chega: o que já é deste aparelho (ou o mesmo token voltando); 0 = precisa escolher
+    pidDe(m) {
+      const M = this.mundo, A = M.ident ? M.ident.aparelhos : {};
+      for (let p = 2; p <= MAX; p++) { const j = M.jogadores[p]; if (j && ((m.token && j.token === m.token && (m.retomar || M.ident.vagas)) || (m.aparelho && A[m.aparelho] === p && (m.retomar || M.ident.vagas)))) return p; }
+      return 0;
+    }
     ola(canal, m) {
       const M = this.mundo;
-      {
-        if (m.v !== VERSAO) { // versões diferentes: avisa os dois e o cliente para de tentar
-          const info = { host: numeroJogo(), cliente: m.jogo || (m.v === 'df3' ? 'antiga' : '?') };
-          DF.U.diag('host', `versão diferente: host ${info.host}/${VERSAO}, cliente ${info.cliente}/${m.v}`);
-          this.envia(canal, { k: 'versao', host: info.host, cliente: info.cliente, p: PROTOCOLO });
-          this.envia(canal, { k: 'cheio', txt: `Versões diferentes: o seu jogo é ${info.cliente}, o do parceiro é ${info.host}. Toquem em Atualizar nos dois aparelhos.` });
-          this.aoMudar('versao', info);
-          return;
-        }
-        // o MESMO parceiro voltando (mesmo token ou mesmo aparelho) sempre assume a vaga: o canal antigo pode nunca avisar que fechou (WebRTC)
-        const mesmo = (m.token && M.jogadores[2] && M.jogadores[2].token === m.token) || (m.aparelho && M.ident && M.ident.aparelhos[m.aparelho] === 2);
-        if (!mesmo && this.cli && this.cli.canal !== canal && this.cli.canal.aberto && agora() - this.cli.visto < QUEDA_HOST) {
-          return this.envia(canal, { k: 'cheio', txt: 'A sala já tem dois jogadores.' });
-        }
-        // antes de entrar: os dois comparam as cópias do mundo (pode trocar o mundo do host pelo do cliente)
-        if (this.sincroniza && canal._sinc !== 'ok') {
-          if (canal._sinc === 'pendente') return;
-          canal._sinc = 'pendente';
-          return this.sincroniza(canal, m, () => { canal._sinc = 'ok'; if (canal.aberto !== false) this.ola(canal, m); });
-        }
-        if (m.aparelho && M.ident) { for (const k in M.ident.aparelhos) if (M.ident.aparelhos[k] === 2 && k !== m.aparelho) delete M.ident.aparelhos[k]; M.ident.aparelhos[m.aparelho] = 2; }
-        if (this.cli && this.cli.canal !== canal) { const velho = this.cli.canal; DF.U.diag('host', `retomada: canal ${velho.id} -> ${canal.id}`); velho.onmensagem = null; velho.onfechar = null; try { velho.fechar(); } catch (e) { /* */ } } // fechar o velho não é queda
-        const token = m.token || DF.U.token(); // mesmo token = volta exatamente onde estava
-        M.adicionaJogador(2, m.nome || (M.jogadores[2] ? undefined : 'Irmão'), token);
-        const j = M.jogadores[2];
-        this.cli = { canal, pid: 2, ultimo: new Map(), envios: 0, visto: agora(), vInv: -1, vPub: -1, L: M.locais[M.localVisto(j)] };
-        this.envia(canal, { k: 'bemvindo', pid: 2, token: j.token, terreno: M.terreno(M.localVisto(j)), tm: M.t, retomou: !!m.retomar });
-        M.msg(1, m.retomar ? `${j.nome} voltou.` : `${j.nome} entrou no mundo.`);
-        this.aoMudar('conectou', canal);
+      if (m.v !== VERSAO) { // versões diferentes: avisa os dois e o cliente para de tentar
+        const info = { host: numeroJogo(), cliente: m.jogo || (m.v === 'df3' ? 'antiga' : '?') };
+        DF.U.diag('host', `versão diferente: host ${info.host}/${VERSAO}, cliente ${info.cliente}/${m.v}`);
+        this.envia(canal, { k: 'versao', host: info.host, cliente: info.cliente, p: PROTOCOLO });
+        this.envia(canal, { k: 'cheio', txt: `Versões diferentes: o seu jogo é ${info.cliente}, o do parceiro é ${info.host}. Toquem em Atualizar nos aparelhos.` });
+        this.aoMudar('versao', info);
+        return;
       }
+      // antes de entrar: os dois comparam as cópias do mundo (pode trocar o mundo do host pelo do cliente)
+      if (this.sincroniza && canal._sinc !== 'ok') {
+        if (canal._sinc === 'pendente') return;
+        canal._sinc = 'pendente';
+        return this.sincroniza(canal, m, () => { canal._sinc = 'ok'; if (canal.aberto !== false) this.ola(canal, m); });
+      }
+      let pid = m.pers ? 0 : this.pidDe(m), aviso = '';
+      if (m.pers === 'novo') { for (let p = 2; p <= MAX && !pid; p++) if (!M.jogadores[p]) pid = p; if (!pid) aviso = 'Este mundo já tem 3 personagens.'; }
+      else if (m.pers) { const p = +m.pers, c = this.clis.get(p); if (p > 1 && p <= MAX && M.jogadores[p]) { if (this.vivo(c) && c.canal !== canal && c.aparelho !== m.aparelho) aviso = `${M.jogadores[p].nome} já está jogando.`; else pid = p; } }
+      if (!pid) { // aparelho novo neste mundo (ou mundo de antes das 3 vagas): escolhe o personagem
+        const l = []; for (let p = 2; p <= MAX; p++) { const j = M.jogadores[p]; if (j) l.push({ pid: p, nome: j.nome, nivel: j.nivel, corpo: j.corpo, ocupado: this.vivo(this.clis.get(p)) ? 1 : 0 }); }
+        return this.envia(canal, { k: 'quem', l, vaga: l.length < MAX - 1 ? 1 : 0, aviso });
+      }
+      const novo = !M.jogadores[pid], velho = this.clis.get(pid);
+      // o MESMO aparelho voltando sempre assume a vaga: o canal antigo pode nunca avisar que fechou (WebRTC)
+      if (velho && velho.canal !== canal) { const v = velho.canal; DF.U.diag('host', `retomada ${pid}: canal ${v.id} -> ${canal.id}`); v.onmensagem = null; v.onfechar = null; try { v.fechar(); } catch (e) { /* */ } } // fechar o velho não é queda
+      if (M.ident) {
+        const A = M.ident.aparelhos; if (!M.ident.vagas) { for (const k in A) if (A[k] > 1) delete A[k]; M.ident.vagas = 1; } // mundo antigo: a vaga 2 podia estar com o aparelho errado
+        if (m.aparelho) { for (const k in A) if (A[k] === pid && k !== m.aparelho) delete A[k]; A[m.aparelho] = pid; }
+      }
+      const token = !novo && m.token && M.jogadores[pid].token === m.token ? m.token : DF.U.token();
+      if (novo && m.corpo) { M.adicionaJogador(pid, null, token); M.jogadores[pid].corpo = m.corpo === 'ele' ? 'ele' : 'ela'; }
+      M.adicionaJogador(pid, novo ? (m.nomeNovo || m.nome || `Jogador ${pid}`) : undefined, token);
+      const j = M.jogadores[pid];
+      this.clis.set(pid, { canal, pid, aparelho: m.aparelho, ultimo: new Map(), envios: 0, visto: agora(), vInv: -1, vPub: -1, L: M.locais[M.localVisto(j)] });
+      this.envia(canal, { k: 'bemvindo', pid, token: j.token, terreno: M.terreno(M.localVisto(j)), tm: M.t, retomou: !!m.retomar });
+      this.avisaOutros(pid, m.retomar ? `${j.nome} voltou.` : `${j.nome} entrou no mundo.`);
+      this.aoMudar('conectou', canal, j.nome);
     }
+    avisaOutros(pid, txt) { const M = this.mundo; if (pid !== 1) M.msg(1, txt); for (const p of this.clis.keys()) if (p !== pid) M.msg(p, txt); }
     recebeJogo(canal, m) {
-      const M = this.mundo;
-      if (!this.cli || this.cli.canal !== canal) return;
-      this.cli.visto = agora();
+      const M = this.mundo, c = this.de(canal);
+      if (!c) return;
+      c.visto = agora();
       try { // uma mensagem ruim nunca derruba o host
-        if (m.k === 'entrada') M.entrada(2, m);
-        else if (m.k === 'acao') M.acao(2, m.a);
+        if (m.k === 'entrada') M.entrada(c.pid, m);
+        else if (m.k === 'acao') M.acao(c.pid, m.a);
         else if (m.k === 'ping') this.envia(canal, { k: 'pong', t: m.t });
-        else if (m.k === 'ressinc') { this.cli.ultimo.clear(); this.cli.envios = 0; this.cli.vInv = this.cli.vPub = -1; this.envia(canal, { k: 'terreno', terreno: M.terreno(M.localVisto(M.jogadores[2])) }); }
+        else if (m.k === 'ressinc') { c.ultimo.clear(); c.envios = 0; c.vInv = c.vPub = -1; this.envia(canal, { k: 'terreno', terreno: M.terreno(M.localVisto(M.jogadores[c.pid])) }); }
       } catch (e) { DF.U.erro && DF.U.erro(e, 'host.recebe ' + m.k); }
     }
-    cai(motivo) {
-      if (!this.cli) return;
-      DF.U.diag('host', 'parceiro caiu: ' + motivo);
-      this.mundo.desconecta(2);
-      this.mundo.msg(1, 'Conexão com o parceiro caiu. O mundo segue; ele volta de onde parou ao reconectar.');
-      this.cli.canal.onmensagem = null;
-      this.cli = null;
-      this.aoMudar('caiu', motivo);
+    cai(c, motivo) {
+      if (!c || this.clis.get(c.pid) !== c) return;
+      const nome = (this.mundo.jogadores[c.pid] || {}).nome || 'O parceiro';
+      DF.U.diag('host', `${c.pid} caiu: ${motivo}`);
+      this.mundo.desconecta(c.pid); this.clis.delete(c.pid); c.canal.onmensagem = null;
+      this.avisaOutros(c.pid, `A conexão com ${nome} caiu. O mundo segue; volta de onde parou ao reconectar.`);
+      this.aoMudar('caiu', motivo, nome);
     }
-    // chamado a cada passo da simulação
-    tick(eventosDoCliente, forca) {
-      const c = this.cli; if (!c) return;
-      if (agora() - c.visto > QUEDA_HOST) { try { c.canal.fechar(); } catch (e) { /* */ } this.cai('silêncio'); return; }
-      if (eventosDoCliente.length) this.envia(c.canal, { k: 'evento', l: eventosDoCliente });
-      const M = this.mundo, j = M.jogadores[2];
-      { const id = M.localVisto(j), L = M.locais[id]; if (L !== c.L) { c.L = L; c.ultimo.clear(); this.envia(c.canal, { k: 'terreno', terreno: M.terreno(id) }); } } // no mapa, continua o terreno de onde saiu; local renovado (outro objeto) vai de novo
-      if (!forca && M.tick % Math.round(60 / B.rede.estadoHz) !== 0) return;
-      const vis = M.visao(2), chave = c.envios++ % B.rede.quadroChaveCada === 0, mud = [], vistos = new Set();
-      for (const a of vis) {
-        vistos.add(a[0]);
-        const s = JSON.stringify(a);
-        if (chave || c.ultimo.get(a[0]) !== s) { mud.push(a); c.ultimo.set(a[0], s); }
+    // o mundo foi trocado (voltou ao salvamento): quem está conectado continua, com tudo reenviado
+    trocaMundo(M, velho) {
+      this.mundo = M;
+      for (const c of [...this.clis.values()]) { const v = velho && velho.jogadores[c.pid]; M.adicionaJogador(c.pid, v ? v.nome : undefined, v ? v.token : undefined); if (v) M.jogadores[c.pid].corpo = v.corpo; c.L = null; c.vInv = -1; c.vPub = -1; c.ultimo.clear(); }
+    }
+    // chamado a cada passo da simulação; eventos: todos os do passo (p = 0 é para todo mundo)
+    tick(eventos, forca) {
+      const M = this.mundo, hora = forca || M.tick % Math.round(60 / B.rede.estadoHz) === 0;
+      for (const c of [...this.clis.values()]) {
+        if (agora() - c.visto > QUEDA_HOST) { c.canal.onfechar = null; try { c.canal.fechar(); } catch (e) { /* */ } this.cai(c, 'silêncio'); continue; }
+        const meus = eventos.filter((ev) => ev.p === 0 || ev.p === c.pid); if (meus.length) this.envia(c.canal, { k: 'evento', l: meus });
+        const j = M.jogadores[c.pid];
+        { const id = M.localVisto(j), L = M.locais[id]; if (L !== c.L) { c.L = L; c.ultimo.clear(); this.envia(c.canal, { k: 'terreno', terreno: M.terreno(id) }); } } // no mapa, continua o terreno de onde saiu; local renovado (outro objeto) vai de novo
+        if (!hora) continue;
+        const vis = M.visao(c.pid), chave = c.envios++ % B.rede.quadroChaveCada === 0, mud = [], vistos = new Set();
+        for (const a of vis) {
+          vistos.add(a[0]);
+          const s = JSON.stringify(a);
+          if (chave || c.ultimo.get(a[0]) !== s) { mud.push(a); c.ultimo.set(a[0], s); }
+        }
+        const rm = []; for (const id of c.ultimo.keys()) if (!vistos.has(id)) { rm.push(id); c.ultimo.delete(id); }
+        this.envia(c.canal, { k: 'estado', tm: Math.round(M.t * 1000) / 1000, ch: chave ? 1 : 0, e: mud, rm, eu: M.eu(c.pid) });
+        if (j.versaoInv !== c.vInv) { c.vInv = j.versaoInv; this.envia(c.canal, { k: 'inv', inv: M.inv(c.pid) }); }
+        if (M.versaoPub !== c.vPub) { c.vPub = M.versaoPub; this.envia(c.canal, { k: 'pub', pub: M.pub() }); }
       }
-      const rm = []; for (const id of c.ultimo.keys()) if (!vistos.has(id)) { rm.push(id); c.ultimo.delete(id); }
-      this.envia(c.canal, { k: 'estado', tm: Math.round(M.t * 1000) / 1000, ch: chave ? 1 : 0, e: mud, rm, eu: M.eu(2) });
-      if (j.versaoInv !== c.vInv) { c.vInv = j.versaoInv; this.envia(c.canal, { k: 'inv', inv: M.inv(2) }); }
-      if (M.versaoPub !== c.vPub) { c.vPub = M.versaoPub; this.envia(c.canal, { k: 'pub', pub: M.pub() }); }
     }
-    pausa(sim) { this.pausado = sim; if (this.cli) this.envia(this.cli.canal, { k: 'pausa', sim: sim ? 1 : 0 }); }
+    pausa(sim) { this.pausado = sim; for (const c of this.clis.values()) this.envia(c.canal, { k: 'pausa', sim: sim ? 1 : 0 }); }
   }
 
   // ======================================================================
@@ -15053,10 +15096,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       canal.onmensagem = (t) => { if (this.canal === canal) this.recebe(t); };
       canal.onfechar = () => { if (this.canal === canal) this.queda(); };
       this.ultimoMsg = agora();
-      this.envia({ k: 'ola', nome: this.nome, v: VERSAO, jogo: numeroJogo(), token: this.token, retomar: retomar ? 1 : 0, aparelho: this.aparelho, mundo: this.mundoInfo });
+      this.ola(retomar);
       if (!this._intervalo) this._intervalo = setInterval(() => this.vigia(), 500);
       return canal;
     }
+    ola(retomar, extra) { this.envia(Object.assign({ k: 'ola', nome: this.nome, v: VERSAO, jogo: numeroJogo(), token: this.token, retomar: retomar ? 1 : 0, aparelho: this.aparelho, mundo: this.mundoInfo }, extra || {})); }
+    // resposta à pergunta "quem é você?": { pers: pid | 'novo', nomeNovo, corpo }
+    escolhe(r) { this.estado = 'conectando'; this.ultimoMsg = agora(); this.ola(false, r); }
     envia(o) { if (this.canal && this.canal.aberto) this.canal.enviar(JSON.stringify(o)); }
     recebe(txt) {
       let m; try { m = JSON.parse(txt); } catch (e) { return; }
@@ -15078,6 +15124,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           if (this.o.terreno) this.o.terreno(m.terreno);
           if (this.o.conectou) this.o.conectou(m.retomou);
           break;
+        case 'quem': // aparelho novo neste mundo: escolhe um personagem que já existe ou cria o seu
+          this._reconectando = false; this.estado = 'escolhendo'; if (this.o.quem) this.o.quem(m); break;
         case 'cheio': // voltando de uma queda, a recusa costuma ser o host ainda segurando o canal velho: o laço tenta de novo
           if (this.estado === 'versao') break;
           if (/Versões/.test(m.txt)) { this.estado = 'versao'; this._reconectando = false; if (this.o.versao) this.o.versao({ meu: numeroJogo(), parceiro: 'outra' }); if (this.o.recusado) this.o.recusado(m.txt); break; } // host antigo
@@ -15166,7 +15214,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         if (this.o.tentando) this.o.tentando(this._falhas, LIM.falhas);
         let entrou = false;
         try { this._recusado = false; const c = await this.conecta(true); entrou = await this.esperaBemvindo(c, 20000); } catch (e) { DF.U.diag('cliente', 'tentativa falhou: ' + (e && e.message)); }
-        if (entrou || this.estado === 'jogando') { this._reconectando = false; return; }
+        if (entrou || this.estado === 'jogando' || this.estado === 'escolhendo') { this._reconectando = false; return; }
         if (this.estado === 'versao') { this._reconectando = false; return; }
         this.estado = 'reconectando';
         const e = this._espera || LIM.min; this._espera = Math.min(LIM.max, e * 2);
@@ -15181,7 +15229,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       return new Promise((ok) => {
         const t0 = agora();
         const olha = () => {
-          if (this.estado === 'jogando') return ok(true);
+          if (this.estado === 'jogando' || this.estado === 'escolhendo') return ok(true);
           if (this._recusado || this.canal !== c || !c.aberto) return ok(false);
           if (agora() - Math.max(t0, this.ultimoMsg) > Math.min(ms / 1000, 8) || agora() - t0 > ms / 1000) return ok(false);
           setTimeout(olha, 100);
@@ -15192,7 +15240,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     fecha() { this.estado = 'desistiu'; clearInterval(this._intervalo); if (this.canal) this.canal.fechar(); }
   }
 
-  DF.Rede = { Host, Cliente, decodifica, VERSAO, PROTOCOLO, LIM };
+  DF.Rede = { MAX, Host, Cliente, decodifica, VERSAO, PROTOCOLO, LIM };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
@@ -15585,7 +15633,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const btManual = el('button', { class: 'bt2', onclick: () => this.mostraManualHost() }, ['Sem internet: convite manual']);
       this.tela = el('div', { class: 'tela' }, [el('div', { class: 'cartao' }, [
         el('h1', { class: 'titulo', text: 'Sala aberta' }),
-        el('p', { text: 'Seu irmão abre o jogo e toca em Entrar na sala com este código. Os dois precisam estar no mesmo Wi-Fi.' }),
+        el('p', { text: 'Até 3 jogadores. Os outros abrem o jogo e tocam em Entrar na sala com este código, todos no mesmo Wi-Fi.' }),
         S.codigo, S.estado, S.qr, S.jogs,
         el('div', { class: 'fila' }, [el('button', { class: 'bt2 pri', onclick: () => J.comecar() }, ['Começar']), btManual]),
         S.manual,
@@ -15596,10 +15644,10 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     }
     atualizaSala() {
       const S = this.salaEl; if (!S || !this.tela) return;
-      const J = this.J, p2 = J.host && J.host.cli;
+      const J = this.J;
       S.jogs.innerHTML = '';
       S.jogs.append(el('span', { class: 'jog' }, [el('i', { style: { background: V.jogadores[1] } }), 'Você']),
-        el('span', { class: 'jog' + (p2 ? '' : ' fora') }, [el('i', { style: { background: V.jogadores[2] } }), p2 ? (J.mundo.jogadores[2].nome || 'Irmão') : 'Esperando o parceiro…']));
+        ...[2, 3].map((p) => { const con = J.host && J.host.clis.has(p), j = J.mundo && J.mundo.jogadores[p]; return el('span', { class: 'jog' + (con ? '' : ' fora') }, [el('i', { style: { background: V.jogadores[p] } }), con ? j.nome : j ? `${j.nome} (fora)` : 'Vaga livre']); }));
     }
     salaEstado(txt, tipo) { if (this.salaEl) { this.salaEl.estado.textContent = txt; this.salaEl.estado.className = 'estado ' + (tipo || ''); } }
     salaCodigo(codigo, url) {
@@ -15694,7 +15742,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         h.nivel = el('div', { id: 'nivel' }, [el('span'), el('span')])]);
       // experiência: barra fina com "Nível N" e "x / y XP"; os ganhos sobem ao lado ("+6 XP", somando)
       h.xpHud = el('div', { id: 'xpHud' }, [el('div', { class: 'linha' }, [h.xpNivel = el('b'), h.xpTxt = el('span')]), el('div', { id: 'xp' }, [h.xp = el('div')]), h.xpGanho = el('i', { class: 'ganho' })]);
-      h.parceiro = el('div', { id: 'parceiro', class: 'oculto' }, [el('div', { class: 'ret' }, [icone('pessoa', 40, '#111')]), el('div', {}, [el('div', { class: 'nome' }), el('div', { class: 'onde' })])]);
+      h.pars = [0, 1].map(() => el('div', { class: 'par oculto' }, [el('div', { class: 'ret' }, [icone('pessoa', 40, '#111')]), el('div', {}, [el('div', { class: 'nome' }), el('div', { class: 'onde' })])]));
+      h.parceiro = el('div', { id: 'parceiro', class: 'oculto' }, h.pars);
       const bt = (id, ic, fn, titulo) => { const b = el('button', { class: 'bt', id, 'aria-label': titulo }, [icone(ic, 52)]); b.addEventListener('pointerdown', (e) => { e.stopPropagation(); fn(e, b); }); return b; };
       h.pausa = bt('b-pausa', 'pausa', () => this.abrePausa(), 'Pausa');
       h.acao = el('button', { class: 'bt', id: 'b-acao', 'aria-label': 'Atacar' }, [icone('soco', 88, '#1a1408'), h.acaoRot = el('span', { class: 'rot', text: 'Atacar' })]);
@@ -15779,17 +15828,16 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         this._xpT = eu.xpTotal; this._nv = eu.nivel;
       }
       // parceiro
-      const p = eu.parceiro;
-      h.parceiro.classList.toggle('oculto', !p);
-      if (p) {
-        h.parceiro.querySelector('.ret').style.background = V.jogadores[p.pid];
-        // solo ou parceiro que não entrou nesta sessão: discreto, sem barra de vida
-        const fora = !p.con && !p.sessao;
-        h.parceiro.classList.toggle('fora', fora);
-        h.parceiro.querySelector('.nome').textContent = fora ? `${p.nome} — fora do jogo` : p.nome;
-        h.parceiro.querySelector('.onde').textContent = fora ? 'dormindo na base' : !p.con ? 'desconectado' : p.caido ? 'caído!' : p.local !== eu.local ? (B.local(p.local) ? B.local(p.local).nome : '') : 'aqui';
-        h.parceiro.classList.toggle('caido', !!p.caido && !fora);
-      }
+      // até dois parceiros; quem não entrou nesta sessão só aparece (discreto) se ninguém mais estiver jogando
+      const PS = eu.parceiros || (eu.parceiro ? [eu.parceiro] : []), dentro = PS.filter((p) => p.con || p.sessao), mostra = dentro.length ? dentro : PS.slice(0, 1);
+      h.parceiro.classList.toggle('oculto', !mostra.length);
+      h.pars.forEach((c, i) => {
+        const p = mostra[i], fora = p && !p.con && !p.sessao, k = p ? [p.pid, p.nome, p.con, p.sessao, p.caido ? 1 : 0, p.local, eu.local].join() : ''; if (c._k === k) return; c._k = k; // só mexe na página quando algo mudou
+        c.classList.toggle('oculto', !p); if (!p) return;
+        c.querySelector('.ret').style.background = V.jogadores[p.pid]; c.classList.toggle('fora', fora); c.classList.toggle('caido', !!p.caido && !fora);
+        c.querySelector('.nome').textContent = fora ? `${p.nome} — fora do jogo` : p.nome;
+        c.querySelector('.onde').textContent = fora ? 'dormindo na base' : !p.con ? 'desconectado' : p.caido ? 'caído!' : p.local !== eu.local ? (B.local(p.local) ? B.local(p.local).nome : '') : 'aqui';
+      });
       // botão de ação: ícone e rótulo pelo contexto (atacar mostra a arma de corpo a corpo atual)
       const constroi = this.J.construir.ativo, naMao = eu.fogo ? eu.fogo.i : inv && inv.equip.arma ? inv.equip.arma.i : '';
       const ic = constroi ? 'construir' : naMao ? DF.Icones.ITEM[naMao] || naMao : 'soco', rot = constroi ? 'Construir' : naMao ? B.itens[naMao].nome : 'Socar';
@@ -15825,7 +15873,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       // furtividade: agachado mostra escondido/detectado; em pé, só quando há alguém atrás de você
       if (!eu.mapaDe) { this._hud0 = this._hud0 || performance.now(); if (performance.now() - this._hud0 > 14000) this.dica('borda'); }
       if (this.painel && this.painel.mapa) { // no mapa: energia e parceiro andam; mudou o local de volta (evento acabou), refaz
-        this.painel.sub.textContent = this.subMapa(eu); if (this._mapa && this._mapa.m3 && this._mapa.m3.parceiro) this._mapa.m3.parceiro(eu.parceiro);
+        this.painel.sub.textContent = this.subMapa(eu); if (this._mapa && this._mapa.m3 && this._mapa.m3.parceiro) this._mapa.m3.parceiro(eu.parceiros);
         if (eu.mapaDe && this.painel.de !== eu.mapaDe) this.fecha();
       }
       { const fv = eu.furtivo || 0, mostra = fv > 0, k = fv === 1 ? 'escondido' : fv >= 2 ? 'detectado' : '';
@@ -15848,8 +15896,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       // caído
       h.caido.classList.toggle('oculto', !eu.caido);
       h.pilha.classList.toggle('caido', !!eu.caido);
-      if (eu.caido) { const p = eu.parceiro, ajuda = p && p.con && !p.caido && p.local === eu.local; h.caido.querySelector('p').textContent = `${ajuda ? 'Seu parceiro pode te levantar' : 'Voltando à base'} · ${eu.caido} s`; this.dica('caido'); }
-      if (eu.parceiro && eu.parceiro.caido && eu.parceiro.local === eu.local) this.dica('parceiroCaido');
+      if (eu.caido) { const ajuda = (eu.parceiros || []).some((p) => p.con && !p.caido && p.local === eu.local); h.caido.querySelector('p').textContent = `${ajuda ? 'Seu parceiro pode te levantar' : 'Voltando à base'} · ${eu.caido} s`; this.dica('caido'); }
+      if ((eu.parceiros || []).some((p) => p.con && p.caido && p.local === eu.local)) this.dica('parceiroCaido');
       if (this.painel && this.painel.atualiza) this.painel.atualiza();
     }
     // dica curta no primeiro uso de cada sistema (guardada no aparelho)
@@ -15917,7 +15965,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         const nomes = { arma: 'corpo', fogo: 'tiro', machado: 'machado', picareta: 'picareta', pa: 'pá', cabeca: 'cabeça', tronco: 'tronco', pernas: 'pernas', mochila: 'mochila' };
         for (const s of ['cabeca', 'tronco', 'pernas', 'arma', 'fogo', 'mochila', 'machado', 'picareta', 'pa']) eq.appendChild(this.slot(inv.equip[s], this.sel && this.sel.e === s, () => { this.sel = inv.equip[s] ? { e: s } : null; desenha(); }, nomes[s]));
         const ret = el('canvas', { class: 'retrato', width: 224, height: 300 });
-        const visu = ['cabeca', 'tronco', 'pernas', 'mochila'].map((k) => (inv.equip[k] ? inv.equip[k].i : '')).join('|');
+        const visu = ['cabeca', 'tronco', 'pernas', 'mochila'].map((k) => (inv.equip[k] ? inv.equip[k].i : '')).join('|') + '|' + ((J.eu && J.eu.corpo) || '');
         try { J.cena.retrato(ret, J.pid, visu); } catch (e) { /* sem retrato */ }
         corpo.append(grade, el('div', { class: 'equipcol' }, [ret, xpInfo, eq]), this.detalhe());
       };
@@ -15940,7 +15988,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       if (S.e) A('Guardar', () => { J.acao({ t: 'desequipar', e: S.e }); this.sel = null; }, true);
       else if (D.slot) A('Equipar', () => { J.acao({ t: 'equipar', s: S.s }); this.sel = null; }, true);
       else A('Usar', () => J.acao({ t: 'usar', s: S.s }), true, !['comida', 'bebida', 'cura'].includes(D.tipo));
-      A('Dar ao parceiro', () => { J.acao({ t: 'dar', ...S }); this.sel = null; }, false, !J.eu || !J.eu.parceiro);
+      for (const P of ((J.eu && J.eu.parceiros) || []).filter((x, i, l) => x.con || l.length === 1)) A(`Dar a ${P.nome}`, () => { J.acao({ t: 'dar', ...S, para: P.pid }); this.sel = null; });
       A('Largar', () => { J.acao({ t: 'largar', ...S }); this.sel = null; });
       const naBase = J.eu && J.eu.local === 'sitio';
       if (it.d != null && D.tipo !== 'mochila') A('Reparar', () => J.acao({ t: 'reparar', ...S }), false, !(J.pub && J.pub.estr.bancada) || !naBase);
@@ -16124,7 +16172,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         g.setLineDash([3, 9]); g.strokeStyle = 'rgba(236,230,218,0.2)'; g.lineWidth = 3;
         for (let i = 1; i < ord.length; i++) { let m = ord[0], md = 1e9; for (let k = 0; k < i; k++) { const d2 = Math.hypot(ord[k].x - ord[i].x, ord[k].y - ord[i].y); if (d2 < md) { md = d2; m = ord[k]; } } g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(ord[i].x, ord[i].y); g.stroke(); }
         g.setLineDash([]);
-        const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 260), P = eu.parceiro;
+        const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 260), PS = eu.parceiros || (eu.parceiro ? [eu.parceiro] : []);
         for (const d of nos) {
           const f = falta(d.id), aberto = !f, aqui = onde === d.id, x = d.x, y = d.y;
           // ícone
@@ -16135,7 +16183,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           else DF.Icones.desenha(g, d.base ? 'casa' : d.pacifico ? 'pessoa' : aberto ? 'alvo' : 'cadeado', x, y, 24, aberto ? '#ece6da' : '#6a6660');
           // jogador e irmão
           if (aqui) { g.font = `700 11px ${fonte}`; g.fillStyle = V.jogadores[J.pid]; g.textAlign = 'center'; g.fillText('VOCÊ', x, y - 32); }
-          if (P && (P.onde || P.local) === d.id) { g.beginPath(); g.arc(x + 22, y - 20, 9, 0, TAU); g.fillStyle = V.jogadores[P.pid]; g.fill(); g.lineWidth = 2; g.strokeStyle = '#121416'; g.stroke(); g.font = `700 10px ${fonte}`; g.fillStyle = V.jogadores[P.pid]; g.textAlign = 'left'; g.fillText(P.nome || 'Irmão', x + 34, y - 16); }
+          for (const [iP, P] of PS.entries()) if ((P.con || P.sessao || PS.length === 1) && (P.onde || P.local) === d.id) { const y = d.y + iP * 16; g.beginPath(); g.arc(x + 22, y - 20, 9, 0, TAU); g.fillStyle = V.jogadores[P.pid]; g.fill(); g.lineWidth = 2; g.strokeStyle = '#121416'; g.stroke(); g.font = `700 10px ${fonte}`; g.fillStyle = V.jogadores[P.pid]; g.textAlign = 'left'; g.fillText(P.nome || 'Irmão', x + 34, y - 16); }
           // cartão do rótulo
           const cx = x - d.lw / 2, cy = y + 32;
           g.fillStyle = 'rgba(14,16,18,0.82)'; g.beginPath(); g.roundRect ? g.roundRect(cx, cy, d.lw, d.lh, 8) : g.rect(cx, cy, d.lw, d.lh); g.fill();
@@ -16174,7 +16222,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         const E = J.eu || eu, aquiNo = onde === d.id;
         if (aquiNo) bts.append(E.mapaDe ? btVolta('pri') : el('div', { class: 'estado ok', text: 'Você está aqui.' }));
         else { const b = el('button', { class: 'bt2 pri', onclick: () => manda({ t: 'viajar', l: d.id }, b), ...(f || E.energia < d.energia ? { disabled: '' } : {}) }, [E.energia < d.energia ? `Sem energia (precisa de ${d.energia})` : `Viajar · ${d.energia} de energia`]); b.dataset.txt = b.textContent; bts.append(b); }
-        if (E.parceiro && !aquiNo && E.parceiro.local === d.id) bts.append(el('button', { class: 'bt2', onclick: () => J.acao({ t: 'ir_parceiro' }) }, ['Ir até o parceiro']));
+        for (const P of E.parceiros || []) if (!aquiNo && P.con && P.local === d.id) bts.append(el('button', { class: 'bt2', onclick: () => J.acao({ t: 'ir_parceiro', p: P.pid }) }, [`Ir até ${P.nome}`]));
         bts.append(el('button', { class: 'bt2', onclick: () => { sel = this._mapaSel = null; info.classList.add('oculto'); if (m3) m3.seleciona(null); else pede(); } }, ['Fechar']));
         info.append(det, avisos, bts);
         requestAnimationFrame(() => { if (m3) m3.centra(d); else { centra(d); desenha(); } }); // o painel encolhe a vista: o local tocado volta ao centro
@@ -16301,6 +16349,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       B2(`Tiro automático ao mirar: ${J.entrada.autoTiro ? 'ligado' : 'desligado'}`, () => { J.entrada.autoTiro = !J.entrada.autoTiro; DF.U.ls.set('df-autotiro', J.entrada.autoTiro ? '1' : '0'); this.abrePausa(); });
       B2(`Som: ${DF.Som8.nomeNivel()}`, () => { DF.Som8.trocaNivel(); this.abrePausa(); });
       B2(`Números de dano: ${J.opc.numeros ? 'ligados' : 'desligados'}`, () => { J.opc.numeros = !J.opc.numeros; J.cena.opc.numeros = J.opc.numeros; DF.U.ls.set('df-numeros', J.opc.numeros ? '1' : '0'); this.abrePausa(); });
+      B2('Meu nome e aparência', () => { const i = el('input', { type: 'text', class: 'grande', maxlength: 16, value: (J.eu && J.eu.nome) || '' }), poe = (corpo) => { const n = i.value.trim(); if (n) DF.U.ls.set('df-nome', n); J.acao({ t: 'aparencia', corpo, nome: n || undefined }); this.tiraSobreposicao(); };
+        this.fecha(); this.sobreposicao('Meu nome e aparência', null, [i, el('button', { class: 'bt2 pri', onclick: () => poe('ela') }, ['Mulher']), el('button', { class: 'bt2 pri', onclick: () => poe('ele') }, ['Homem']), el('button', { class: 'bt2', onclick: () => this.tiraSobreposicao() }, ['Cancelar'])]); });
       B2('Sair para o início', () => { this.fecha(); this.confirma(J.papel === 'host' ? 'Salvar e sair para o início?' : 'Sair do mundo do host?', () => J.sair(), 'Sair'); });
     }
     // ---------- construção ----------
@@ -16428,8 +16478,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         g.beginPath(); g.arc(rx, ry, 1.8, 0, TAU); g.fillStyle = '#fff'; g.fill();
       }
       // parceiro fora da tela ou atrás de parede: contorno e seta na borda
-      if (info.parceiro) {
-        const p = info.parceiro, cor = V.jogadores[p.pid];
+      for (const p of info.parceiros || []) {
+        const cor = V.jogadores[p.pid];
         const m = 34;
         if (p.x < m || p.y < m || p.x > w - m || p.y > h - m) {
           const cx = w / 2, cy = h / 2, a = Math.atan2(p.y - cy, p.x - cx);
@@ -17056,7 +17106,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const cancela = () => { cancelado = true; clearTimeout(tm); try { if (peer) peer.fechar(); } catch (e) { /* */ } ui.tiraSobreposicao(); this.papel = null; this.voltarInicio(); };
       const sozinho = () => { cancelado = true; clearTimeout(tm); try { if (peer) peer.fechar(); } catch (e) { /* */ } ui.tiraSobreposicao(); if (!salvo) return ui.aviso('Não há cópia deste mundo neste aparelho ainda.'); this.criarSala(salvo, codigo, { continuar: true, slot: n }); };
       ui.limpa();
-      ui.sobreposicao('Procurando o Irmão…', `Sala ${codigo}. Assim que ele abrir o jogo e tocar em Continuar, vocês se encontram.`, [est, this.botao('Cancelar', cancela), this.botao('Jogar sozinho neste aparelho', sozinho)]);
+      ui.sobreposicao('Procurando a sala…', `Sala ${codigo}. Assim que quem hospeda abrir o jogo e tocar em Continuar, vocês se encontram.`, [est, this.botao('Cancelar', cancela), this.botao('Jogar sozinho neste aparelho', sozinho)]);
       const vai = async () => {
         if (cancelado) return;
         n0++; est.textContent = `Tentativa ${n0}…`;
@@ -17102,17 +17152,17 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       const C = DF.Compartilha;
       try { if (salvo) C.ajustaDono(salvo); this.mundo = salvo ? DF.Mundo.carrega(salvo) : new DF.Mundo({ semente: +q.get('semente') || undefined }); } // este aparelho joga com o próprio personagem
       catch (e) { this.ui.aviso(e.message); return this.voltarInicio(); }
-      this.mundo.adicionaJogador(1, DF.U.ls.get('df-nome') || (this.mundo.jogadores[1] ? undefined : 'Irmã')); // o cliente vê este nome (não "Você"); sem nome no aparelho, o personagem mantém o dele
+      this.mundo.adicionaJogador(1, DF.U.ls.get('df-nome') || (this.mundo.jogadores[1] && this.mundo.jogadores[1].nome !== 'Irmã' ? undefined : 'Anfitrião')); // os outros veem este nome; muda em Pausa > Meu nome e aparência
       this.mundo.ident.aparelhos[C.aparelho()] = 1;
       this.dormeParceiro(this.mundo);
       this.tCarga = this.mundo.t; this._tMarca = this.mundo.t; this.marcasSessao = 0; this.salvoEm = salvo ? salvo.salvoEm : 0;
-      this.host = new DF.Rede.Host(this.mundo, (ev, canal) => {
+      this.host = new DF.Rede.Host(this.mundo, (ev, canal, nome) => {
         if (ev === 'versao') { const v = canal; if (this.ui.salaEl) this.ui.salaEstado(`Versões diferentes: o seu jogo é ${v.host}, o do parceiro é ${v.cliente}.`, 'erro'); this.telaVersao(v.host, v.cliente); return; }
         this.ui.atualizaSala();
-        if (ev === 'caiu' && this._chipSala !== undefined) { this._chipSala = true; this.ui.avisoRede = `Irmão desconectado · sala ${this.codigo} aberta`; setTimeout(() => { if (this._chipSala && this.ui.avisoRede.startsWith('Irmão')) this.ui.avisoRede = ''; }, 8000); }
+        if (ev === 'caiu' && this._chipSala !== undefined) { this._chipSala = true; const txt = this.ui.avisoRede = `${nome} desconectou · sala ${this.codigo} aberta`; setTimeout(() => { if (this.ui.avisoRede === txt) this.ui.avisoRede = ''; }, 8000); }
         if (ev === 'conectou') {
-          if (this._chipSala) { this._chipSala = false; this.ui.avisoRede = ''; this.ui.toast('O irmão entrou no mundo.', '#9ad07a', true); }
-          if (this.ui.salaEl) this.ui.salaEstado('Parceiro conectado!', 'ok');
+          if (this._chipSala) { this._chipSala = false; this.ui.avisoRede = ''; this.ui.toast(`${nome} entrou no mundo.`, '#9ad07a', true); }
+          if (this.ui.salaEl) this.ui.salaEstado(`${nome} conectou!`, 'ok');
           if (canal && canal._copiar) { canal._copiar = false; this._copiaPendente = true; this.salvar(); } // o cliente guarda a versão mais nova
         }
       });
@@ -17125,7 +17175,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       this.carregaLocal(this.mundo.localVisto(this.mundo.jogadores[1]));
       this.eu = this.mundo.eu(1); this.inv = this.mundo.inv(1); this.pub = this.mundo.pub();
       this.ui.montaHud();
-      if (opc.continuar) { this.comecar(); this.ui.avisoRede = `Sala ${this.codigo} aberta · esperando o irmão`; this._chipSala = true; }
+      if (opc.continuar) { this.comecar(); this.ui.avisoRede = `Sala ${this.codigo} aberta · esperando os outros`; this._chipSala = true; }
       else this.abrirSala();
       this.abreTransportes();
     },
@@ -17225,6 +17275,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
           ui.toast(retomou ? 'Conexão com o host de volta.' : 'Você entrou no mundo do host.');
         },
         eventos: (l) => { for (const ev of l) this.trataEvento(ev); },
+        quem: (m) => this.escolhePersonagem(m),
         inv: (inv) => { this.inv = inv; }, pub: (pub) => { this.pub = pub; this.pubT = performance.now(); }, eu: (eu) => { this.eu = eu; },
         queda: () => {
           this.mudo = false; ui.avisoRede = 'Conexão com o host caiu. Reconectando…';
@@ -17245,6 +17296,22 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         copia: (txt) => this.guardaCopia(txt),
       });
       this.cli.mundoInfo = this._minhaInfo || null;
+    },
+    // primeira vez deste aparelho no mundo: escolhe o próprio personagem ou cria um novo (nunca entra direto no de outra pessoa)
+    escolhePersonagem(m) {
+      const ui = this.ui, cli = this.cli, vai = (r) => { ui.tiraSobreposicao(); this.estadoSinc('Entrando…'); cli.escolhe(r); };
+      if (this.teste && !q.has('quem')) { const l = m.l.find((x) => !x.ocupado); return vai(l ? { pers: l.pid } : { pers: 'novo', nomeNovo: cli.nome || undefined, corpo: m.l.length ? 'ela' : 'ele' }); }
+      const L = [];
+      for (const x of m.l) { const b = this.botao(`${x.nome} · nível ${x.nivel}${x.ocupado ? ' (jogando agora)' : ''}`, () => vai({ pers: x.pid })); if (x.ocupado) b.disabled = true; L.push(b); }
+      if (m.vaga) L.push(this.botao('Sou outra pessoa: criar personagem', () => this.novoPersonagem(vai, () => this.escolhePersonagem(m)))); else { const p = document.createElement('p'); p.textContent = 'Este mundo já tem 3 personagens.'; L.push(p); }
+      L.push(this.botao('Cancelar', () => { ui.tiraSobreposicao(); this.sair(); }));
+      if (!m.l.length) return this.novoPersonagem(vai, null);
+      ui.sobreposicao('Quem é você?', (m.aviso ? m.aviso + ' ' : '') + 'Cada pessoa tem o seu personagem, com mochila e nível próprios. O jogo lembra deste aparelho.', L);
+    },
+    novoPersonagem(vai, volta) {
+      const i = document.createElement('input'); i.type = 'text'; i.className = 'grande'; i.maxLength = 16; i.placeholder = 'Seu nome'; i.value = (this.cli && this.cli.nome) || '';
+      const cria = (corpo) => { const n = i.value.trim(); if (!n) { i.focus(); return this.ui.toast('Escreva o seu nome.'); } U.ls.set('df-nome', n); this.cli.nome = n; vai({ pers: 'novo', nomeNovo: n, corpo }); };
+      this.ui.sobreposicao('Novo personagem', 'Começa do nível 1, com a mochila vazia.', [i, this.botao('Entrar como mulher', () => cria('ela')), this.botao('Entrar como homem', () => cria('ele')), ...(volta ? [this.botao('Voltar', volta)] : [])]);
     },
     botao(txt, fn) { const b = document.createElement('button'); b.className = 'bt2'; b.textContent = txt; b.onclick = fn; return b; },
     campoNovoConvite() {
@@ -17348,7 +17415,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
         case 'corpo_ok': ui.toast('Você recuperou tudo do seu corpo.', '#9ad07a', true); Som.loot(2); break;
         case 'levantou': if (ev.id === pid) this.ferido = 0; break;
         case 'melhorou': ui.toast(`${B.itens[ev.i].nome} +${ev.m}`, '#e8c88a', true); Som.loot(2); break;
-        case 'reinicia': if (this.papel === 'host') this.reinicia(); else ui.toast('Os dois caíram: voltando ao último salvamento…', '#ff8a6a', true); break;
+        case 'reinicia': if (this.papel === 'host') this.reinicia(); else ui.toast('Todos caíram: voltando ao último salvamento…', '#ff8a6a', true); break;
         case 'local': if (this.papel === 'host' && ev.p === 1) { this.carregaLocal(ev.id); ui.fecha(); this.salvar(); } if (ev.p === pid || this.papel !== 'host') setTimeout(() => { const t = ui.reinicioLongo(ev.id); if (t) ui.toast(`${B.local(ev.id) ? B.local(ev.id).nome : ''}: ${t}`, '#c8b88a', true); }, 900); break;
         case 'viajou': if (this.papel === 'host') this.salvar(); break;
         case 'tiro': Som.tiro(ev.arma, ev.id === pid, ev); break;
@@ -17430,8 +17497,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       }
       const alvo = this.eu && this.eu.alvo && (this.ents || []).find((x) => x.k === 'I' && x.id === this.eu.alvo);
       if (alvo && this.cena.visao.ve(alvo.x, alvo.y)) { const p = this.cena.projeta(alvo.x, alvo.y, 0), q = this.cena.projeta(alvo.x + 0.55, alvo.y, 0); info.alvo = { x: p.x, y: p.y, r: Math.abs(q.x - p.x) }; }
-      const par = (this.ents || []).find((x) => x.k === 'J' && x.id !== this.pid);
-      if (par) { const p = this.cena.projeta(par.x, par.y, 1.1); info.parceiro = { pid: par.id, x: p.x, y: p.y, escondido: !this.cena.visao.ve(par.x, par.y) }; }
+      info.parceiros = (this.ents || []).filter((x) => x.k === 'J' && x.id !== this.pid && !(x.c & 2)).map((par) => { const p = this.cena.projeta(par.x, par.y, 1.1); return { pid: par.id, x: p.x, y: p.y, escondido: !this.cena.visao.ve(par.x, par.y) }; });
       // o seu corpo neste local: seta na borda (ou marcador em cima) com a distância
       // primeira vez: seta para a borda verde mais perto, até sair por ela
       if (eu && this.ter.borda && !U.ls.get('df-borda') && (!this.teste || this.dicasNoTeste)) {
@@ -17457,12 +17523,8 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     drenaEventos() {
       const M = this.mundo, l = M.eventos; if (!l.length) { if (!this.pausado) this.host.tick([]); return; }
       M.eventos = [];
-      const paraCli = [];
-      for (const ev of l) {
-        if (ev.p === 0 || ev.p === 1) this.trataEvento(ev);
-        if (ev.p === 0 || ev.p === 2) paraCli.push(ev);
-      }
-      if (!this.pausado) this.host.tick(paraCli); else if (paraCli.length && this.host.cli) this.host.envia(this.host.cli.canal, { k: 'evento', l: paraCli });
+      for (const ev of l) if (ev.p === 0 || ev.p === 1) this.trataEvento(ev);
+      if (!this.pausado) this.host.tick(l); else for (const c of this.host.clis.values()) { const p = l.filter((ev) => ev.p === 0 || ev.p === c.pid); if (p.length) this.host.envia(c.canal, { k: 'evento', l: p }); }
     },
 
     // ======================================================================
@@ -17473,13 +17535,13 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       let salvo = null; try { salvo = await DF.Salvar.carrega(); } catch (e) { /* */ }
       if (!salvo || salvo.v !== B.versao) { this.mundo.quedaDuplaSemSalvo(); return; }
       let M; try { M = DF.Mundo.carrega(salvo); } catch (e) { this.mundo.quedaDuplaSemSalvo(); return; }
-      const velho = this.mundo, j2 = velho.jogadores[2], cli = this.host && this.host.cli;
+      const velho = this.mundo;
       M.adicionaJogador(1, DF.U.ls.get('df-nome') || undefined);
-      if (cli && j2) { M.adicionaJogador(2, j2.nome, j2.token); cli.L = null; cli.vInv = -1; cli.vPub = -1; cli.ultimo.clear(); }
-      for (const j of Object.values(M.jogadores)) { const L = M.locais[j.local] || M.locais.sitio; j.x = L.spawn.x + (j.pid === 1 ? -0.6 : 0.6); j.y = L.spawn.y; j.invuln = 3; }
-      this.mundo = M; if (this.host) this.host.mundo = M;
+      if (this.host) this.host.trocaMundo(M, velho);
+      for (const j of Object.values(M.jogadores)) { const L = M.locais[j.local] || M.locais.sitio; j.x = L.spawn.x + (j.pid === 1 ? -0.6 : j.pid === 2 ? 0.6 : 0); j.y = L.spawn.y; j.invuln = 3; }
+      this.mundo = M;
       this.inv = null; this.pub = null; this.carregaLocal(M.localVisto(M.jogadores[1]));
-      M.evento(0, { t: 'msg', txt: 'Os dois caíram. O mundo voltou ao último salvamento.' });
+      M.evento(0, { t: 'msg', txt: 'Todos caíram. O mundo voltou ao último salvamento.' });
     },
     // cada salvamento com progresso ganha uma marca nova (a geração sobe); é por elas que os aparelhos sabem quem jogou por último
     async salvar() {
@@ -17531,7 +17593,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     // o personagem de quem não está jogando dorme na base
     dormeParceiro(M) {
       const S = M.locais.sitio, R = S.renasce || S.spawn;
-      for (const j of Object.values(M.jogadores)) if (j.pid !== 1 && !j.conectado) { j.mapa = null; j.local = 'sitio'; j.x = R.x + 0.8; j.y = R.y + 0.2; j.caido = 0; }
+      for (const j of Object.values(M.jogadores)) if (j.pid !== 1 && !j.conectado) { j.mapa = null; j.local = 'sitio'; j.x = R.x + (j.pid === 2 ? 0.8 : -0.8); j.y = R.y + 0.2; j.caido = 0; }
     },
     // versões diferentes nos dois aparelhos: tela clara com Atualizar (e o cliente para de tentar reconectar)
     telaVersao(meu, parceiro) {
@@ -17556,7 +17618,7 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
       // versão 7: o host é a fonte da verdade e o cliente só recebe a cópia. Sem perguntas no dia a dia; a única
       // pergunta é quando a cópia do irmão é MAIS NOVA e do mesmo mundo (ele jogou sozinho depois).
       canal._copiar = c !== 'igual';
-      if (c === 'b' && dele && meu.id === dele.id) return this.perguntaMundo(canal, meu, dele, c, segue);
+      if (c === 'b' && dele && meu.id === dele.id && !this.host.clis.size) return this.perguntaMundo(canal, meu, dele, c, segue);
       segue();
     },
     perguntaMundo(canal, meu, dele, c, segue) {
@@ -17607,16 +17669,16 @@ vec3 perturbaChao(vec3 eye, vec3 n, vec3 mapN, vec2 uv) {
     },
     // host -> cliente: cópia do mundo para ele guardar (no conectar se o host é mais novo, depois a cada salvamento, no máximo 1 por minuto)
     async enviaCopia(forca, o) {
-      const H = this.host; if (!H || !H.cli) return;
+      const H = this.host; if (!H || !H.clis.size) return;
       if (this._copiando) { if (forca) this._copiaDepois = true; return; } // uma cópia por vez; a pedida no meio sai em seguida
       const M = this.mundo, marca = M.ident.hist[M.ident.hist.length - 1] || null;
       if (!forca && (marca === this._copiaMarca || agora() - (this._copiaT || -1e9) < 60)) return;
       this._copiando = true;
       try {
-        const p = DF.Compartilha.partes(await DF.Compartilha.comprime(o || M.serializa())), canal = H.cli.canal, sq = this._copiaSeq = (this._copiaSeq || 0) + 1;
+        const p = DF.Compartilha.partes(await DF.Compartilha.comprime(o || M.serializa())), sq = this._copiaSeq = (this._copiaSeq || 0) + 1;
         for (let i = 0; i < p.length; i++) {
-          if (!H.cli || H.cli.canal !== canal || !canal.aberto) return;
-          H.envia(canal, { k: 'copia', s: sq, i, n: p.length, d: p[i], marca });
+          const vivos = [...H.clis.values()].filter((c) => c.canal.aberto); if (!vivos.length) return;
+          for (const c of vivos) H.envia(c.canal, { k: 'copia', s: sq, i, n: p.length, d: p[i], marca });
           if (i % 2 === 1) await new Promise((ok) => setTimeout(ok, 25));
         }
         this._copiaMarca = marca; this._copiaT = agora();
